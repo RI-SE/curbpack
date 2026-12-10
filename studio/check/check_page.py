@@ -41,7 +41,7 @@ def check_page(
     )
     body = f"""
 <h1>Check</h1>
-<p>Check writes a Result. Review saves decisions on that Result until Sign locks them. A signed review opens read-only. Remediation starts from that signed review, and Sign locks that work too. Reports are not generated yet.</p>
+<p>Check writes a Result. Review saves decisions on that Result until Sign locks them. A signed review opens read-only. Remediation starts from that signed review, and Sign locks that work too.</p>
 {_flash(message, error)}
 {_pack_card(door)}
 <h2>Checks performed</h2>
