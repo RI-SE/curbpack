@@ -33,8 +33,8 @@ help:
 	@echo "make package-curbcheck       Build and smoke-test curbcheck only"
 	@echo "make quality-check           Run static analysis in .venv-quality"
 	@echo "make quality-diff            Compare Python health in the worktree with HEAD"
-	@echo "make pr                      Test and quality-check, then ask before push and a pull request"
-	@echo "make feature <name>          Rebase the default branch, then switch to <login>/<name>"
+	@echo "make pr                      Test and quality-check, then ask before push and print the pull-request URL"
+	@echo "make feature <name>          Rebase the default branch, then switch to <user>/<name>"
 
 start:
 	$(PYTHON) -m app

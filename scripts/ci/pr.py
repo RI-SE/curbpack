@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the local PR gate, then ask before pushing and opening a pull request.
+"""Run the local PR gate, then ask before pushing.
 
 The tree must be clean. Origin is fetched first. The default branch must
 still be the branch point; new commits there stop the command before the
@@ -7,8 +7,9 @@ tests. `make test` and `make quality-check` have to pass.
 The quality comparison is the commits on this branch against the merge-base
 of the remote default branch, so a clean tree still shows a regression.
 A worsening is printed and does not block the question.
-Push and the pull request happen only after an explicit yes.
-A yes then checks out the local default branch.
+Push happens only after an explicit yes. A yes then prints the GitHub
+compare URL and checks out the local default branch. The command does not
+call gh.
 
 Native packaging stays on `make cicd`.
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -102,16 +104,6 @@ def default_branch() -> str:
     return ""
 
 
-def require_gh() -> None:
-    found = subprocess.run(["gh", "--version"], cwd=ROOT, capture_output=True, text=True)
-    if found.returncode != 0:
-        fail("gh is not available. Install and authenticate the GitHub CLI before make pr.")
-    auth = subprocess.run(["gh", "auth", "status"], cwd=ROOT, capture_output=True, text=True)
-    if auth.returncode != 0:
-        detail = (auth.stderr or auth.stdout).strip()
-        fail("gh is not authenticated.\n" + detail)
-
-
 def fetch_origin() -> None:
     print("+ git fetch origin", flush=True)
     fetched = subprocess.run(["git", "fetch", "origin"], cwd=ROOT)
@@ -162,27 +154,44 @@ def confirm_push(base_name: str) -> bool:
     if not sys.stdin.isatty():
         print("No terminal, so nothing was pushed.", flush=True)
         return False
-    print(f"Push this branch and open a pull request against origin/{base_name}? [y/N] ", end="", flush=True)
+    print(f"Push this branch to origin/{base_name}? [y/N] ", end="", flush=True)
     answer = input().strip().lower()
     return answer in {"y", "yes"}
 
 
-def existing_pr() -> str:
-    view = subprocess.run(
-        ["gh", "pr", "view", "--json", "url", "--jq", ".url"],
-        cwd=ROOT,
-        text=True,
-        capture_output=True,
-    )
-    if view.returncode != 0:
+def github_repo(remote: str) -> tuple[str, str] | None:
+    """owner, name from a GitHub origin URL. Other hosts return None."""
+    text = remote.strip()
+    if text.endswith(".git"):
+        text = text[:-4]
+    path = ""
+    marker = "git@github.com:"
+    if marker in text:
+        path = text.split(marker, 1)[1]
+    else:
+        for prefix in ("https://github.com/", "ssh://git@github.com/", "git://github.com/"):
+            if text.startswith(prefix):
+                path = text[len(prefix):]
+                break
+    owner, _, name = path.partition("/")
+    if not owner or not name or "/" in name:
+        return None
+    return owner, name
+
+
+def pull_request_url(remote: str, base: str, branch: str, title: str, body: str) -> str:
+    """Compare URL with the title and body filled in. Empty when origin is not GitHub."""
+    repo = github_repo(remote)
+    if repo is None:
         return ""
-    return view.stdout.strip()
+    owner, name = repo
+    query = urllib.parse.urlencode({"expand": "1", "title": title, "body": body})
+    head = urllib.parse.quote(branch, safe="")
+    base_name = urllib.parse.quote(base, safe="")
+    return f"https://github.com/{owner}/{name}/compare/{base_name}...{head}?{query}"
 
 
-def open_pr(base_name: str, branch: str, subjects: list[str], diff_detail: str) -> str:
-    found = existing_pr()
-    if found:
-        return found
+def pull_request_text(base_name: str, branch: str, subjects: list[str], diff_detail: str) -> tuple[str, str]:
     title = subjects[0] if len(subjects) == 1 else branch.split("/")[-1].replace("_", " ").replace("-", " ")
     bullets = "\n".join(f"- {subject}" for subject in subjects)
     body = (
@@ -193,15 +202,7 @@ def open_pr(base_name: str, branch: str, subjects: list[str], diff_detail: str) 
         "- [x] make quality-check\n"
         f"- Quality compared with origin/{base_name}: {diff_detail}\n"
     )
-    created = subprocess.run(
-        ["gh", "pr", "create", "--base", base_name, "--title", title, "--body", body],
-        cwd=ROOT,
-        text=True,
-        capture_output=True,
-    )
-    if created.returncode != 0:
-        fail((created.stderr or created.stdout).strip() or "gh pr create failed")
-    return created.stdout.strip()
+    return title, body
 
 
 def main() -> int:
@@ -209,7 +210,7 @@ def main() -> int:
     branch = branch_name()
     base_name = default_branch()
     if branch == base_name:
-        fail(f"Refusing to open a pull request from {branch} into itself.")
+        fail(f"Refusing to push {branch} into itself.")
     fetch_origin()
     results = [require_base_still(base_name)]
     print(results[0], flush=True)
@@ -250,14 +251,18 @@ def main() -> int:
     if not confirm_push(base_name):
         print("Stopped before push.", flush=True)
         return 0
-    require_gh()
 
     print("+ git push -u origin HEAD", flush=True)
     pushed = subprocess.run(["git", "push", "-u", "origin", "HEAD"], cwd=ROOT)
     if pushed.returncode != 0:
         return pushed.returncode
-    url = open_pr(base_name, branch, subjects, detail)
-    print(url, flush=True)
+    title, body = pull_request_text(base_name, branch, subjects, detail)
+    remote = git("remote", "get-url", "origin").stdout.strip()
+    url = pull_request_url(remote, base_name, branch, title, body)
+    if url:
+        print(url, flush=True)
+    else:
+        print("Pushed. Origin is not GitHub, so no pull-request URL was printed.", flush=True)
     print(f"+ git switch {base_name}", flush=True)
     switched = subprocess.run(["git", "switch", base_name], cwd=ROOT)
     return switched.returncode

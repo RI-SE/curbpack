@@ -54,11 +54,11 @@ make quality-diff
 make pr
 ```
 
-1. **Start the branch.** `make feature add_x_field` fetches origin, checks out the default branch, rebases it onto origin, and switches to `<github-login>/add_x_field`. The login comes from `gh`. A name that already exists is left as it is. The steps are in [Testing during development](testing.md#open-a-pull-request).
+1. **Start the branch.** `make feature add_x_field` fetches origin, checks out the default branch, rebases it onto origin, and switches to `<user>/add_x_field`. The user is the first non-empty of `USER` and `USERNAME`. A name that already exists is left as it is. The steps are in [Testing during development](testing.md#open-a-pull-request).
 2. **Read the contract for the area you touch.** The table below is the map. Do not add a second specification in the change.
 3. **Change and commit locally.** [CONTRIBUTING](../../CONTRIBUTING.md) says what a change needs. Approved story work follows [the story workflow](../../.cursor/skills/story-workflow/SKILL.md); stories live in [Agile](../agile/README.md). One verified step is one local commit. Engineering rules are [policies/](../../policies/).
 4. **Check while the work is open.** `make test` is the Studio suite. `make test-curbcheck` is the separate curbcheck run against a fresh product clone; a green Studio run is not that pass. `make quality-diff` compares the uncommitted Python with `HEAD` and counts measures that grew (`worse`) or shrank (`improved`).
-5. **Open the pull request.** `make pr` fetches origin. If the default branch has commits that are not in this branch, it lists them and stops so you can rebase first. It then runs `make test` and `make quality-check`, prints the health comparison against the merge-base, and asks before it pushes. Enter, or any answer other than `y` or `yes`, leaves the branch unpushed. `y` pushes, opens the pull request or prints the one that is already open, and checks out the local default branch. A worsening is `[NOTE]`. It does not stop the command. `[FAIL]` does. `make cicd` is the native package and installer gate. It is not part of `make pr`.
+5. **Open the pull request.** `make pr` fetches origin. If the default branch has commits that are not in this branch, it lists them and stops so you can rebase first. It then runs `make test` and `make quality-check`, prints the health comparison against the merge-base, and asks before it pushes. Enter, or any answer other than `y` or `yes`, leaves the branch unpushed. `y` pushes with `git push -u origin HEAD`, prints the GitHub compare URL with the title and body filled in, and checks out the local default branch. It does not call `gh`. A worsening is `[NOTE]`. It does not stop the command. `[FAIL]` does. `make cicd` is the native package and installer gate. It is not part of `make pr`.
 6. **Start the next change** with `make feature` again. You are already on the default branch.
 
 [Testing during development](testing.md) has the gate details, the curbcheck verification run, and the installer checks. Formal curbcheck procedures are in [Testing curbcheck](../testing/README.md).
@@ -72,8 +72,8 @@ make pr
 | `make test-curbcheck` | curbcheck against the pinned product clone. |
 | `make quality-check` | Static analysis in `.venv-quality`. |
 | `make quality-diff` | Python health of the working tree against `HEAD`. |
-| `make feature <name>` | Update the default branch, then switch to `<login>/<name>`. |
-| `make pr` | The cycle's gate, then ask before push and a pull request. |
+| `make feature <name>` | Update the default branch, then switch to `<user>/<name>`. |
+| `make pr` | The cycle's gate, then ask before push and print the pull-request URL. |
 | `make cicd` | Studio tests, installer tests and packaging, and both native builds with smoke tests. |
 | `make test-installers` | Unix installer tests only. |
 | `make package-studio` / `make package-curbcheck` | Build and smoke-test that program. `make package` runs both. |

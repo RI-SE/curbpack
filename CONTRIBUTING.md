@@ -30,8 +30,8 @@ Two suites. They do not call each other.
 | `make quality-check` | Static analysis. |
 | `make quality-diff` | Python health of the working tree against `HEAD`. |
 | `make cicd` | Studio tests, installer tests and packaging, both native builds and their smoke tests. |
-| `make feature <name>` | Update the default branch, then switch to `<login>/<name>`. |
-| `make pr` | Fetch, refuse a moved default branch, run `make test` and `make quality-check`, then ask before push. |
+| `make feature <name>` | Update the default branch, then switch to `<user>/<name>`. |
+| `make pr` | Fetch, refuse a moved default branch, run `make test` and `make quality-check`, then ask before push. A yes prints the pull-request URL. |
 
 The cycle, and where architecture and the other contracts are, is [Developing Curbpack](docs/development/README.md#development-cycle).
 
@@ -41,4 +41,4 @@ A green Studio run is not a curbcheck pass. A passing Check is not a legal confo
 
 Local commits for a verified story step are part of the workflow.
 
-Do not push, open a pull request, tag, publish, rewrite history, or force-push unless someone asked for that. The person who wants the pull request runs `make pr` and answers `y`. That command is the push. It checks out the default branch afterwards. Do not commit private keys, credentials, or a generated workspace.
+Do not push, open a pull request, tag, publish, rewrite history, or force-push unless someone asked for that. The person who wants the pull request runs `make pr` and answers `y`. That command is the push. It prints the pull-request URL and checks out the default branch afterwards. Do not commit private keys, credentials, or a generated workspace.
