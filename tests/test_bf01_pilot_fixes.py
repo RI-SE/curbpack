@@ -204,3 +204,18 @@ class MissingFileRemedyTest(unittest.TestCase):
         absent_card, other_card = board.split('data-claim="claim-b"', 1)
         self.assertNotIn(">Re-Discover</button>", absent_card)
         self.assertIn(">Re-Discover</button>", other_card)
+
+
+class CheckPageSentenceTest(unittest.TestCase):
+    def test_the_check_page_does_not_say_reports_are_not_generated(self):
+        """BF-R04. Delete the stale clause. The sentences before it stay."""
+        from studio.check.check_page import check_page
+
+        page = check_page(None, None, editor={"repo_id": "alpha"}).decode()
+        self.assertNotIn("Reports are not generated yet.", page)
+        self.assertIn(
+            "Check writes a Result. Review saves decisions on that Result until Sign locks them. "
+            "A signed review opens read-only. Remediation starts from that signed review, "
+            "and Sign locks that work too.",
+            page,
+        )

@@ -626,7 +626,7 @@ class CheckSummaryTest(unittest.TestCase):
         self.assertIn(
             "Check writes a Result. Review saves decisions on that Result until Sign locks them. "
             "A signed review opens read-only. Remediation starts from that signed review, "
-            "and Sign locks that work too. Reports are not generated yet.",
+            "and Sign locks that work too.",
             page,
         )
         self.assertIn("<th>Check Result</th>", page)
