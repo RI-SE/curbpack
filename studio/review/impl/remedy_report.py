@@ -217,6 +217,8 @@ def _history_lines(item: dict | None) -> list[str]:
             continue
         text = str(entry.get("remediation") or "").strip()
         transition = str(entry.get("transition") or "").strip()
+        if transition and transition in text:
+            transition = ""
         when = str(entry.get("date") or "").strip()
         line = " ".join(part for part in (when, text, transition) if part)
         if line:

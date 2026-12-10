@@ -14,6 +14,7 @@ from pathlib import Path
 from studio.common.presentation import NO_CRA_FIELD, NOT_A_LEGAL_CONCLUSION, worktree_sentence
 
 _RUN_STAMP = re.compile(r"run-result_(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.json")
+_RUN_DIR = re.compile(r"run-result_(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z")
 
 
 def render_technical_details(
@@ -251,8 +252,13 @@ def _raw_section(result: dict) -> str:
 
 def _check_time(door: dict) -> str:
     for key in ("selected_result", "source_result"):
-        name = Path(str(door.get(key) or "")).name
-        match = _RUN_STAMP.fullmatch(name)
+        raw = str(door.get(key) or "")
+        if not raw:
+            continue
+        path = Path(raw)
+        match = _RUN_STAMP.fullmatch(path.name)
+        if match is None:
+            match = _RUN_DIR.fullmatch(path.parent.name)
         if not match:
             continue
         year, month, day, hour, minute, second = match.groups()

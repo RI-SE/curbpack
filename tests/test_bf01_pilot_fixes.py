@@ -17,6 +17,8 @@ from discovery.repos import add_repo, find_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack, extract_annex_vii_risk
 from requirements.workspace import create_extraction_copy
 from studio.claim.discover_model import _discover_pack_rows, _start_pack_discover
+from studio.review.impl.remedy_report import _history_lines
+from studio.review.technical_details import _check_time
 
 
 def _requirement(requirement_id: str, pack_id: str) -> dict:
@@ -88,3 +90,40 @@ class DiscoverySelectionTest(unittest.TestCase):
                 _ids(started.call_args.kwargs["requirements"]),
                 ["REQ-KEEP", "REQ-SKIP"],
             )
+
+
+class RemedyHistoryAndCheckTimeTest(unittest.TestCase):
+    def test_a_repeated_transition_is_printed_once(self):
+        """BF-R02. The history line does not repeat a transition already in the note."""
+        same = _history_lines(
+            {
+                "remediation_history": [
+                    {
+                        "date": "2026-01-01",
+                        "remediation": "must_fix -> pass",
+                        "transition": "must_fix -> pass",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(same, ["2026-01-01 must_fix -> pass"])
+        kept = _history_lines(
+            {
+                "remediation_history": [
+                    {
+                        "date": "2026-01-01",
+                        "remediation": "Replaced the placeholder.",
+                        "transition": "must_fix -> pass",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(kept, ["2026-01-01 Replaced the placeholder. must_fix -> pass"])
+
+    def test_check_time_reads_the_run_directory_stamp(self):
+        """BF-R02. A Studio run directory carries the stamp when the file is run-result.json."""
+        directory = {"selected_result": "run-result_20260101T120000Z/run-result.json"}
+        legacy = {"selected_result": "run-result_20260101T120000Z.json"}
+        self.assertEqual(_check_time(directory), "2026-01-01 12:00:00 UTC")
+        self.assertEqual(_check_time(legacy), "2026-01-01 12:00:00 UTC")
+        self.assertEqual(_check_time({"selected_result": ""}), "")
