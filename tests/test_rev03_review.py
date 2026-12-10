@@ -1062,7 +1062,7 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             with _serve(workspace) as base:
                 page = _open_run(base, "alpha", run_path)
             self.assertIn(
-                "Find the file first. Re-discover the Claim if that does not work.",
+                "Restore the missing file.",
                 page,
             )
             self.assertIn('aria-label="Check remediation"', page)

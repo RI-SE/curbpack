@@ -776,7 +776,7 @@ class ReviewRenderStructureTest(unittest.TestCase):
             remediated.index("<th>Remediation history</th>"),
         )
         self.assertIn(
-            "Find the file first. Re-discover the Claim if that does not work.",
+            "Restore the missing file.",
             cells[3],
         )
         self.assertIn('aria-label="Check remediation"', cells[3])
@@ -785,7 +785,7 @@ class ReviewRenderStructureTest(unittest.TestCase):
         self.assertEqual(len(forbidden), 2)
         absent = next(row for row in forbidden if "matches forbidden pattern" not in row)
         matched = next(row for row in forbidden if "matches forbidden pattern" in row)
-        self.assertIn("Find the file first.", absent)
+        self.assertIn("Restore the missing file.", absent)
         self.assertIn("Remove the forbidden text.", matched)
         self.assertNotIn("Find the file first.", matched)
         placeholder = next(row for row in rows if "Anti-placeholder</" in row)

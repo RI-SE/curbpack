@@ -16,8 +16,11 @@ from discovery.door import created_curbpack, repo_pack_requirements
 from discovery.repos import add_repo, find_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack, extract_annex_vii_risk
 from requirements.workspace import create_extraction_copy
+from checks.labels import check_remediation
 from studio.claim.discover_model import _discover_pack_rows, _start_pack_discover
 from studio.review.impl.remedy_report import _history_lines
+from review.view_html import render_review_board
+from studio.review.review_page import review_page
 from studio.review.technical_details import _check_time
 
 
@@ -127,3 +130,77 @@ class RemedyHistoryAndCheckTimeTest(unittest.TestCase):
         self.assertEqual(_check_time(directory), "2026-01-01 12:00:00 UTC")
         self.assertEqual(_check_time(legacy), "2026-01-01 12:00:00 UTC")
         self.assertEqual(_check_time({"selected_result": ""}), "")
+
+
+class MissingFileRemedyTest(unittest.TestCase):
+    def test_a_missing_file_says_restore_and_has_no_rediscover(self):
+        """BF-R03. An absent file is restored. Re-Discover stays for other failures."""
+        self.assertEqual(
+            check_remediation({"check": "exist"}, "fail.md is absent"),
+            "Restore the missing file.",
+        )
+        self.assertEqual(
+            check_remediation(
+                {"check": "contents", "args": {"probes": [{"kind": "pattern"}]}},
+                "SECURITY.md matches forbidden pattern 'TODO'",
+            ),
+            "Remove the forbidden text.",
+        )
+        claim = {
+            "id": "claim-a",
+            "status": "fail",
+            "checks": [
+                {
+                    "index": 0,
+                    "check": "exist",
+                    "status": "fail",
+                    "detail": "fail.md is absent",
+                    "args": {"paths": ["fail.md"]},
+                    "paths": [{"path": "fail.md", "state": "missing"}],
+                }
+            ],
+        }
+        page = review_page(
+            {"run_result": {"claims": []}, "claims": []},
+            None,
+            door={
+                "repo_id": "alpha",
+                "review_mode": "remediation",
+                "selected_result": "/tmp/run-result_20260101T120000Z.json",
+                "presentation": {"groups": [{"id": "REQ-A", "claims": [claim]}]},
+            },
+        ).decode()
+        self.assertIn("Restore the missing file.", page)
+        self.assertIn(">Find</button>", page)
+        self.assertNotIn(">Re-Discover</button>", page)
+        self.assertNotIn(">Re-Discover</a>", page)
+        board = render_review_board(
+            {
+                "groups": [
+                    {"id": "REQ-A", "open": True, "claims": [claim]},
+                    {
+                        "id": "REQ-B",
+                        "open": True,
+                        "claims": [
+                            {
+                                "id": "claim-b",
+                                "status": "fail",
+                                "checks": [
+                                    {
+                                        "index": 0,
+                                        "check": "contents",
+                                        "status": "fail",
+                                        "detail": "SECURITY.md matches forbidden pattern 'TODO'",
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                ]
+            },
+            repo_id="alpha",
+            selected_result="/tmp/run-result_20260101T120000Z.json",
+        )
+        absent_card, other_card = board.split('data-claim="claim-b"', 1)
+        self.assertNotIn(">Re-Discover</button>", absent_card)
+        self.assertIn(">Re-Discover</button>", other_card)

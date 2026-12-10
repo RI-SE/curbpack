@@ -192,6 +192,12 @@ def _claim_card(
     )
 
 
+def _only_absent_detail(detail: str) -> bool:
+    """True when every clause only says a path is absent."""
+    parts = [part.strip() for part in detail.split(";") if part.strip()]
+    return bool(parts) and all(part.endswith(" is absent") for part in parts)
+
+
 def _claim_checks(
     claim: dict, open_ids: list[str], repo: str, document: str, requirement_id: str
 ) -> tuple[list[str], list[str], list[str], list[str]]:
@@ -265,7 +271,15 @@ def _claim_checks(
             f'<details class="technical"><summary>Technical details</summary>{tech_inner}</details>'
             f"</li>"
         )
-    if status in {"fail", "skipped"} and claim_id:
+    failed = [
+        check
+        for check in claim.get("checks") or []
+        if isinstance(check, dict) and str(check.get("status") or "") == "fail"
+    ]
+    only_absent = bool(failed) and all(
+        _only_absent_detail(str(check.get("detail") or "")) for check in failed
+    )
+    if status in {"fail", "skipped"} and claim_id and not only_absent:
         actions.append(
             f'<button type="button" class="btn discover-again" '
             f'data-dialog="{html.escape(_dialog_id(claim_id))}">'
