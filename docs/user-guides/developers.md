@@ -86,7 +86,7 @@ fail    HOUSE-SECURITY-MD
 
 The first line counts evaluated Claims and gives the process exit code. Each Claim has a status, followed by its Checks with a zero-based index, Check id, status, and any failure or skip detail. Here the file exists, but its content fails the configured minimum byte and word counts. This is a Check result; it does not decide whether the human rationale in the Claim is sound or the Requirement is fulfilled.
 
-Exit 0 requires at least one executed Check and every included Claim and Check to pass. Failure, skip, or no executed Checks gives exit 1. Claims with no Checks are not evaluated. Claims outside the selected Requirements are filtered out. Selecting a Pack alone does not create Claims or verify its Requirements. See [curbcheck](../reference/curbcheck-cli.md) for the full output and exit-code reference.
+Exit 0 requires at least one executed Check and every included Claim and Check to pass. Failure, skip, or no executed Checks gives exit 1. Claims with no Checks are not evaluated. Claims outside the selected Requirements are filtered out. Selecting a Pack alone does not create Claims or verify its Requirements. A passing Claim can still print `binding stale` or `binding missing` on the same line, and the process can still exit 0. `pass` is the Check aggregate. Review records a separate decision on that binding. See [Reviewing](reviewers.md) and the `binding stale` example in [curbcheck](../reference/curbcheck-cli.md).
 
 For human review, open **Check** and use the row in **Checks performed**. **Create** or **Continue** opens the review of that run. See section 6.
 

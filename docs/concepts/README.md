@@ -72,6 +72,8 @@ Compile copies that run result into one review report at `<reports_dir>/review-r
 
 A passing Check means the evidence satisfied the arguments on that Check.
 
+A `stale` or `missing` Requirement binding is recorded beside that result. Review asks a person to decide the binding. The Check status stays as recorded.
+
 It does not by itself establish legal compliance, safety, certification, approval, or suitability for release.
 
 ### Human authority stays human

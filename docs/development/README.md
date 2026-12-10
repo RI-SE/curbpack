@@ -42,15 +42,56 @@ scripts/bin/curbcheck --repo /path/to/product-repo -j
 
 It reads the product's `curbpack.json` directory fields. `--packs` and `--requirements` take comma-separated id lists for one run. JSON output requires `-j` or `-o`; otherwise the result is printed on stdout. See [curbcheck](../reference/curbcheck-cli.md) for arguments, output, and exit codes.
 
-## Make a change
+## Development cycle
 
-Follow [CONTRIBUTING.md](../../CONTRIBUTING.md), [AGENTS.md](../../AGENTS.md), and the [engineering policies](../../policies/). Approved story work follows [the story workflow](../../.cursor/skills/story-workflow/SKILL.md); stories live in [Agile](../agile/README.md).
+Run these commands from the repository root. `make feature` and `make pr` both refuse a dirty tree. `make help` lists every target.
 
-Read the [system and subsystem architecture](../arch/README.md) before changing affected code. [Packs v2](../reference/packs2.md) owns the persistent data formats; [Workspace configuration](../reference/workspace.md) owns configuration and path locations.
+```sh
+make feature add_x_field
+# read, change, and commit on that branch
+make test
+make quality-diff
+make pr
+```
 
-## Test a change
+1. **Start the branch.** `make feature add_x_field` fetches origin, checks out the default branch, rebases it onto origin, and switches to `<github-login>/add_x_field`. The login comes from `gh`. A name that already exists is left as it is. The steps are in [Testing during development](testing.md#open-a-pull-request).
+2. **Read the contract for the area you touch.** The table below is the map. Do not add a second specification in the change.
+3. **Change and commit locally.** [CONTRIBUTING](../../CONTRIBUTING.md) says what a change needs. Approved story work follows [the story workflow](../../.cursor/skills/story-workflow/SKILL.md); stories live in [Agile](../agile/README.md). One verified step is one local commit. Engineering rules are [policies/](../../policies/).
+4. **Check while the work is open.** `make test` is the Studio suite. `make test-curbcheck` is the separate curbcheck run against a fresh product clone; a green Studio run is not that pass. `make quality-diff` compares the uncommitted Python with `HEAD` and counts measures that grew (`worse`) or shrank (`improved`).
+5. **Open the pull request.** `make pr` fetches origin. If the default branch has commits that are not in this branch, it lists them and stops so you can rebase first. It then runs `make test` and `make quality-check`, prints the health comparison against the merge-base, and asks before it pushes. Enter, or any answer other than `y` or `yes`, leaves the branch unpushed. `y` pushes, opens the pull request or prints the one that is already open, and checks out the local default branch. A worsening is `[NOTE]`. It does not stop the command. `[FAIL]` does. `make cicd` is the native package and installer gate. It is not part of `make pr`.
+6. **Start the next change** with `make feature` again. You are already on the default branch.
 
-[Testing during development](testing.md) describes the local feedback loop, checks for a completed change, and the separate curbcheck verification run. Formal procedures and traceability are in [Testing curbcheck](../testing/README.md).
+[Testing during development](testing.md) has the gate details, the curbcheck verification run, and the installer checks. Formal curbcheck procedures are in [Testing curbcheck](../testing/README.md).
+
+### What `make` runs
+
+| Command | What it does |
+| --- | --- |
+| `make start` / `make stop` | Start Studio, or stop the process on port 8770. |
+| `make test` | Studio functional tests under `tests/`. |
+| `make test-curbcheck` | curbcheck against the pinned product clone. |
+| `make quality-check` | Static analysis in `.venv-quality`. |
+| `make quality-diff` | Python health of the working tree against `HEAD`. |
+| `make feature <name>` | Update the default branch, then switch to `<login>/<name>`. |
+| `make pr` | The cycle's gate, then ask before push and a pull request. |
+| `make cicd` | Studio tests, installer tests and packaging, and both native builds with smoke tests. |
+| `make test-installers` | Unix installer tests only. |
+| `make package-studio` / `make package-curbcheck` | Build and smoke-test that program. `make package` runs both. |
+| `make package-installers` | Package the installer scripts and checksums. |
+
+### Where to read before editing
+
+| Question | Read |
+| --- | --- |
+| How a change gets in | [CONTRIBUTING](../../CONTRIBUTING.md) |
+| System contract | [Architecture](../arch/ARCHITECTURE.md), indexed by [Architecture documents](../arch/README.md) |
+| Subsystem contract | `requirements/ARCHITECTURE.md`, `claims/ARCHITECTURE.md`, `checks/ARCHITECTURE.md`, `compile/ARCHITECTURE.md`, `review/ARCHITECTURE.md` |
+| What an ordinary change may not rewrite | [Architecture policy](../../policies/architecture.md) and [working rules](../../policies/working-rules.md) |
+| Pack, Requirement, Claim, signature, and result fields | [Packs v2](../reference/packs2.md) |
+| Paths, selection, and where files live | [Workspace](../reference/workspace.md) and [Configuration](../reference/configuration.md) |
+| Check command, exit codes, and `pass` beside `binding` | [curbcheck](../reference/curbcheck-cli.md) |
+| Stories and open decisions | [Agile](../agile/README.md) and [docs/agile/DECISIONS.md](../agile/DECISIONS.md) |
+| Test evidence | [Testing policy](../../policies/testing.md) and [Testing during development](testing.md) |
 
 ## Build the programs
 
@@ -76,3 +117,5 @@ The root [`action.yml`](../../action.yml) provides `uses: RI-SE/curbpack@<releas
 | Document | Purpose |
 | --- | --- |
 | [Official XML sources](xml-sources.md) | Obtain, refresh, and verify the pinned CRA and NIS2 Formex XML. |
+| [Adding a regulation adapter](regulation-adapter.md) | Where an adapter lives, and how a text fixture differs from a Formex package. One page per adapter is linked from there. |
+| [adapter-studio](../../adapter-studio/README.md) | Experimental research view of one adapter extraction. Not Studio, and not a release tool. |

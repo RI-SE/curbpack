@@ -159,7 +159,7 @@ The Checkout stage clears the allocated job workspace before checking out the pr
 
 Use the repository command's exit status as the job result. Do not use `continue-on-error`, `allow_failure`, or `|| true` to turn a failed Check into a passing gate. `--skip claim-id=reason` records a skipped Claim and still exits non-zero.
 
-Retain the run result and the release tag used by the job. The result records the product commit and worktree state when available, loaded Pack ids, versions and directory digests, and the evaluated Claim digests. A dirty worktree can still exit 0; that is not verification of the commit's exact content. Exit 0 describes the executed Checks, not coverage of every Requirement or a legal compliance decision.
+Retain the run result and the release tag used by the job. The result records the product commit and worktree state when available, loaded Pack ids, versions and directory digests, and the evaluated Claim digests. A dirty worktree can still exit 0; that is not verification of the commit's exact content. Exit 0 describes the executed Checks, not coverage of every Requirement or a legal compliance decision. A run can exit 0 while a Claim is `pass` and its `binding` is `stale` or `missing`. The JSON records both. The exit status is the Check aggregate. [Reviewing](reviewers.md) is where a person records **Accept** or **Must be fixed** for that binding.
 
 Extract, Scaffold, signing, review decisions and review-sign stay outside this gate. A failure is investigated by a person; the pipeline does not rewrite the Claim or its evidence.
 
