@@ -62,6 +62,7 @@ from discovery.door import (
     repo_claims_dir,
     repo_pack_requirements,
     save_directory_fields,
+    selected_pack_requirements,
     set_open_repo,
 )
 from discovery.repos import add_repo, find_repo, load_repos, resolve_repo_path, save_repos
@@ -976,7 +977,10 @@ def _copy_claim_counts(root: Path, repo: Path | None, pack_id: str, ref: str) ->
     if repo is None:
         return 0, 0, 0
     try:
-        offered = repo_pack_requirements(repo, pack_id)
+        from common.validate import validate_curbpack_config
+
+        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        offered = selected_pack_requirements(repo, pack_id, config)
         ids = {item["id"] for item in offered}
     except ModelError:
         ids = set()

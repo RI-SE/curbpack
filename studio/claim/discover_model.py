@@ -12,7 +12,12 @@ from urllib.parse import quote
 from claims.bind import read_claims
 from common.errors import ModelError
 from common.jsonio import read_json
-from discovery.door import pack_display_name, repo_claims_dir, repo_pack_requirements, set_open_repo
+from discovery.door import (
+    pack_display_name,
+    repo_claims_dir,
+    selected_pack_requirements,
+    set_open_repo,
+)
 from discovery.assess import DEFAULT_ASSESS_LIMIT
 from discovery.jobs import CURBPACK_COPY
 from discovery.jobs import read_job as read_discover_job
@@ -103,7 +108,7 @@ def _discover_pack_rows(ws: Workspace, repo: dict | None) -> list[dict]:
     rows = []
     for pack_id in config["packs"]:
         try:
-            requirements = repo_pack_requirements(repo_path, pack_id)
+            requirements = selected_pack_requirements(repo_path, pack_id, config)
         except ModelError:
             requirements = []
         ids = {
@@ -164,7 +169,7 @@ def _start_pack_discover(ws: Workspace, repo_id: str, pack_id: str, form: dict) 
     config = validate_curbpack_config(read_json(repo / "curbpack.json"))
     if pack_id not in config["packs"]:
         raise ModelError("discover", "pack_id", f"a pack named in curbpack.json, not {pack_id}")
-    requirements = repo_pack_requirements(repo, pack_id)
+    requirements = selected_pack_requirements(repo, pack_id, config)
     raw_limit = (form.get("assess_limit") or [str(DEFAULT_ASSESS_LIMIT)])[0].strip() or str(DEFAULT_ASSESS_LIMIT)
     if not raw_limit.isdigit():
         raise ModelError("discover", "assess_limit", "an integer from 0 to 20")
@@ -217,10 +222,10 @@ def _start_discover(ws: Workspace, form: dict) -> str:
         raise ModelError("discover", "timestamp", "a working copy or published release")
     resolve_copy_ref(ws.root, pack_id, timestamp)
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
-    requirements = repo_pack_requirements(repo, pack_id)
     from common.validate import validate_curbpack_config
 
     config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    requirements = selected_pack_requirements(repo, pack_id, config)
     hunt = {"search_hints": config.get("search_hints") or {}}
     title = f"Discover — {row.get('name') or repo_id} / {source.get('name') or source_id} {source.get('section_id') or ''}"
     raw_limit = (form.get("assess_limit") or [str(DEFAULT_ASSESS_LIMIT)])[0].strip() or str(DEFAULT_ASSESS_LIMIT)

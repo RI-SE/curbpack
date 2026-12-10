@@ -127,6 +127,16 @@ def repo_pack_requirements(repo: Path, pack_id: str) -> list[dict]:
     return [item for item in requirements if isinstance(item, dict) and isinstance(item.get("id"), str)]
 
 
+def selected_pack_requirements(repo: Path, pack_id: str, config: dict) -> list[dict]:
+    """Requirements Discovery counts and runs. The unfiltered list stays on the pack."""
+    requirements = repo_pack_requirements(repo, pack_id)
+    if "requirements" in config:
+        chosen = set(config["requirements"])
+        return [item for item in requirements if item.get("id") in chosen]
+    excluded = set(config.get("exclude_requirements") or [])
+    return [item for item in requirements if item.get("id") not in excluded]
+
+
 def save_directory_fields(repo: Path, **fields: str) -> None:
     unknown = sorted(set(fields) - set(_PATH_FIELDS))
     if unknown:
