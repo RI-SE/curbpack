@@ -4,12 +4,14 @@
 Usage: make feature add_x_field
 
 The tree must be clean. The command fetches origin, checks out the default
-branch, rebases it onto origin, then creates <github-login>/add_x_field and
-switches to that branch. An existing branch name is left untouched.
+branch, rebases it onto origin, then creates <user>/add_x_field and switches
+to that branch. The user is the first non-empty of USER and USERNAME. An
+existing branch name is left untouched.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -22,18 +24,13 @@ def run(command: list[str]) -> int:
     return subprocess.run(command, cwd=pr.ROOT).returncode
 
 
-def github_login() -> str:
-    result = subprocess.run(
-        ["gh", "api", "user", "--jq", ".login"],
-        cwd=pr.ROOT,
-        text=True,
-        capture_output=True,
-    )
-    login = result.stdout.strip()
-    if result.returncode != 0 or not login:
-        detail = (result.stderr or result.stdout).strip()
-        pr.fail("Could not read the GitHub login.\n" + detail)
-    return login
+def account_name() -> str:
+    for key in ("USER", "USERNAME"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    pr.fail("USER and USERNAME are empty. make feature uses the first one that is set.")
+    return ""
 
 
 def feature_name(argv: list[str]) -> str:
@@ -46,7 +43,7 @@ def main() -> int:
     name = feature_name(sys.argv)
     pr.require_clean()
     base = pr.default_branch()
-    login = github_login()
+    login = account_name()
     branch = f"{login}/{name}"
     if branch == base or name == base:
         pr.fail(f"Refusing to use {branch} as a feature branch.")
