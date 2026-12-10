@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-08-sign-the-review-items.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-08-sign-the-review-items.md`
 - **Goal:** Sign locks the review, seals the items, and reporting reads those decisions.
 - **Scope / exclusions:** The Sign path already in `app/review_model.py` and `sign_items_document`. Retire is not a decision on this page.
 - **Baseline:** The suite below was already green on 2026-11-26.

@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/CHK-06-curbcheck-program.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/CHK-06-curbcheck-program.md`
 - **Goal:** `make package` writes a curbcheck file for this host, beside the Studio application. That file runs `--repo`, `--packs`, `--out`, and `--skip`, and it contains `curbcheck-exist`, `curbcheck-contents`, `curbcheck-git`, and `checks/available_checks.json`.
 - **Scope / exclusions:** Do not put `checks/bin` into the Studio file. Do not implement `dep_ban`, `fresh`, `owned`, `git_signed`, or `git_signer`. Do not rename `checks/`, `python3 -m checks`, `/check`, or the JSON field `check`. Do not edit `docs/reference/packs2.md`, `daniel/ny_sdd/`, the reference product, or EP-10. Do not switch `make test` onto the built file. Git stays the system `git`.
 - **Baseline:** `python3 scripts/ci/checks/tests.py` on 2026-10-25 before this story's code printed `Summary: 185 PASS, 28 FAIL`. One PASS name was printed twice, so `plan/CHK-06-baseline-pass.txt` has the 184 unique names, one per line, with no trailing space. The 28 failures are named in the work log. A later run must still pass every name in that file. The 28 are left as they are unless this story's diff is what breaks them. `test_git_checks.test_an_executable_bit_fails_only_when_git_tracks_filemode` and `test_git_checks.test_skip_worktree_and_assume_unchanged_do_not_hide_a_dirty_file` did not appear in that run.
@@ -36,7 +36,7 @@
 ### Task 0 — derive and approve requirements and plan
 
 **Inputs / contracts:** CHK-06 story. `checks/dispatch.py` starts `[command, check, --repo, --args]` with `PATH` prefixed by `checks/bin/`. `checks/schema.py` loads `available_checks.json` beside the module. `scripts/build/package.py` builds only `app/__main__.py` and writes one SHA256 line. `scripts/release/publish.py` downloads the two Studio artifact names and verifies every file in each directory against `SHA256SUMS`.
-**Change files:** `docs/req/checks.md`, `plan/CHK-06.md`, `docs/agile/epics/01-pack-editor/EPIC.md`, `docs/agile/epics/01-pack-editor/stories/CHK-06-curbcheck-program.md`
+**Change files:** `docs/req/checks.md`, `plan/CHK-06.md`, `docs/agile/epics/01-pack-editor/EPIC.md`, `docs/agile/epics/01-pack-editor/stories/done/CHK-06-curbcheck-program.md`
 **Acceptance / stop:** plan review has no blocking issue; `python3 scripts/check_story_plan.py CHK-06 --phase draft` passes; maintainer approval recorded; `--phase ready` passes before Build.
 
 - [x] Requirements derived, traceable, reviewed and approved.

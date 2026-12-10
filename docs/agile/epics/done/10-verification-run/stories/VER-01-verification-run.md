@@ -1,6 +1,6 @@
 # VER-01 — Verify curbcheck on a fresh clone
 
-**Status:** Done. `make test-curbcheck` on 2026-10-25 printed `claims 7 exit 0` and the eleven manual rows. The manual rows are not in the pass count.
+**Status:** DONE. `make test-curbcheck` on 2026-10-25 printed `claims 7 exit 0` and the eleven manual rows. The manual rows are not in the pass count.
 
 **Epic:** [EP-10 Verify curbcheck](../EPIC.md)
 
@@ -14,7 +14,7 @@
 - `testing/verification_run_template.sh`
 - `tests/cyberready-test-product.pin`
 - `tests/check/suites/README.md` and `EV.md` through the EV-001 steps only
-- `docs/testing/README.md`, `docs/testing/procedures/2_code_review_procedures.md`, and `plan/TST-01.md` as TST-01 left them
+- `docs/testing/README.md`, `docs/testing/procedures/2_code_review_procedures.md`, and `impl/TST-01.md` as TST-01 left them
 - Read-only: `external_test/curbpack/setup.sh` and `states/R1.sh` at pin `2b0c3f30bda411917ca0cd5b5f545e04de11cd25`
 
 ## Write only
@@ -35,7 +35,7 @@ Do not edit the reference product. Do not edit `states/R1.sh` through `states/R7
 1. `make test-curbcheck` from the Studio root starts the run. `scripts/start-verification-run.sh` records the Studio commit, the pin commit, and one date. It clones `git@github.com:RI-SE/cyberready-test-product.git` into `tmp/cyberready-test-product` and checks out the pin. The default pin is `2b0c3f30bda411917ca0cd5b5f545e04de11cd25`. A commit origin does not have stops the run. The local product checkout is not the clone.
 2. `testing/verification_run_template.sh` is the version-controlled text. The filled `tmp/verification-run.sh` is the run copy. Sourcing it from the Studio root checks that Studio HEAD is still the recorded commit, deletes `tmp/cyberready-test-product`, clones it again, and checks out the same pin. It does not export `CURBPACK_PACKS_DIR`. It does not put a `curbpack` binary on `PATH`. It does not start the Studio application.
 3. On that clone, `./external_test/curbpack/setup.sh R1 --commit` applies R1. The case does not copy the body of `states/R1.sh` into the procedure.
-4. The case then writes `curbpack.json` with packs `cra-baseline`, `house-policy`, and `medtech-iec62304`, and copies the seven carried claim files into the clone's `claims/`. Those files are the ones `plan/TST-01.md` marks carried. PF-01 for this runner is `--packs docs/reference/test-packs`. This story does not call `mutate_pack.sh`.
+4. The case then writes `curbpack.json` with packs `cra-baseline`, `house-policy`, and `medtech-iec62304`, and copies the seven carried claim files into the clone's `claims/`. Those files are the ones `impl/TST-01.md` marks carried. PF-01 for this runner is `--packs docs/reference/test-packs`. This story does not call `mutate_pack.sh`.
 5. From the Studio root the stimulus is:
 
 ```sh
@@ -53,7 +53,7 @@ The built `curbcheck-<host>` file takes those same arguments when it is present.
 - `make test-curbcheck` is the command a tester runs. `make test` does not run this tree.
 - Sourcing the filled file prints `Verification run configuration: OK` and the clone's HEAD is that pin.
 - `setup.sh R1 --commit` exits 0 on that clone. `git diff` on `external_test/curbpack/states/R1.sh` inside the clone is empty.
-- The checks command prints `claims 7 exit 0`. The pass count is 7 and the fail count is 0. Those seven ids are the carried ids in `plan/TST-01.md`, each still expected `pass`.
+- The checks command prints `claims 7 exit 0`. The pass count is 7 and the fail count is 0. Those seven ids are the carried ids in `impl/TST-01.md`, each still expected `pass`.
 - The manual rows are printed and are not included in the pass count.
 - The filled run file and the clone are absent from `git status` in the Studio repository.
 - `docs/testing/` names this sequence. It does not tell the tester to export `CURBPACK_PACKS_DIR`, to run `curbpack check`, or to `git archive` the developer's product checkout.

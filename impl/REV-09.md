@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-09-remediation.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-09-remediation.md`
 - **Goal:** Remediation edits the Check, records history, and Sign Off seals a remedy report without changing the locked review.
 - **Scope / exclusions:** The remediation already in `studio/review`. A comment is the note, not a history entry. The management PDF is REV-05.
 - **Baseline:** The suite below was already green on 2026-11-26.

@@ -8,7 +8,7 @@ The pilot must work **before EP-02 (modularizing Studio)**. This epic is about f
 
 ## User journey
 
-1. Pack Sources starts by choosing the repository to work with. [SYS-03](stories/SYS-03-one-repo-door.md) is that door.
+1. Pack Sources starts by choosing the repository to work with. [SYS-03](stories/done/SYS-03-one-repo-door.md) is that door. DONE.
    - Starting empty means naming a working folder. Studio writes a new `curbpack.json` in that folder, and the file points at that folder.
    - Otherwise Pack Sources reads the Packs named in that repository's `curbpack.json`, and those rows are the work.
    - Each row shows the document URL and, in that same cell, the pack directory from `curbpack.json`, so it is visible where the Pack is written.
@@ -24,29 +24,31 @@ Preserve existing functioning user flows. Document and verify what the imported 
 
 | ID | User goal |
 | --- | --- |
-| SYS-03 | One repository is the door for Packs, Claims, Check, and Review. Required for the pilot. |
+| [SYS-03](stories/done/SYS-03-one-repo-door.md) | One repository is the door for Packs, Claims, Check, and Review. DONE. |
 | SYS-04 | Rename the repository key `hunt` to `search_hints`. |
-| [SYS-05](stories/SYS-05-simple-installation.md) | Simple Studio installation including curbcheck, a checker-only choice, and a manual alternative. |
-| PE-01–PE-11 | Choose Packs; extract, review, edit, sign and export Requirements |
+| [SYS-05](stories/done/SYS-05-simple-installation.md) | Simple Studio installation including curbcheck, a checker-only choice, and a manual alternative. DONE. |
+| PE-01–PE-10 | Choose Packs; extract, review, edit and sign Requirements |
+| [PE-11](stories/done/PE-11-publish-pack.md) | Export the selected Pack. DONE. |
 | CHK-01 | One `curbpack.json` page: what was loaded, which Packs and Requirements, and that repo's Claims |
-| CHK-02 | Run deterministic Checks on configured Claims |
-| CHK-03 | Understand PASS, FAIL and SKIP outcomes |
-| CHK-04 | Trace each result to the checked evidence and revision |
-| CHK-06 | Ship curbcheck as its own program |
-| CHK-07 | `curbcheck` uses `curbpack.json` path fields; owns `--defaults` / created-file shape; id-list flags; update `curbcheck-cli.md` + existing curbcheck tests |
-| CHK-08 | Studio Check and Review call the post–CHK-07 curbcheck API (after CHK-07) |
+| [CHK-02](stories/done/CHK-02-run-claims-checks.md) | Run deterministic Checks on configured Claims. DONE. |
+| [CHK-03](stories/done/CHK-03-understand-results.md) | Understand PASS, FAIL and SKIP outcomes. DONE. |
+| [CHK-04](stories/done/CHK-04-trace-results.md) | Trace each result to the checked evidence and revision. DONE. |
+| [CHK-06](stories/done/CHK-06-curbcheck-program.md) | Ship curbcheck as its own program. DONE. |
+| [CHK-07](stories/done/CHK-07-curbcheck-workspace.md) | `curbcheck` uses `curbpack.json` path fields; owns `--defaults` / created-file shape; id-list flags; update `curbcheck-cli.md` + existing curbcheck tests. DONE. |
+| [CHK-08](stories/done/CHK-08-studio-check-review-curbcheck.md) | Studio Check and Review call the post–CHK-07 curbcheck API. DONE. |
 | REV-01 | Compile a report from a specific Check run |
 | REV-02 | Review and sign a report without confusing different runs |
-| [REV-04](stories/REV-04-compile-pdf.md) | Readable monochrome review PDF. DONE. |
-| [REV-05](stories/REV-05-management-review-pdf.md) | Management summary with technical appendices. DONE. |
-| [REV-06](stories/REV-06-item-provenance-and-reuse.md) | One review item per Check, with provenance and reuse. DONE. |
-| [REV-07](stories/REV-07-one-workspace-per-check.md) | One `review_items.json` per Check, continue or start over. DONE. |
-| [REV-08](stories/REV-08-sign-the-review-items.md) | Sign the review and the items. DONE. |
-| [REV-09](stories/REV-09-remediation.md) | Remediation through Sign Off. DONE. |
-| [REV-10](stories/REV-10-the-next-review.md) | The next review takes in the remedy. DONE. |
+| [REV-03](stories/done/REV-03-Review-enhancements.md) | Review run results by Requirement. DONE. |
+| [REV-04](stories/done/REV-04-compile-pdf.md) | Readable monochrome review PDF. DONE. |
+| [REV-05](stories/done/REV-05-management-review-pdf.md) | Management summary with technical appendices. DONE. |
+| [REV-06](stories/done/REV-06-item-provenance-and-reuse.md) | One review item per Check, with provenance and reuse. DONE. |
+| [REV-07](stories/done/REV-07-one-workspace-per-check.md) | One `review_items.json` per Check, continue or start over. DONE. |
+| [REV-08](stories/done/REV-08-sign-the-review-items.md) | Sign the review and the items. DONE. |
+| [REV-09](stories/done/REV-09-remediation.md) | Remediation through Sign Off. DONE. |
+| [REV-10](stories/done/REV-10-the-next-review.md) | The next review takes in the remedy. DONE. |
 | DOC-04 | One authoritative Packs v2 model and matching JSON Schemas |
 | SYS-01 | Complete and verify the full pilot workflow |
-| SYS-02 | Keep every pipeline case in the one functional suite. Not a release blocker. |
+| [SYS-02](stories/SYS-02-one-test-suite.md) | `tests/cs/` stays as the cybersecurity suite. Not a release blocker. |
 
 Story details: [`stories/`](stories/). PE-11 is Export. SYS-03 is the door those pages share.
 
@@ -60,10 +62,10 @@ Story details: [`stories/`](stories/). PE-11 is Export. SYS-03 is the door those
 - Packs v2 is unchanged unless a separate, explicitly reviewed contract decision is made.
 - `make package` builds the Studio application and a separate curbcheck program. The Studio file does not contain the check programs. From source, `python3 -m checks` still runs them.
 
-**Not part of EP-01:** splitting up large GUI files, introducing shared Pydantic modules, central database deployment, or rewriting the Check engine for architectural neatness. Those improvements belong to later work, including EP-02. The development container is [EP-12](../12-development-environment/EPIC.md). **Multi-version Pack grip** (side-by-side releases, pack-exchange, Claim impact, SQLite index) is draft [EP-11](../11-pack-version-lifecycle/EPIC.md); the pilot may focus on the single active / latest working copy or selected release.
+**Not part of EP-01:** splitting up large GUI files, introducing shared Pydantic modules, central database deployment, rewriting the Check engine, extra Check configuration files, or the Git checker. Those belong to later work, including EP-02 and [EP-16](../16-check-config/EPIC.md). The development container is [EP-12](../12-development-environment/EPIC.md). **Multi-version Pack grip** (side-by-side releases, pack-exchange, Claim impact, SQLite index) is finished [EP-11](../done/11-pack-version-lifecycle/EPIC.md); the pilot may focus on the single active / latest working copy or selected release.
 
 ## Specification status
 
-Pack Editor has draft derived requirements in [`docs/req/pack-editor.md`](../../../req/pack-editor.md). CHK-06 has approved rows CHK-R14–CHK-R17 in [`docs/req/checks.md`](../../../req/checks.md). REV-04 through REV-10 define acceptance in the story and are closed against the behavior already in the code. They do not add derived requirements in `docs/req/`. REV-01, REV-02, and REV-03, and the other CHK and SYS stories, do not yet have that closure. `tests/Review_ACCEPTANCE_SCENARIOS.md` uses the headings REV-06 through REV-10 for an older Discover flow. Those headings are not these stories.
+Pack Editor has draft derived requirements in [`docs/req/pack-editor.md`](../../../req/pack-editor.md). CHK-06 has approved rows CHK-R14–CHK-R17 in [`docs/req/checks.md`](../../../req/checks.md). REV-03 through REV-10 define acceptance in the story and are closed against the behavior already in the code. They live in `stories/done/` and do not add derived requirements in `docs/req/`. CHK-02, CHK-03 and CHK-04 are closed against the 2026-12-08 run and live in `stories/done/`. REV-01, REV-02, CHK-01 and the open SYS stories do not yet have that closure. Git provenance and extra Check files are [EP-16](../16-check-config/EPIC.md). `tests/Review_ACCEPTANCE_SCENARIOS.md` uses the headings REV-06 through REV-10 for an older Discover flow. Those headings are not these stories.
 
 Open product decisions and provenance rules: [`docs/agile/DECISIONS.md`](../../DECISIONS.md). Packs v2 in the Curbpack repository remains the authoritative persisted data contract. [DOC-04](stories/DOC-04-single-persistent-model.md) proposes one Studio model contract for that data. It is draft and is not authorization to implement.

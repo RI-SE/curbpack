@@ -1,7 +1,7 @@
 # Checks — derived system requirements
 
 **Status:** CHK-R01–CHK-R13 stay draft for CHK-05. CHK-R14–CHK-R17 are the approved CHK-06 contract.
-**Source:** [CHK-05](../agile/epics/01-pack-editor/stories/CHK-05-remaning-checks.md). CHK-02 is context for the existing runner only.
+**Source:** [CHK-05](../agile/epics/16-check-config/stories/CHK-05-remaning-checks.md). CHK-02 is context for the existing runner only. Extra Check files are [EP-16](../agile/epics/16-check-config/EPIC.md). The Git checker is implemented as [CC-03](../agile/epics/16-check-config/stories/CC-03-git-checker.md). That registration is not a CHK-R row.
 **External contract:** `docs/reference/packs2.md` in this repository, imported from Curbpack commit `b07b8deb9fed331b493241251087ce7ce648f5e4`. That commit records §4 and §4.1 for the four Git Checks. It, not this document, defines Claim `checks[]`, the Check registry, and the run result.
 
 CHK-R01–CHK-R05 restate behavior already fixed by Packs v2 §2.5, §3.1, and §4, or by the current pilot tests. CHK-R06–CHK-R13 are the Git Check behavior the maintainer accepted on 2026-10-23. The plan is approved. CHK-R06’s schemas are registered. The other Git Check rows stay DRAFT until their own tests pass.
@@ -38,12 +38,12 @@ Each proposal is one way to satisfy the story. It is not a schema. Implementatio
 
 **Conflict**
 
-- CHK-05 proposes `git_fresh`, `git_signed`, `git_author`, and `git_signer`, and says those names are not approved Packs v2 or catalog changes (`docs/agile/epics/01-pack-editor/stories/CHK-05-remaning-checks.md`).
+- CHK-05 proposes `git_fresh`, `git_signed`, `git_author`, and `git_signer`, and says those names are not approved Packs v2 or catalog changes (`docs/agile/epics/16-check-config/stories/CHK-05-remaning-checks.md`).
 - Packs v2 §4 already registers `fresh` (`path` plus `max_age_days` or `since_ref`: "Age of that file's last commit") and `owned` (`path`, `bind_repo_token: true`, optional git author `name` and `email`: "Git authorship of that path").
 - The same story says not to implement the old `owned` Check under that name without an explicit Packs v2 compatibility decision.
 - `checks/available_checks.json` already contains those `fresh` and `owned` schemas. The discovery form hardcodes both (`claims/ui/researcher.py`, `claims/ui/http.py`).
 
-**Proposal:** Change Packs v2 §4 and the published catalog in the Curbpack repository first. Replace the Check questions now named `fresh` and `owned` with four ids, one command, and one args schema each. Do not implement `owned`. Do not add the four ids only in this repository's `available_checks.json` while §4 still names `fresh` and `owned`. Record the Packs v2 commit in `plan/CHK-05.md` before any studio test for those ids.
+**Proposal:** Change Packs v2 §4 and the published catalog in the Curbpack repository first. Replace the Check questions now named `fresh` and `owned` with four ids, one command, and one args schema each. Do not implement `owned`. Do not add the four ids only in this repository's `available_checks.json` while §4 still names `fresh` and `owned`. Record the Packs v2 commit in `impl/CHK-05.md` before any studio test for those ids.
 
 **Justification:** The story requires the catalog alignment before coding, and policy forbids a second persistent Check contract. Implementing either the proposed ids or `owned` from this draft would publish a catalog Packs v2 does not contain, or would implement the Check the story excluded.
 
@@ -124,7 +124,7 @@ If this proposal is approved, acceptance 4 is only partly met: the result identi
 ## CHK-06 — the curbcheck program
 
 **Status:** Approved for CHK-06 on 2026-10-25. CHK-R01–CHK-R13 above stay as written for CHK-05.
-**Source:** [CHK-06](../agile/epics/01-pack-editor/stories/CHK-06-curbcheck-program.md).
+**Source:** [CHK-06](../agile/epics/01-pack-editor/stories/done/CHK-06-curbcheck-program.md).
 
 | ID | Status | Required observable behavior | Derived from |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # TL-08 — Discover Check families as Python modules
 
-**Status:** Draft. Not authorization to implement.
+**Status:** Draft. Not authorization to implement. Superseded for extra Check files by [EP-16](../../16-check-config/EPIC.md). Not a `checks/families/` package.
 **Epic:** [EP-09 Start each Packs v2 tool on its own](../EPIC.md)
 **Depends on:** EP-02 Curbcheck extraction, TL-04, CHK-06 packaging baseline and an explicit review of the Packs v2 Check registry contract.
 
