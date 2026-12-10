@@ -161,6 +161,12 @@ Independent epics may proceed when their own prerequisites are satisfied.
 
 Security defects and confirmed blockers are handled according to their severity rather than deferred solely because of this ordering.
 
+## 7b. December 2026 review defects — 2026-12-10
+
+The four defects in [EP-17](epics/17-bug-fixes-dec26/EPIC.md) are approved as [BF-01](epics/17-bug-fixes-dec26/stories/BF-01-pilot-review-fixes.md). Discovery uses Check's selection. A remedy history transition is printed once. Check time is read from a Studio run directory name. A missing file's remedy is `Restore the missing file.` and that Check has no Re-Discover control. The Check page does not say reports are not generated yet.
+
+Left as they are: the unavailable-reports warning (REV-03 scenario 40), `contents` failing when a path is absent, `.curbpack/tmp` with no product `.gitignore` edit, the user guides, PyInstaller, and scanner import (`license_policy`, `vuln_policy`, SARIF, CycloneDX, VEX). Those are not open questions for BF-01.
+
 ## 8. Open questions
 
 The following remain undecided and must not be resolved implicitly by coding agents:

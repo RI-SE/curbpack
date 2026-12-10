@@ -19,7 +19,7 @@ from common.errors import CheckError, ModelError
 from discovery.feedback import add_finding, dismiss_why, load_feedback, save_check, save_vote
 from discovery.jobs import CURBPACK_COPY, latest_job
 from discovery.present import overview_rows, signing_label
-from discovery.door import pack_display_name, repo_claims_dir, repo_pack_requirements
+from discovery.door import pack_display_name, repo_claims_dir, selected_pack_requirements
 from discovery.studio import researcher_mode
 from discovery.repos import find_repo, load_repos, resolve_repo_path
 from discovery.search import read_source_text
@@ -265,7 +265,11 @@ def _context(root: Path, bag: dict, sources: list) -> dict:
     job = latest_job(root / "jobs", repo_id=repo_id, source_id=source_id, timestamp=timestamp)
     feedback = load_feedback(root, repo_id, source_id, timestamp)
     folder = repo_claims_dir(repo)
-    requirements = repo_pack_requirements(repo, pack_id)
+    from common.jsonio import read_json
+    from common.validate import validate_curbpack_config
+
+    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    requirements = selected_pack_requirements(repo, pack_id, config)
     claims = read_claims(folder) if folder.is_dir() else []
     return {
         "repo_id": repo_id,
@@ -332,7 +336,7 @@ def _pack_context(root: Path, repo_id: str, pack_id: str) -> dict:
     if pack_id not in config["packs"]:
         raise ModelError("discover", "pack_id", f"a pack named in curbpack.json, not {pack_id}")
     folder = repo_claims_dir(repo)
-    requirements = repo_pack_requirements(repo, pack_id)
+    requirements = selected_pack_requirements(repo, pack_id, config)
     claims = read_claims(folder) if folder.is_dir() else []
     job = latest_job(root / "jobs", repo_id=repo_id, source_id=pack_id, timestamp=CURBPACK_COPY)
     feedback = load_feedback(root, repo_id, pack_id, CURBPACK_COPY)
