@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "change-impact"
+version = "0.1.0"
+description = "Deterministic Git diff analyser reporting observable assurance-relevant changes."
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+change-impact = "change_impact.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

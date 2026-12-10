@@ -30,6 +30,26 @@ The Python interpreter must be the one used by Make (`.venv/bin/python` when ava
 
 For a focused rerun, use `make test`, `make test-installers`, `make package-installers`, `make package-studio`, or `make package-curbcheck`. The PR workflow uses these same targets.
 
+## Open a pull request
+
+From a clean branch that is not the default branch:
+
+```sh
+make pr
+```
+
+This fetches origin first. If the default branch has commits that are not in this branch, it lists those commits and stops before the tests. The same check runs again after the suite, before the question. It then runs `make test` and `make quality-check`. Each line ends with `[PASS]` or `[FAIL]`, and the quality-check summary is repeated on that line. It then compares Python health on this branch with the merge-base of the remote default branch. A line that grew in size, complexity, nesting, or cloned lines is counted as `worse`. That comparison is printed in full. A worsening is `[NOTE]`. It does not stop the command. `[FAIL]` stops before any push.
+
+When both gates pass, the command prints the summary and asks whether to push. Enter, or any answer other than `y` or `yes`, stops before push. `y` pushes the branch with `git push -u origin HEAD` and opens a pull request, or prints the URL of the pull request that is already open. It then checks out the local default branch. A run without a terminal does not push. Native packaging remains `make cicd`. It is not part of `make pr`.
+
+Start the next change from that default branch:
+
+```sh
+make feature add_x_field
+```
+
+The tree must be clean. The command fetches origin, checks out the default branch, rebases it onto origin, and switches to `<github-login>/add_x_field`. The login comes from `gh`. A name that already exists is left as it is.
+
 Record the commands and actual results, including failures, skips, and manual steps not executed. Approved story work also requires the review and verification steps in [the story workflow](../../.cursor/skills/story-workflow/SKILL.md).
 
 For changes affecting curbcheck, also run its verification below. The Studio suite and curbcheck verification are separate; passing one does not establish that the other passed.

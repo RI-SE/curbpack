@@ -1,0 +1,13 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 1111111..2222222 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -16,4 +16,5 @@
+ [project]
+ dependencies = [
+     "pydantic>=2.0",
++    "requests>=2.32",
+ ]
+diff --git a/assets/logo.png b/assets/logo.png
+index 3333333..4444444 100644
+Binary files a/assets/logo.png and b/assets/logo.png differ
