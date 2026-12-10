@@ -229,7 +229,7 @@ def effective_studio(repo: Path | None, home: Path | None = None) -> dict:
     if "researcher_mode" in project:
         mode = {"value": project["researcher_mode"], "source": "project"}
     else:
-        mode = {"value": False, "source": "built-in"}
+        mode = {"value": base["researcher_mode"], "source": origin}
     return {
         "bind": {
             "host": {"value": base["bind"]["host"], "source": origin},
@@ -275,12 +275,9 @@ def prompt_file(repo: Path, relative: str | None) -> Path | None:
     return path
 
 
-def researcher_mode(repo: Path) -> bool:
-    """True hides the Review column. Absent file or key keeps the column."""
-    document = load_project_studio(repo)
-    if document is None:
-        return False
-    return document.get("researcher_mode") is True
+def researcher_mode(repo: Path, home: Path | None = None) -> bool:
+    """Use the same project/user/default selection as the settings page."""
+    return effective_studio(repo, home)["researcher_mode"]["value"]
 
 
 def user_from_form(form: dict) -> dict:
@@ -315,7 +312,7 @@ def user_from_form(form: dict) -> dict:
                 "extract_work_dir": field("path_extract_work_dir"),
                 "keys_file": field("path_keys_file") or None,
             },
-            "researcher_mode": False,
+            "researcher_mode": field("researcher_mode") == "true",
         }
     )
 
@@ -327,7 +324,9 @@ def project_from_form(form: dict) -> dict:
     def enabled(name: str) -> bool:
         return field(f"use_{name}") == "true"
 
-    document: dict = {"researcher_mode": field("researcher_mode") == "true"}
+    document: dict = {}
+    if field("researcher_mode") in ("true", "false"):
+        document["researcher_mode"] = field("researcher_mode") == "true"
     model = {}
     if enabled("model_endpoint"):
         model["endpoint"] = field("project_model_endpoint")

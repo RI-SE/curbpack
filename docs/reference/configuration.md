@@ -180,7 +180,7 @@ Studio may offer to create the file. The created values match today's:
 | `paths.temp_dir` | Scratch under the product repo. |
 | `paths.extract_work_dir` | Extract work trees. |
 | `paths.keys_file` | Signing keys JSON, or `null` for the pilot workspace `keys/keys.json`. |
-| `researcher_mode` | Optional boolean. `true` hides the Review column on a requirement and the Useful and Poor columns on the Claims list. Omitted or `false` keeps those columns. |
+| `researcher_mode` | Optional boolean. `true` shows the Review column on a Discover requirement and Useful/Poor on the Claims list; `false` hides them. An explicit project value overrides the user setting. Default: `false`. |
 
 ```env
 CURBPACK_MODEL_API_KEY=

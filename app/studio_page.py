@@ -108,7 +108,7 @@ def studio_page(model: dict, message: str = "") -> bytes:
         if not model.get("project_present")
         else f"<p>curbpack-studio.json <code>{html.escape(str(model.get('project_path') or ''))}</code></p>"
     )
-    mode_checked = " checked" if project.get("researcher_mode") is True else ""
+    mode = project.get("researcher_mode")
     body = f"""
 <h1>Studio config</h1>
 <p class="muted">User settings apply to every repository. Project overrides apply only to the open repository.</p>
@@ -134,6 +134,7 @@ def studio_page(model: dict, message: str = "") -> bytes:
 <label>paths.temp_dir <input type="text" name="path_temp_dir" value="{html.escape(str(values.get("path_temp_dir") or ""))}" required autocomplete="off"></label>
 <label>paths.extract_work_dir <input type="text" name="path_extract_work_dir" value="{html.escape(str(values.get("path_extract_work_dir") or ""))}" required autocomplete="off"></label>
 <label>paths.keys_file <input type="text" name="path_keys_file" value="{html.escape(str(values.get("path_keys_file") or ""))}" autocomplete="off"></label>
+<label><input type="checkbox" name="researcher_mode" value="true"{' checked' if values.get('researcher_mode') else ''}> Show researcher columns (Review, Useful and Poor)</label>
 <p class="actions"><button type="submit">Save user settings</button></p>
 </form>
 <form method="post" action="/studio">
@@ -152,7 +153,11 @@ def studio_page(model: dict, message: str = "") -> bytes:
 <label>prompts.discovery_hints <input type="text" name="project_prompt_discovery_hints" value="{html.escape(_project_value(project, "prompts", "discovery_hints"))}" autocomplete="off"></label>
 <label class="check-inline"><input type="checkbox" name="use_extract_work_dir" value="true"{_checked(project, "paths", "extract_work_dir")}> override paths.extract_work_dir</label>
 <label>paths.extract_work_dir <input type="text" name="project_extract_work_dir" value="{html.escape(_project_value(project, "paths", "extract_work_dir"))}" autocomplete="off"></label>
-<label class="check-inline"><input type="checkbox" name="researcher_mode" value="true"{mode_checked}> researcher_mode — hide the Review column</label>
+<label>Researcher columns <select name="researcher_mode">
+<option value=""{' selected' if mode is None else ''}>Use user setting</option>
+<option value="false"{' selected' if mode is False else ''}>Hide</option>
+<option value="true"{' selected' if mode is True else ''}>Show</option>
+</select></label>
 <p class="actions">
 <button type="submit" form="studio-cancel" class="secondary">Cancel</button>
 <button type="submit">Save project overrides</button>

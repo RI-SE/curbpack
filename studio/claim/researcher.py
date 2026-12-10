@@ -50,7 +50,7 @@ def overview_page(model: dict) -> bytes:
             f"<td>{_signature_cell(str(item.get('signing') or ''))}</td>"
             + (
                 f"<td>{item.get('useful') or 0}</td><td>{item.get('poor') or 0}</td>"
-                if not model.get("researcher_mode")
+                if model.get("researcher_mode")
                 else ""
             )
             + "</tr>"
@@ -67,7 +67,8 @@ def overview_page(model: dict) -> bytes:
         if model.get("gap")
         else ""
     )
-    review = "" if model.get("researcher_mode") else "<th>Useful</th><th>Poor</th>"
+    review = "<th>Useful</th><th>Poor</th>" if model.get("researcher_mode") else ""
+    empty = f'<tr><td colspan="{8 if review else 6}">No requirements in this working copy.</td></tr>'
     body = f"""
 <p class="muted"><a href="/discover">Discovery &amp; Claims</a></p>
 <h1>{section}</h1>
@@ -81,7 +82,7 @@ A human <strong>signs</strong> each Claim. <strong>Signature</strong> is that se
 {model.get('error_html') or ''}
 <table>
 <thead><tr><th>Requirement</th><th>Source reference</th><th>Findings</th><th># Claims</th><th>High</th><th>Signature</th>{review}</tr></thead>
-<tbody>{''.join(rows) or '<tr><td colspan="8">No requirements in this working copy.</td></tr>'}</tbody>
+<tbody>{''.join(rows) or empty}</tbody>
 </table>
 """
     return page(str(model.get("section_name") or "Discover claims"), body)
@@ -117,7 +118,7 @@ def requirement_page(model: dict) -> bytes:
             f'<label class="show-suggestions"><input type="checkbox" id="show-suggestions"{checked}> '
             "Show discovered claim candidates</label>"
         )
-    show_review = not model.get("researcher_mode")
+    show_review = model.get("researcher_mode")
     review_head = f"<th>Review{_tip(COLUMN_HELP['Review'])}</th>" if show_review else ""
     hits = (
         f"{candidate_toggle}"
@@ -466,7 +467,7 @@ def _hit_row(model: dict, requirement_id: str, item: dict, index: int) -> str:
         if item_path.strip() and item_path != path
     )
     review_cell = ""
-    if not model.get("researcher_mode"):
+    if model.get("researcher_mode"):
         review_cell = f"""
   <td class="col-vote"><div class="votes">
     <form method="post" action="/discover/feedback/vote">
@@ -476,7 +477,7 @@ def _hit_row(model: dict, requirement_id: str, item: dict, index: int) -> str:
       <button class="{down}" name="vote" value="poor" type="submit">Poor</button>
     </form>
   </div></td>"""
-    span = "5" if model.get("researcher_mode") else "6"
+    span = "6" if model.get("researcher_mode") else "5"
     return f"""
 <tr class="hit-row{suggestion_row}{vote_class}{covered_class}" data-hit="{hit_id}" data-path="{html.escape(path)}">
   <td class="col-toggle">▸</td>
@@ -956,7 +957,7 @@ def _empty_findings(model: dict) -> str:
 
 
 def _add_row(model: dict, requirement_id: str) -> str:
-    span = "5" if model.get("researcher_mode") else "6"
+    span = "6" if model.get("researcher_mode") else "5"
     return f"""
 <tr class="add-row">
   <td colspan="{span}">
