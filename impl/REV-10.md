@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-10-the-next-review.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-10-the-next-review.md`
 - **Goal:** The next Check is a new review. Unchanged checked material reuses the signed decision. A missing Check is retired only with `action` `retire`.
 - **Scope / exclusions:** The take-in already in `studio/review/impl/items.py`. Sign on the new review stays REV-08.
 - **Baseline:** The suite below was already green on 2026-11-26.

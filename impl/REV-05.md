@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-05-management-review-pdf.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-05-management-review-pdf.md`
 - **Goal:** The saved review report's PDF opens in plain language and keeps the technical records in appendices A–C.
 - **Scope / exclusions:** The renderer already in `studio/compile/impl/pdf.py`. No new renderer, no remedy-report PDF, no new Packs v2 field. `compile/pdf.py` stays the import `compile-pdf.py` uses.
 - **Baseline:** On 2026-11-26 the existing suite was already green. No product code was added to close the story.

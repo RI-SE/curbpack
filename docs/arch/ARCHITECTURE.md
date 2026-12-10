@@ -85,5 +85,5 @@ The target path and owner for each existing operation must be recorded and check
 - [Current workspace config contract](../reference/workspace.md)
 - [Agreed decisions](../agile/DECISIONS.md)
 - [EP-02 migration](../agile/epics/02-modularize-studio/EPIC.md)
-- [Revised EP-11 scope](../agile/epics/11-pack-version-lifecycle/EPIC.md)
+- [Revised EP-11 scope](../agile/epics/done/11-pack-version-lifecycle/EPIC.md)
 - `requirements/ARCHITECTURE.md`, `claims/ARCHITECTURE.md`, `checks/ARCHITECTURE.md`, `compile/ARCHITECTURE.md`, `review/ARCHITECTURE.md` — subsystem functional architecture

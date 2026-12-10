@@ -303,3 +303,27 @@ class FormatLoadTest(unittest.TestCase):
         self.assertNotIn("format_version", compiled["requirements"][0])
         self.assertEqual(version_digest(compiled), version_digest(report))
         self.assertTrue(same_run(compiled, loaded_run))
+
+    def test_a_requirement_at_version_2_is_rejected_and_the_file_stays(self):
+        self._rejected(_requirement(), "REQ-A.json", read_requirement, 2)
+
+    def test_a_pack_at_version_2_is_rejected_and_the_file_stays(self):
+        document = {"id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}
+        self._rejected(document, "pack.json", read_pack, 2)
+
+    def test_a_requirement_with_a_text_version_is_rejected_and_the_file_stays(self):
+        self._rejected(_requirement(), "REQ-A.json", read_requirement, "1")
+
+    def _rejected(self, document: dict, filename: str, read, version: object) -> None:
+        document = dict(document)
+        document["format_version"] = version
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / filename
+        write_json(path, document)
+        before = path.read_bytes()
+        with self.assertRaises(ModelError) as caught:
+            read(path)
+        self.assertEqual(caught.exception.field, "format_version")
+        self.assertEqual(caught.exception.expected, "1, or absent")
+        self.assertEqual(path.read_bytes(), before)

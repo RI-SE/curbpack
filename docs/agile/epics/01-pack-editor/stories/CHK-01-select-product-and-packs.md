@@ -2,7 +2,7 @@
 
 **Status:** Specified 2026-10-28 by danielfl. Not implemented. Choosing a repo already works.
 
-The repository, the packs root, and the `claims/` directory are the ones [SYS-03](SYS-03-one-repo-door.md) selected. This story does not open a second door.
+The repository, the packs root, and the `claims/` directory are the ones [SYS-03](done/SYS-03-one-repo-door.md) selected. This story does not open a second door.
 
 **Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
 

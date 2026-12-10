@@ -22,7 +22,7 @@ This is an **evidence and risk-reduction epic**, not an assertion or certificate
 | --- | --- | --- |
 | [SEC-01](stories/SEC-01-security-evidence-baseline.md) | Verify current HEAD, relevant threat boundaries and SSDF evidence/gaps | P0, short inventory |
 | [SEC-02](stories/SEC-02-confine-pack-selection.md) | Reject `pack_id` path escape without breaking valid Pack selection | P0 **if reproduced**; release blocker if reachable by untrusted input |
-| SEC-03 | Not this epic. The functional suite is [SYS-02](../../01-pack-editor/stories/SYS-02-one-test-suite.md). Separate scripts remain only for scanner checks that do not exist yet (SEC-04). | Later |
+| SEC-03 | Not this epic. [SYS-02](../../01-pack-editor/stories/SYS-02-one-test-suite.md) keeps `tests/cs/` as the cybersecurity suite. Scanner checks that do not exist yet remain SEC-04. | Later |
 | SEC-04 | Add justified SAST, secrets and dependency-vulnerability checks as **independent scripts**, each runnable locally and in CI, with explicit fail/waiver rules | P1, not empty Make targets |
 | SEC-05 | Verify GitHub branch/CI permissions, secret handling, dependency inputs and SHA-256 provenance of published artifacts | P1, reuse delivery chain; no signing project. The development container is [EP-12](../12-development-environment/EPIC.md). |
 | SEC-06 | Provide a practical vulnerability intake, severity/ownership, remediation, exception and retest loop; record a real finding end-to-end | P1, existing issues/workflow |

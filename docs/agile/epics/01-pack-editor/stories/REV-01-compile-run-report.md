@@ -1,6 +1,6 @@
 # REV-01 — Compile a Check report
 
-**Status:** Open seam, 2026-10-28. Not implemented. The run that is compiled is the one [SYS-03](SYS-03-one-repo-door.md) wrote for the opened repository.
+**Status:** Open seam, 2026-10-28. Not implemented. The run that is compiled is the one [SYS-03](done/SYS-03-one-repo-door.md) wrote for the opened repository.
 
 **Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
 

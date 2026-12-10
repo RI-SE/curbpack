@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-07-one-workspace-per-check.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-07-one-workspace-per-check.md`
 - **Goal:** Each Check has its own `review_items.json`, and an existing file asks continue or start over.
 - **Scope / exclusions:** The behavior already in the Check directory and `open_review_items`. No new file layout.
 - **Baseline:** The suite below was already green on 2026-11-26.

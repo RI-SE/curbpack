@@ -1,7 +1,7 @@
 # DOC-04 — One authoritative Packs v2 contract and generated schemas
 
 **Status:** Draft. Not authorization to implement; coordinate execution with accepted VR-00/VL-00 and EP-02 model migration.
-**Epic:** [EP-01](../EPIC.md). Coordinate with [VL-00](../../11-pack-version-lifecycle/stories/VL-00-Introduce-namespaces.md) and [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md).
+**Epic:** [EP-01](../EPIC.md). Coordinate with [VL-00](../../done/11-pack-version-lifecycle/stories/VL-00-Introduce-namespaces.md) and [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md).
 
 **As a developer**, I want one normative persistent-data specification and testable Python/schema implementations, so that Curbpack Studio and Curbcheck agree on the accepted Packs v2 documents.
 

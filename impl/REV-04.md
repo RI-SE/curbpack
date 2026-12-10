@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/REV-04-compile-pdf.md`.
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-04-compile-pdf.md`.
 - **Goal:** `compile-pdf.py --report report.json --out report.pdf` renders an existing review report offline as a paginated monochrome PDF.
 - **Scope:** New PDF reporting in `compile/`, thin root command, existing validation reused from `review.compile`. No general Compile/Review migration; no UI changes. User explicitly authorized implementation on 2026-10-29 after the draft proposal and rejected another approval pause.
 - **Baseline:** `python3 -m unittest tests.test_review_compile tests.test_review_report_kept`: 12 tests, 10 passed, 2 HTTP tests unable to bind sockets in sandbox. Focused compilation suite passes. No PDF dependency installed initially.

@@ -35,13 +35,13 @@ These are testable behavior contracts derived from the agreed stories. Where beh
 
 When implementing, map each REQ-PE ID to an executable test or recorded manual acceptance test in `docs/test/`, including success, cancellation and failure paths. REQ-PE-002 and later are not asserted by this draft. REQ-PE-001 is evidenced by the two tests named on that row. Import the fresh PoC2 tests and establish their baseline first.
 
-## SYS-02 — one suite for the pipeline
+## SYS-02 — cybersecurity suite stays
 
-**Status:** Draft. Not a pilot release blocker.
+**Status:** Withdrawn 2026-12-10. `tests/cs/` stays. Do not implement these rows.
 **Source:** [SYS-02](../agile/epics/01-pack-editor/stories/SYS-02-one-test-suite.md).
 
 | ID | Status | Required observable behavior | Derived from |
 | --- | --- | --- | --- |
-| **SYS-R01** | DRAFT | `make test` and `make ci-tests` execute `scripts/ci/checks/tests.py`. That script loads `tests/test_*.py` and no other suite. After this story, `tests/cs/` and `tests/ci/` are absent. | SYS-02 |
-| **SYS-R02** | DRAFT | With no `ONLY`, `make ci-tests` prints one dotted line for `tests` and `Summary: N PASS, M FAIL`. `ONLY=tests` prints one line per case and one summary. An unknown `ONLY` exits nonzero and lists the valid names. There is no extra Make target and no `run_cs_checks` script. | SYS-02; `docs/agile/future_cicd.md` presentation section |
-| **SYS-R03** | DRAFT | `select_working_copy` and `select_published_pack` raise `ModelError` when `pack_id` is not a single directory name, and a normal id still selects. The assertion lives in a `tests/test_*.py` module. The product check already in `requirements/workspace.py` `_pack_id_name` stays; this requirement does not redefine Packs v2. | SYS-02; SEC-02 evidence, folded here |
+| **SYS-R01** | WITHDRAWN | The draft said `tests/cs/` would be absent. The decision is the opposite: the directory stays, and `make test` does not have to collect it. | SYS-02, 2026-12-10 |
+| **SYS-R02** | WITHDRAWN | CI presentation for `make ci-tests` was tied to deleting the side suite. That deletion is withdrawn. | SYS-02, 2026-12-10 |
+| **SYS-R03** | WITHDRAWN | The pack-id assertion was to be moved into `tests/test_*.py` and `tests/cs/workspace_selector.py` deleted. The case stays in `tests/cs/`. | SYS-02, 2026-12-10 |

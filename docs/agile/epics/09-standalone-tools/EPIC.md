@@ -24,7 +24,7 @@ CLI commands and package entry-point spelling are settled against the actual pos
 | [TL-05](stories/TL-05-start-compile.md) | Report compilation CLI | Reuse `studio/compile/` backend |
 | [TL-06](stories/TL-06-start-review.md) | Optional headless Review commands | No standalone Review server |
 | [TL-07](stories/TL-07-start-pilot-app.md) | Keep integrated Studio start/cover | No `pilot_app` product or extra process |
-| [TL-08](stories/TL-08-check-module-discovery.md) | Proposed Check module discovery | Separate design change; **not authorized** by CLI scope |
+| [TL-08](stories/TL-08-check-module-discovery.md) | Proposed Check module discovery | Not the extra-Check design. That is [EP-16](../16-check-config/EPIC.md). |
 
 ## Acceptance
 

@@ -68,7 +68,7 @@ The runner reads Packs and Claims from the clone's `external_test/curbpack/` fix
 
 ## Verify the installers
 
-The [SYS-05](../agile/epics/01-pack-editor/stories/SYS-05-simple-installation.md) installer tests use temporary directories and fixture downloads:
+The [SYS-05](../agile/epics/01-pack-editor/stories/done/SYS-05-simple-installation.md) installer tests use temporary directories and fixture downloads:
 
 ```sh
 python3 -m unittest tests.test_installers tests.test_release_publish
