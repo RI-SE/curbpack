@@ -1,11 +1,11 @@
 # BF-01 — Pilot corrections from the December 2026 external review
 
-**Status:** Approved 2026-12-10. Implementation follows `plan/BF-01.md`. Do not re-plan.
+**Status:** DONE 2026-12-10. The record is `impl/BF-01.md`. Do not re-plan.
 **Epic:** [EP-17 Bug fixes, December 2026](../EPIC.md)
 
 **As a person walking the pilot,** I want Discovery, the remedy report, a missing evidence file, and the Check page to match what Check and the review already decided, so that the walk Joakim Eriksson ran does not suggest the wrong next action.
 
-The canonical execution plan is [`plan/BF-01.md`](../../../../../plan/BF-01.md). It is approved. Start at Task 1. The acceptance below is the behavior. The plan is the order, the files, and the sentences. If they ever disagree, the plan wins, and the disagreement is a stop, not a new interpretation.
+The record is [`impl/BF-01.md`](../../../../../../impl/BF-01.md). The acceptance below is the behavior. The plan is the order, the files, and the sentences. If they ever disagree, the plan wins, and the disagreement is a stop, not a new interpretation.
 
 ## Decisions closed on 2026-12-10
 

@@ -1,6 +1,6 @@
 # EP-17 — Bug fixes, December 2026
 
-**Status:** Approved 2026-12-10. One story. Archive this directory under `epics/done/` when that story is verified.
+**Status:** FINISHED 2026-12-10. One story, BF-01, is DONE. The record is `impl/BF-01.md`.
 
 **Starts when:** [BF-01](stories/BF-01-pilot-review-fixes.md) is the only story. There is no second step.
 
@@ -8,7 +8,7 @@
 
 The four defects Joakim Eriksson reported on 2026-12-09, from the pilot walk on `cyberready-test-product` and `kokoro-voice-server`, behave as the story says.
 
-The directory name is the archive label. When BF-01 is done, move this directory to `epics/done/17-bug-fixes-dec26/` and point the backlog index at that path.
+The directory name is the archive label. This directory is `epics/done/17-bug-fixes-dec26/`.
 
 ## Where it sits
 
