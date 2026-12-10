@@ -1,0 +1,48 @@
+{
+  "schema_version": "0.1.0",
+  "source": {
+    "type": "git",
+    "repository": null,
+    "from": "abc123",
+    "to": "def456",
+    "dirty": false,
+    "commit": null
+  },
+  "summary": {
+    "files_changed": 2,
+    "findings": 1,
+    "highest_severity": "high"
+  },
+  "findings": [
+    {
+      "id": "dependency-added",
+      "category": "supply-chain",
+      "severity": "high",
+      "detection": "deterministic",
+      "title": "Runtime dependency added",
+      "evidence": [
+        {
+          "file": "pyproject.toml",
+          "line": 19,
+          "change": "+    \"requests>=2.32\",",
+          "detail": "Dependency 'requests' was added"
+        }
+      ],
+      "possible_impacts": [
+        "third-party executable code",
+        "additional transitive dependencies"
+      ],
+      "suggested_checks": [
+        "dependency-vulnerability-scan",
+        "licence-check",
+        "provenance-check"
+      ]
+    }
+  ],
+  "limitations": [
+    "Static observations do not establish runtime behaviour",
+    "No package metadata was retrieved",
+    "Binary file content was not inspected: assets/logo.png"
+  ],
+  "errors": []
+}
