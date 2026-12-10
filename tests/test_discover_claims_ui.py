@@ -23,6 +23,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
 
         overview = overview_page(
             {
+                "researcher_mode": True,
                 "repo_name": "sample-product",
                 "repo_id": "sample-product",
                 "section_name": "CRA Annex VII",
@@ -87,7 +88,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
         self.assertIn("no evidence to claim", page)
         self.assertNotIn("Run Discover, or add one with +.", page)
 
-    def test_researcher_mode_hides_review_marks(self):
+    def test_review_marks_are_hidden_unless_researcher_mode_is_enabled(self):
         from studio.claim.researcher import overview_page, requirement_page
 
         model = {
@@ -116,7 +117,6 @@ class DiscoverClaimsUiTest(unittest.TestCase):
             "candidates": [{"path": "docs/risk-a.md", "why": "Names the risk.", "score": 0.4}],
             "marks": {},
             "claims": [],
-            "researcher_mode": True,
         }
         overview = overview_page(model).decode()
         page = requirement_page(model).decode()
@@ -127,6 +127,10 @@ class DiscoverClaimsUiTest(unittest.TestCase):
         self.assertNotIn(">Useful</button>", page)
         self.assertNotIn(">Poor</button>", page)
         self.assertIn('colspan="5"', page)
+        enabled = requirement_page({**model, "researcher_mode": True}).decode()
+        self.assertIn(">Review", enabled)
+        self.assertIn('action="/discover/feedback/vote"', enabled)
+        self.assertNotIn('action="/discover/feedback/vote"', page)
 
     def test_saved_claims_list_first_beside_candidates_without_merging(self):
         from studio.claim.researcher import requirement_page

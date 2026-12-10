@@ -1186,10 +1186,17 @@ class StudioConfigTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             write_json(repo / "curbpack-studio.json", {"researcher_mode": True})
-            from discovery.studio import researcher_mode
+            from discovery.studio import effective_studio, researcher_mode, save_user_studio
 
-            self.assertIs(researcher_mode(repo), True)
-            self.assertIs(researcher_mode(repo / "missing"), False)
+            home = repo / "home"
+            self.assertIs(researcher_mode(repo, home), True)
+            self.assertIs(researcher_mode(repo / "missing", home), False)
+            save_user_studio({**created_studio_config(), "researcher_mode": True}, home)
+            self.assertEqual(effective_studio(repo / "missing", home)["researcher_mode"],
+                             {"value": True, "source": "user"})
+            self.assertIs(researcher_mode(repo / "missing", home), True)
+            write_json(repo / "curbpack-studio.json", {"researcher_mode": False})
+            self.assertIs(researcher_mode(repo, home), False)
 
     def test_a_product_file_names_fields_that_belong_in_the_user_file(self):
         from discovery.studio import created_studio_config, load_project_studio, user_studio_file
