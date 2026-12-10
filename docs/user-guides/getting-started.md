@@ -87,7 +87,7 @@ The first run should show the prepared baseline. Read a few rows and identify:
 - the evidence it refers to;
 - the result.
 
-A green row means that the configured Check passed for the repository state that was evaluated. It does not mean that Curbpack has decided that the product is compliant.
+A green row means that the configured Check passed for the repository state that was evaluated. It does not mean that Curbpack has decided that the product is compliant. When the same line also counts `stale` or `missing`, Review asks for a decision on that Requirement binding, and the Check result stays passed.
 
 ## 6. Run the same Check from the command line
 

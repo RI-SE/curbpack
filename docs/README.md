@@ -192,6 +192,7 @@ Studio installation settings live in `~/.curbpack/curbpack-studio.json`. A produ
 | Use Studio on a product repository | [Developer guide](user-guides/developers.md) |
 | Run the same Check outside the browser | [CI/CD](user-guides/ci-cd.md) |
 | Test this repository (Studio and curbcheck) | [Development](development/README.md) · [Testing curbcheck](testing/README.md) |
+| Change Curbpack itself | [Development cycle](development/README.md#development-cycle) |
 | Read a compiled report and sign a decision | [Reviewer guide](user-guides/reviewers.md) |
 | Author a Requirements Pack and the Claims that monitor it | [Pack author guide](user-guides/pack-developers.md) |
 

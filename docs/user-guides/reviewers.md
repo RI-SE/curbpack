@@ -8,7 +8,7 @@ Open **Verification-Workflow** in the menu (`/check`). The page is headed **Chec
 
 | Column | What you do |
 | --- | --- |
-| Check Result | The time and the pass, fail, and skipped counts. Open it to review that run. |
+| Check Result | The time and the pass, fail, and skipped counts. A `stale` or `missing` count is added on the same line when the run has one. Open it to review that run. |
 | Review | **Create** when nobody has saved a review. **Continue** when a review is saved and not signed. **View** when it is signed. |
 | Remedy | A dash until the review is signed. Then **Start**, **Continue**, or **Completed**. |
 | Report icon | The readable remediation report, after Sign Off. |
@@ -19,9 +19,9 @@ The trash control removes that row's files. It asks first and lists the files.
 
 Open the Check result from the table, or open **Review** (`/review`) and follow the link to the latest result.
 
-The page leads with **Deviations**. A passing Check is folded under **Passed**. A failed or skipped Check, and a Requirement binding that is `stale` or `missing`, is a deviation.
+The page leads with **Deviations**. A passing Check is folded under **Passed**. A failed or skipped Check is a deviation. A Requirement binding that is `stale` or `missing` is a deviation of its own, including when every Check on that Claim is `pass`. `stale` means the Requirement changed after the Claim was bound to it. `missing` means the Requirement named by the Claim was not loaded for this run. The Check status on that Claim stays `pass`, `fail`, or `skipped`.
 
-For a deviation the decision is **Not assessed**, **Accept**, or **Must be fixed**. A passing Check is **Passed** or **Must be fixed**. Accept is not offered for a passing Check. The Check result stays `pass`, `fail`, or `skipped`. Retire is not a review decision.
+For a failed or skipped Check, and for a `stale` or `missing` binding, the decision is **Not assessed**, **Accept**, or **Must be fixed**. A passing Check is **Passed** or **Must be fixed**. Accept is not offered for a passing Check. Signing the review records the decision and leaves the Check status and the binding as the run recorded them. Retire is not a review decision.
 
 **Notes** are the reviewer's words for the whole review. **Save** writes the decisions and the notes into that Check's `review_items.json` and returns to Check. The review stays open, so the row says **Continue**. **Sign** asks for the signer name, locks the decisions, writes the signed review report beside that Check, and returns to Check. The row then says **View**. A later Save does not reopen a signed review. A signed review offers **Generate PDF**, which writes the review PDF beside that report. Opening it again is **Review report PDF**. The signature stays on the JSON.
 
@@ -53,6 +53,8 @@ A full run can fail a Check that was not one of this review's deviations. That i
 
 The history column lists what was done: a re-check that changed the outcome, a retire, or a rebind. The comment sits in the Comment column.
 
+A `stale` binding row opens a note that the Requirement has changed since the Claim was bound. **Rebind and Sign** records that the Claim still applies to the Requirement loaded for this run and signs the Claim. **Cancel** leaves the Claim unchanged. A `missing` binding says the named Requirement was not loaded.
+
 **Notes** above the queues are about this round, for example work that a full Check should still cover. They travel with Sign Off.
 
 **Save** keeps the open remediation and stays on the page. **Cancel** returns to Check. **Sign Off** asks for the name of the person who did the work, seals the remediation, writes the readable report, and returns to Check. The Remedy column then says **Completed**. The signature covers the work and the history. It does not change the signed review decisions, and it is not a new review decision.
@@ -63,7 +65,7 @@ The next Check asks to reuse unresolved review item decisions, history, and comm
 
 ## 3. What a green result means
 
-A green result means the Checks that ran passed for that tree. A person still decides what that means. A Check that passed during remediation does not rewrite the signed review.
+A green result means the Checks that ran passed for that tree. The same Check row can still count a `stale` or `missing` Requirement binding. That binding is a deviation, and the review records **Accept** or **Must be fixed** for it. A person still decides what the result means for the product. A Check that passed during remediation does not rewrite the signed review.
 
 If the evidence moved, use **Find** or **Edit check** on the open remediation row, then re-check. Closing a dialog writes nothing.
 
@@ -80,6 +82,9 @@ For a row that matters, open the path in the product tree at the revision under 
 ```text
 Check:
 Did the bytes satisfy the arguments?
+
+Binding:
+Is this Claim still bound to the Requirement this run loaded?
 
 Reviewer:
 Is that evidence adequate for the decision?
