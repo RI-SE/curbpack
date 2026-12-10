@@ -339,7 +339,7 @@ class ReviewStartTest(unittest.TestCase):
             with _serve(workspace) as base:
                 page = _open_run(base, "alpha", path)
             self.assertIn(
-                "Find the file first. Re-discover the Claim if that does not work.",
+                "Restore the missing file.",
                 page,
             )
             self.assertIn('aria-label="Check remediation"', page)
@@ -365,7 +365,7 @@ class ReviewStartTest(unittest.TestCase):
             with _serve(workspace) as base:
                 page = _get(base + query)
             self.assertIn(
-                "Find the file first. Re-discover the Claim if that does not work.",
+                "Restore the missing file.",
                 page,
             )
             self.assertNotIn(">Re-Discover</a>", page)

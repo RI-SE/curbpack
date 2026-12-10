@@ -686,11 +686,17 @@ def _review_queue(
                         pieces = []
                         find_id = ""
                         if remedy_open and not closed and _evidence_missing(deviation_check):
-                            pieces.append(
-                                '<p hidden><button type="button" class="discover-again" hidden '
-                                f'data-dialog="{html.escape(_dialog_id(str(claim.get("id") or "")))}">'
-                                "Re-Discover</button></p>"
+                            detail = (
+                                str(deviation_check.get("detail") or "")
+                                if isinstance(deviation_check, dict)
+                                else ""
                             )
+                            if not _only_absent(detail):
+                                pieces.append(
+                                    '<p hidden><button type="button" class="discover-again" hidden '
+                                    f'data-dialog="{html.escape(_dialog_id(str(claim.get("id") or "")))}">'
+                                    "Re-Discover</button></p>"
+                                )
                             filename = _check_file(deviation_check if isinstance(deviation_check, dict) else {})
                             find_id = "find-" + re.sub(
                                 r"[^A-Za-z0-9_-]",
@@ -1120,6 +1126,16 @@ def _only_absent(detail: str) -> bool:
     """True when every clause only says a path is absent."""
     parts = [part.strip() for part in detail.split(";") if part.strip()]
     return bool(parts) and all(part.endswith(" is absent") for part in parts)
+
+
+def _failed_checks_are_only_absent(claim: dict) -> bool:
+    """True when every failed Check on this Claim only reports an absent path."""
+    failed = [
+        check
+        for check in claim.get("checks") or []
+        if isinstance(check, dict) and str(check.get("status") or "") == "fail"
+    ]
+    return bool(failed) and all(_only_absent(str(check.get("detail") or "")) for check in failed)
 
 
 def _default_check_remedy(check: dict, detail: str, hint: str) -> str:
@@ -1805,7 +1821,12 @@ def _review_claim_checks(
         actions.append(
             f'<a class="btn" data-leave="1" href="{html.escape(rebind_href)}">Rebind</a>'
         )
-    if allow_remediation and status in {"fail", "skipped"} and claim_id:
+    if (
+        allow_remediation
+        and status in {"fail", "skipped"}
+        and claim_id
+        and not _failed_checks_are_only_absent(claim)
+    ):
         if discover_href:
             actions.append(
                 f'<a class="btn discover-again" hidden data-leave="1" href="{html.escape(discover_href)}">Re-Discover</a>'

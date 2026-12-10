@@ -30,7 +30,7 @@ _SHORT = {
 }
 
 
-_FIND_FILE = "Find the file first. Re-discover the Claim if that does not work."
+_FIND_FILE = "Restore the missing file."
 
 _REMEDIES = {
     "text_forbid": "Remove the forbidden text.",
