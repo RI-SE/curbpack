@@ -10,14 +10,9 @@
 
 The ready CRA extracts are Annex I and Annex VII on `requirements/extract/adapters/cra/`, and Annex VII on `requirements/extract/adapters/cra-xml/`. Annex VIII is listed on both adapters and is not ready.
 
-The poc cut includes Parts I–IV. The oracle prefixes those parts, from `I-1` through `IV-8`, including `IV-3.2(a)`. `atomize` already keeps those prefixes when it is given the poc cut. The cut is outside the Studio tree.
+The locus list in this story is the oracle. It prefixes Parts I–IV, from `I-1` through `IV-8`, including `IV-3.2(a)`. The pinned Formex package is `requirements/extract/data/official_xml/cra/L_202402847EN.007601.fmx.xml`. A direct extract on that package returns no provisions.
 
-### Source files
-
-- `ctam/poc/components/transform/adapters/cra/fixtures/annexes/VIII.txt`
-- `ctam/poc/components/transform/work/cra/VIII/01_atomize.yml`
-
-The oracle has 66 loci. The test compares against the oracle file.
+The oracle has 66 loci. The test compares against that list.
 
 ### Requirements (Given / When / Then)
 
@@ -30,25 +25,25 @@ The oracle has 66 loci. The test compares against the oracle file.
 **Given** the Studio `cra` adapter
 **When** its `adapter.json` is read
 **Then** section `VIII` is `in_scope` and `ready`
-**And** its `fixture` is the poc annex cut, byte for byte, stored under the Studio adapter
+**And** its `fixture` is the Annex VIII text stored under the Studio adapter
 **And** this story leaves every other section's ready flag as it is now.
 
 #### AD3-R02 — Provisions match the oracle, including part prefixes
 
-**Already.** `atomize` on the poc Annex VIII cut returns the 66 loci and the same `law_text` as `01_atomize.yml`. A point inside a Part keeps that Part prefix. Studio has no test that reads that file. The cut is not a `cra` fixture.
+**Already.** The oracle names 66 loci, and a point inside a Part keeps that Part prefix. Studio has no Annex VIII fixture yet, and no test reads one. A direct extract on the pinned Formex package returns no provisions.
 
 **Still.**
 
-**Given** the Annex VIII fixture and the poc `01_atomize.yml`
+**Given** the Annex VIII fixture stored under the Studio adapter
 **When** the Studio text atomizer runs on that fixture
-**Then** the loci and `law_text` match the oracle
+**Then** the loci and `law_text` match the 66 loci named in this story
 **And** a point inside a Part keeps that Part prefix.
 
-**No longer relevant.** A new cutting rule for Annex VIII. `atomize` of the poc cut already returns the 66 prefixed loci and the same `law_text`.
+**No longer relevant.** A new cutting rule for Annex VIII. The locus list in this story is the oracle.
 
 ### Do not copy
 
-Claim prompts, hunt maps, and any `02`/`03`/`04` run. The poc atomize file is the oracle. There is no accepted Requirement package for this annex. The `cra` adapter directory does not contain those files.
+Claim prompts, hunt maps, and an unaccepted claim package. The locus list in this story is the oracle. There is no accepted Requirement package for this annex. The `cra` adapter directory does not contain those files.
 
 ### Out of scope
 
@@ -58,4 +53,4 @@ Claim prompts, hunt maps, and any `02`/`03`/`04` run. The poc atomize file is th
 
 ### Stop if
 
-`atomize` no longer matches a locus in the oracle. Record the locus. Keep the Part prefix.
+`atomize` no longer matches a locus in the list in this story. Record the locus. Keep the Part prefix.

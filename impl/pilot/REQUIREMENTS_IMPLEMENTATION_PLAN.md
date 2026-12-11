@@ -1006,7 +1006,7 @@ The current-path row in `docs/arch/ARCHITECTURE.md` and the historical `poc2/ext
 
 ## Phase 7 — Requirements 1.0 hardening and integration
 
-This milestone is **Requirements subsystem v1.0 candidate**, not Curbpack/CTAM product v1.0. Use the checkpoint protocol and split the tasks as needed.
+This milestone is **Requirements subsystem v1.0 candidate**, not a whole-product v1.0. Use the checkpoint protocol and split the tasks as needed.
 
 - [x] **Task 16: Complete real end-to-end extraction.** Replace sample-only proposal inputs in the normal UI with actual stages 02/03 and their validated output. Keep fixture-based tests and test doubles. Do not present a sample fixture run as a production LLM extraction.
 
@@ -1067,7 +1067,7 @@ Reference files, read-only:
 - `poc/components/transform/adapters/cra/prompts/02_claims.txt` and `03_search.txt`
 - `poc/components/transform/steps/02_claims.py` and `03_search.py`
 - `poc/components/transform/adapters/cra/maps/claims.yml` and `search.yml` (both marked human-reviewed)
-- `poc/data/in/ctam_cra_requirements_search.yml` (gold package assembled from those maps)
+- `poc/data/in/cra_requirements_search.yml` (gold package assembled from those maps)
 
 The 13-requirement baseline is `poc2/data/workspace/cra-xml-baseline/2026-10-13T134627Z` with diagnostics in `2026-10-13T134627Z.work/llm.json`. It used `single_call`, `qwen3-coder:30b`, temperature 0.2, `http://127.0.0.1:11434`. Prompt hashes were interpret `c1621a64d475415d71e081f2c88bc9cb926d08af5d9778def6dfe6364c08d043` and discovery `22ced447da7648bd3b4411e8658b430e5f877c15e2f4e4daf99c45b6fa6c0f6a`.
 
@@ -1100,7 +1100,7 @@ Three prompt revisions, then two unchanged repeats of the best one. Record: `poc
 
 ## Phase 8 — Product 1.0 integration and release gate (cross-subsystem)
 
-A *Curbpack/CTAM 1.0* label requires the other subsystems, not just this Requirements plan. This section is a **release integration checklist and handoff**, not permission for Cursor to invent or implement Claims, Checks, Compile or Review without their own agreed architecture and implementation plans.
+A whole-product 1.0 label requires the other subsystems, not just this Requirements plan. This section is a **release integration checklist and handoff**, not permission for Cursor to invent or implement Claims, Checks, Compile or Review without their own agreed architecture and implementation plans.
 
 - [ ] Requirements 1.0 accepted against its scope and tests.
 - [ ] Claims/Discovery implementation complete and independently accepted against their own specifications.

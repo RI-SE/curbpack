@@ -8,7 +8,7 @@ Produced by `poc2/data/reference/build_poc1_annex_vii_reference.py` with no mode
 
 - `poc/components/transform/adapters/cra/maps/claims.yml`
 - `poc/components/transform/adapters/cra/maps/search.yml`
-- `poc/data/in/ctam_cra_requirements_search.yml`
+- `poc/data/in/cra_requirements_search.yml`
 - cra-xml Formex provisions from `section_provisions` on section `VII` (`L_202402847EN.007501.fmx.xml`)
 
 Output directory: `poc2/data/reference/poc1-annex-vii-unsigned/`

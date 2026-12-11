@@ -20,4 +20,4 @@
 
 ## Out of scope
 
-The getting-started `walkthrough` Pack. Editing `external_test/curbpack` or `external_test/ctam`. Changing a state script to obtain a pass. Changing Studio code.
+The getting-started `walkthrough` Pack. Editing `external_test/curbpack`. Changing a state script to obtain a pass. Changing Studio code.

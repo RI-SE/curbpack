@@ -22,7 +22,7 @@ The script refuses to run when `poc2/data/reference/poc1-annex-vii-unsigned/` al
 | --- | --- |
 | `poc/components/transform/adapters/cra/maps/claims.yml` | `532d646c662e24da3e26aa5734d7ef891bab00c10b2701b5e4ffca392173d945` |
 | `poc/components/transform/adapters/cra/maps/search.yml` | `0940cfbff1cab3557b624a520d26977acc773587645499d3e09d4df436178aef` |
-| `poc/data/in/ctam_cra_requirements_search.yml` | `5858178da10c9987fa9c75da6236d1ae7c5f82178eb838a26e6a14f616441e66` |
+| `poc/data/in/cra_requirements_search.yml` | `5858178da10c9987fa9c75da6236d1ae7c5f82178eb838a26e6a14f616441e66` |
 | `poc2/requirements/extract/adapters/cra-xml/adapter.json` | `9bd995f8845f0de5ab8be16d66a727dda06f3252d2cb5cf364822bfeccbf1532` |
 | `poc2/requirements/extract/data/official_xml/cra/L_202402847EN.007501.fmx.xml` | `34796e49040eed5f83c0a762a3ce205a1bcf768fcedea65802944791ace06d4f` |
 

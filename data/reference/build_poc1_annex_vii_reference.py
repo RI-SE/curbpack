@@ -23,7 +23,7 @@ from requirements.extract.adapter import ADAPTERS, load_adapter, section_provisi
 OUT = POC2 / "data" / "reference" / "poc1-annex-vii-unsigned"
 CLAIMS = ROOT / "poc/components/transform/adapters/cra/maps/claims.yml"
 SEARCH = ROOT / "poc/components/transform/adapters/cra/maps/search.yml"
-GOLD = ROOT / "poc/data/in/ctam_cra_requirements_search.yml"
+GOLD = ROOT / "poc/data/in/cra_requirements_search.yml"
 EXPECTED_LOCI = [
     "1(a)",
     "1(b)",
