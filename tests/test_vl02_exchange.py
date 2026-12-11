@@ -443,7 +443,11 @@ class RequirementsPageTest(unittest.TestCase):
             )
         ).read().decode("utf-8")
         self.assertIn("Take ownership of this Pack?", asked)
-        form_html = asked.split("<form", 1)[1].split("</form>", 1)[0]
+        form_html = (
+            asked.split("<h1>Take ownership of this Pack?</h1>", 1)[1]
+            .split("<form", 1)[1]
+            .split("</form>", 1)[0]
+        )
         posted = {
             html.unescape(name): html.unescape(value)
             for name, value in re.findall(
@@ -526,7 +530,11 @@ class RequirementsPageTest(unittest.TestCase):
             self.fail(exc.read().decode("utf-8"))
         self.assertIn("Take ownership of this Pack?", asked)
         self.assertEqual(_file_bytes(installed), before)
-        form_html = asked.split("<form", 1)[1].split("</form>", 1)[0]
+        form_html = (
+            asked.split("<h1>Take ownership of this Pack?</h1>", 1)[1]
+            .split("<form", 1)[1]
+            .split("</form>", 1)[0]
+        )
         posted = {
             html.unescape(name): html.unescape(value)
             for name, value in re.findall(
