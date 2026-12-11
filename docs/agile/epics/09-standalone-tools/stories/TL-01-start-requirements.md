@@ -14,6 +14,6 @@ Pack Editor is a page in the one Studio app. `make start` starts that app. There
 
 **Still.** Nothing.
 
-**Question.** Which command name, and which Pack and Requirements operations, should a headless command expose?
+**Decided 2026-12-11.** No command. Pack and Requirements stay the Studio page. `make start` opens it. This story does not add a second editor. ZIP export and import stay on their page until a later story asks for a command.
 
 A Pack REST router is no longer relevant. The HTTP server is `app/server.py`. Placeholders for VL-01, VL-02, and VL-03 are no longer relevant. Those stories are done. This story does not add a second Pack editor.

@@ -14,6 +14,6 @@ The PDF command exists. The JSON review report is written by the Review page.
 
 **Still.** Nothing.
 
-**Question.** Should a command also write the review-report JSON, or is `compile-pdf.py` the Compile command?
+**Decided 2026-12-11.** CI needs a review-report JSON and a PDF. `compile-pdf.py` stays the PDF command. A later command calls `compile_report` and `write_report` so CI can write the JSON without the Review page. Compile stays `studio/compile/`. curbcheck writes the run result. A later export format is another Compile output. This story does not add the JSON command or that format. The command does not record a Review decision and does not sign the report.
 
 A Compile REST router is no longer relevant. There is no `studio/compile/router.py`. The Review page writes the JSON report through `compile_report` and `write_report` in `studio/compile/impl/report.py`, called from `app/review_model.py`. This story does not add a second PDF renderer.

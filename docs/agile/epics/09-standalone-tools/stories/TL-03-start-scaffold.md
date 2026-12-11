@@ -14,6 +14,6 @@ Scaffold is a page on the Studio server. The cover does not link it. There is no
 
 **Still.** Nothing.
 
-**Question.** Does scaffold stay a supported operation, and should a command call `write_stub`?
+**Decided 2026-12-11.** Scaffold stays. It becomes its own standalone component, or possibly a plugin to Studio. That slice is later. This story does not add a command, and it does not create the component or the plugin. `/scaffold` and `write_stub` stay until that slice.
 
 A separate scaffold server is no longer relevant. A new scaffold subsystem is no longer relevant. The stub stays `scaffold/stub.py`. This story does not add agents or repair.

@@ -1,6 +1,6 @@
 # DEV-01 — Build and start the development container
 
-**Status:** Updated 2026-12-11 against the repository. There is no container. This is not authorization to implement.
+**Status:** Updated 2026-12-11 against the repository. Deferred 2026-12-11. There is no container. Whether this story still requires one waits. This is not authorization to implement.
 
 **Epic:** [EP-12 Development environment](../EPIC.md)
 

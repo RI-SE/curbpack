@@ -1,8 +1,8 @@
 # Agreed design decisions and open questions
 
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 
-This document records decisions that govern ongoing and future Curbpack work. It is not a replacement for normative contracts, architecture specifications, user stories or acceptance tests.
+This document records decisions that govern ongoing and future Curbpack work. It is not a replacement for normative contracts, architecture specifications, user stories or acceptance tests. Decisions made on 2026-12-11 are in the stories. This file does not copy them. A sentence here that one of those stories replaces is marked superseded.
 
 Completed stories remain historical records. Later decisions take precedence for subsequent work without retroactively changing those stories. See [decision addendum](DECISIONS_ADDENDUM_2026-11-19.md) for agreed examples and boundaries.
 
@@ -54,7 +54,7 @@ Do not introduce additional frameworks, layers or empty packages merely to match
 
 EP-09 must conform to the architecture established by EP-02.
 
-Standalone **CLI interfaces remain a goal** where useful. CLI and REST interfaces must reuse the same backend operations instead of implementing separate business logic.
+Standalone **CLI interfaces remain a goal** where useful. Superseded 2026-12-11 for the commands in the [EP-09](epics/09-standalone-tools/EPIC.md) stories. CLI and REST interfaces must reuse the same backend operations instead of implementing separate business logic.
 
 Independent GUI applications are no longer required.
 
@@ -70,7 +70,7 @@ The scope VR-00 and VL-00 through VL-06 is reported complete (2026-11-19).
 
 Agreed principles:
 
-- Pack and Requirement identities are namespace-qualified. Packs with the same `pack_id` but different namespaces may coexist and be selected in one product.
+- Pack and Requirement identities are namespace-qualified. Packs with the same `pack_id` but different namespaces may coexist and be selected in one product. Superseded 2026-12-11 for the on-disk path. See `docs/reference/workspace.md` and [UP-01](epics/15-update-pack/stories/UP-01-select-and-identify-versions.md).
 - One active, editable copy per qualified Pack identity `(namespace, pack_id)` in the workspace. Curbpack does not keep a parallel version catalog as its own history. Git holds the history of committed content. Curbpack performs no automatic Git operations.
 - `origin` records declared provenance; it is not automatically verified lineage. It references the latest explicitly accepted source at Take Ownership or Update, not every source of copied fields. Do not add `sources[]` or silently rewrite `origin`.
 - Editing a Pack from another namespace requires explicit Take Ownership of a new local Pack copy. The accepting organization owns the result and uses its own namespace; selective cross-namespace field transfer uses Compare.
@@ -150,12 +150,12 @@ Previously agreed implementation sequence (historical plan):
 2. Implement VR-00 — signature verification.
 3. Implement VL-00 — namespace, origin and status contracts.
 4. Continue EP-02 — behavior-preserving architecture migration. EP-02 does not implement EP-11 behavior.
-5. Implement VL-01–VL-06 under the placement rule in EP-11: target component ownership, headless backend, and Pydantic models of the approved Packs v2 contracts; new pages in TypeScript; the existing HTTP server as a thin adapter until FastAPI is introduced. Existing Python pages change only where required to expose that functionality. No new business logic in Python pages.
-6. Complete remaining EP-09 standalone CLI work.
+5. Implement VL-01–VL-06 under the placement rule in EP-11: target component ownership, headless backend, and Pydantic models of the approved Packs v2 contracts; new pages in TypeScript; the existing HTTP server as a thin adapter until FastAPI is introduced. Existing Python pages change only where required to expose that functionality. No new business logic in Python pages. Superseded 2026-12-11 for pages that are still Python. See [ARCH-04](epics/02-modularize-studio/stories/ARCH-04-thin-gui-pages.md) and [UP-07](epics/15-update-pack/stories/UP-07-update-view-and-e2e.md).
+6. Complete remaining EP-09 standalone CLI work. Superseded 2026-12-11. See [EP-09](epics/09-standalone-tools/EPIC.md).
 
 **Current checkpoint (2026-11-19):** EP-11 VR-00/VL-00–VL-06 and EP-02 stages 0–3 are reported complete. Pause EP-02 before stage 4; prioritize packaging and end-to-end verification for the next pilot. EP-15 Update Pack remains a draft, not authorized implementation.
 
-**EP-15 (draft):** Update Pack will compare BASE/LOCAL/NEW, reuse field-level Compare and explicit Apply, and identify affected Requirements/Claims without automatic rebinding or Check execution. Exact Requirement digests and `match`/`stale`/`missing` remain authoritative; metadata-only or Discovery-hint changes may be suggested for explicit rebind without substantive Claim re-review. Upstream removals are resolved per Requirement (keep/remove), with Claims unchanged automatically. Historical reports are never rewritten. A future bulk replace option is not part of the initial Update workflow.
+**EP-15 (draft):** Update Pack will compare BASE/LOCAL/NEW, reuse field-level Compare and explicit Apply, and identify affected Requirements/Claims without automatic rebinding or Check execution. Exact Requirement digests and `match`/`stale`/`missing` remain authoritative; metadata-only or Discovery-hint changes may be suggested for explicit rebind without substantive Claim re-review. Upstream removals are resolved per Requirement (keep/remove), with Claims unchanged automatically. Historical reports are never rewritten. A future bulk replace option is not part of the initial Update workflow. Superseded 2026-12-11 where this paragraph disagrees with [UP-01](epics/15-update-pack/stories/UP-01-select-and-identify-versions.md), [UP-04](epics/15-update-pack/stories/UP-04-preview-and-selective-apply.md), and [UP-07](epics/15-update-pack/stories/UP-07-update-view-and-e2e.md). The epic is still not authorization to implement.
 
 Independent epics may proceed when their own prerequisites are satisfied.
 
@@ -173,14 +173,14 @@ Left as they are: the unavailable-reports warning (REV-03 scenario 40), `content
 
 ## 8. Open questions
 
-The following remain undecided and must not be resolved implicitly by coding agents:
+Superseded 2026-12-11. The four questions below are in the stories. This file does not restate them.
 
-- The exact path format of the one active, editable copy per `(namespace, pack_id)`.
-- The precise semantics of source rows versus adapter-enumerated legal sections where current behavior does not already establish them.
-- Whether one Extract operation should support multiple sections.
-- Public repository visibility and authorization for remote publication.
+- The exact path format of the one active, editable copy per `(namespace, pack_id)`. See `docs/reference/workspace.md` and [UP-01](epics/15-update-pack/stories/UP-01-select-and-identify-versions.md).
+- The precise semantics of source rows versus adapter-enumerated legal sections where current behavior does not already establish them. See [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md).
+- Whether one Extract operation should support multiple sections. See [PE-08](epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md).
+- Public repository visibility and authorization for remote publication. See [PE-12](epics/01-pack-editor/stories/PE-12-remove-legacy-publish.md).
 
-These questions do not authorize new features. Git workflow automation, organizational authorization enforcement and a separate release-policy evaluator are deferred, not required for the current pilot.
+Git workflow automation, organizational authorization enforcement and a separate release-policy evaluator are deferred, not required for the current pilot.
 
 ## 9. Deferred ideas
 

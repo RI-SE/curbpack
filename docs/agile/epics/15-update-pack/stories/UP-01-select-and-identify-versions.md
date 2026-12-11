@@ -8,7 +8,7 @@ The open repository is the one [SYS-03](../../01-pack-editor/stories/done/SYS-03
 
 **As a product maintainer**, I want to name the local pack, the published version it records, and a newer pack, so that an update does not guess the files.
 
-**Implementation note:** Preserve `curbpack.json` and Packs v2. `origin` stays `namespace`, `pack`, `version`, and `requirement`. Do not add a digest. Do not add a second version directory under the pack id. Where the older and newer publisher files are read from is the open question. This story does not choose a new directory layout.
+**Implementation note:** Preserve `curbpack.json` and Packs v2. `origin` stays `namespace`, `pack`, `version`, and `requirement`. Do not add a digest. Do not add a second version directory under the pack id. Namespace is not a directory name. The same pack id in two namespaces is not a second directory. Decided 2026-12-11. Apply writes the one directory the open repository loads, `<packs_dir>/<pack-id>/<version>/`. When the newer version is taken in, that directory's `pack.json` says that version. Git keeps the previous files. The older pack is the publisher file named by `origin.version`. It is read and left unchanged. When those bytes are not in the worktree, the person points at the directory that holds them, and that pointing writes nothing. The newer pack is the file the person supplies. It is shown and compared, and it is not installed as a second version directory. Dated working copies are the draft of that same local pack during editing. `published/` is none of these three places. This story does not choose a new directory layout.
 
 ### UP1-R01 — The loaded version and the declared origin
 
@@ -19,8 +19,12 @@ The open repository is the one [SYS-03](../../01-pack-editor/stories/done/SYS-03
 **Given** the pack the open repository loads, the published version named by `origin.version`, and a newer pack the person supplies
 **When** they start Update
 **Then** the page shows each path, namespace, pack id, version, and the origin keys
+**And** the local path is the one version directory the open repository loads
+**And** the older path is the publisher file named by `origin.version`, or the directory the person points at when that file is not in the worktree
+**And** the newer path is the file the person supplies
 **And** the files are unchanged
-**And** the newer pack is not installed as a second version directory under that pack id.
+**And** the newer pack is not installed as a second version directory under that pack id
+**And** none of the three paths is `published/`.
 
 ### UP1-R02 — A missing predecessor, or a different pack
 

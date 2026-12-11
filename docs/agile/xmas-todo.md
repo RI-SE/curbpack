@@ -1,6 +1,8 @@
 # Christmas todo
 
-Work that is already specified. One item at a time. Local commits. No push. Decisions that are still open are in [xmas-questions.md](xmas-questions.md).
+Work that is already specified. One item at a time. Local commits. No push. What is still waiting is listed below.
+
+Behavior changes that remain on this branch follow the locked-test split in [the testing policy](../../policies/testing.md). The bound, recorded before those stories are implemented, is an empty code-writer diff on the locked tests, a recorded red commit, and a planted fault the locked test caught. Status-only items do not write that evidence. Defect counts and time are written down separately.
 
 The Check page already opens the chosen repository. Paths stay `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir`. Do not bring back the old single `curbpack` key. CHK-01 is updated to that page. The rest of the story is the inventory below.
 
@@ -16,7 +18,8 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 3. **DOC-06.** Edit the rows marked Still, one page at a time: DOC6-06, DOC6-14, DOC6-16, DOC6-18, DOC6-21, DOC6-23, DOC6-32, DOC6-34, DOC6-35, DOC6-36. DOC6-22, DOC6-24, and DOC6-25 are not pages in this tree. Do not add them.
 4. **PE-08.** On the Requirements list, a requirement that is in the Pack and absent from the latest extract shows a `retired?` button in the Changes cell. The button opens a dialog: the requirement can no longer be found in the legal text. Close writes nothing. The button does not open the compare form. The file beside `pack.json` stays.
 5. **PE-02.** On Pack Sources, an id in `packs` that cannot resolve to one version shows that id and `missing`. The row does not say `manual` and has no Edit Sections, Edit Pack Source, or Export. The id stays in `curbpack.json`.
-6. **Status only.** Mark done, no new behavior:
+6. **PE-12.** Remove the legacy Publish page, POST `/requirements/seal`, POST `/requirements/publish`, `publish_pack`, and `list_publication_blockers`. The copy page does not link there. ZIP export and import stay. Signing a Requirement stays. `seal_pack_directory` stays for a caller that seals a directory. Reading an existing `published/` directory stays.
+7. **Status only.** Mark done, no new behavior:
    - **SYS-05.** Moved to `epics/01-pack-editor/stories/done/`. The installer is published, including on `2026-12-10-Pilot`. The manual install-guide walk was not run. Closed 2026-12-10.
    - **SYS-03.** Moved to `epics/01-pack-editor/stories/done/`. Extract writes `.curbpack/extract/<pack>/<section>`. Accept writes the Requirement beside `pack.json`. Drop removes only the slot. Evidence: `test_extract_of_a_repo_pack_is_accepted_into_that_pack`, Ran 1 test, OK.
    - **CHK-02, CHK-03, CHK-04.** Moved to `epics/01-pack-editor/stories/done/`. The 2026-12-08 run on `cyberready-test-product` is 13 Claims, `exist` and `contents` with the configured arguments, 15 pass and 4 fail. A missing file fails with a detail (`SECURITY.md is absent`). The run records `curbcheck` 0.0.1a, commit `a51ff1a`, and `worktree: dirty`. Each new run is its own directory. Review shows pass, fail and skipped separately, and a skip without a reason is rejected. A result names the Claim, Requirement, Pack, check arguments and evidence path.
@@ -31,10 +34,9 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 
 - **EP-16.** Check configuration, three steps: CC-01 formats, CC-02 read the extra files, CC-03 the Git checker. Specified. Not on the Do list. CHK-05 keeps the Git behavior contract.
 - **DOC-04.** Draft. It is not authorization to generate a second contract.
-- **PE-05 and PE-07.** Still draft, not approved.
+- **PE-05.** Still draft, not approved. The Sections page meaning is [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md). PE-07 is closed as covered by PE-08 and PE-09.
 - **SYS-02.** Decided. `tests/cs/` stays as the cybersecurity suite. Not a release blocker.
-- **DECISIONS.md §8.** Active-copy path, source row versus adapter section, one Extract for several sections, and public publication. Left open.
 
 ## Not this Christmas
 
-EP-02, EP-03, EP-08, EP-09, EP-12, EP-14, and EP-15 Update Pack were aligned to the code on 2026-12-11. They are not on the Do list. `open-repo.json` and `product_repos.json` stay in `~/curbpack-studio/workspace` for a checkout and a frozen app. EP-13 is finished. The three leftover sentences are DOC-06 row DOC6-23. Questions from that pass are in [later-questions.md](later-questions.md). FMT-01 is the only file-format work on the list above.
+EP-02, EP-03, EP-08, EP-09, EP-12, EP-14, and EP-15 Update Pack were aligned to the code on 2026-12-11. They are not on the Do list. `open-repo.json` and `product_repos.json` stay in `~/curbpack-studio/workspace` for a checkout and a frozen app. EP-13 is finished. The three leftover sentences are DOC-06 row DOC6-23. The answers from that pass are in the stories. FMT-01 is the only file-format work on the list above.

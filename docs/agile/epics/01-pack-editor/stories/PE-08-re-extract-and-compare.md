@@ -4,6 +4,8 @@
 
 Extract on a pack section writes the repository extract directory, `.curbpack/extract/<pack>/<section>` by default. The requirement files beside `pack.json` stay until Apply. A later Extract of that section replaces the slot. The same list and form also compare a proposal timestamp with a destination timestamp.
 
+Decided 2026-12-11. Extract takes one section. The operation is `extract_section` in `studio/pack/impl/workspace.py`, called from `studio/pack/impl/jobs.py`. A later command calls that function. This story does not add the command.
+
 A requirement that is in the Pack and absent from the extract stays on the list. Decided 2026-12-11: the Changes cell is a button labeled `retired?`. The button opens a dialog that says the requirement can no longer be found in the legal text. The requirement file stays beside `pack.json`.
 
 **Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)

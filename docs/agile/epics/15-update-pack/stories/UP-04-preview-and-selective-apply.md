@@ -2,13 +2,13 @@
 
 **Status:** Updated 2026-12-11 against `apply_transfer`, `save_working_requirement`, and the Extract again form. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Using the Extract again form as this Apply is no longer relevant.
 
-Apply would write the accepted fields into the local pack. The origin version and the newer pack stay as they were. Which directory is that local pack is the open question on [UP-01](UP-01-select-and-identify-versions.md). The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md).
+Apply would write the accepted fields into the local pack. That pack is the one directory the open repository loads, decided on [UP-01](UP-01-select-and-identify-versions.md). The older pack and the newer pack stay as they were. Decided 2026-12-11. Taking fields drops `signed` and leaves `origin` as stored, the same write Extract already does. Update also offers taking the whole requirement from the newer pack. That write replaces the local requirement with the publisher requirement, sets `origin` from that pack's namespace, pack id, version, and requirement id, and drops `signed`. The publisher signature stays on the publisher file. The local requirement is unsigned until someone signs it. A requirement that is not taken stays as stored. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md).
 
 **Epic:** [EP-15 — Update Pack](../EPIC.md)
 
 **As the owner of a locally adapted Pack**, I want to keep some local fields and take some publisher fields, so that the repository still has one pack to load.
 
-**Implementation note:** Preserve Packs v2. Do not add an origin field. Do not change `origin` until the question of a partial accept is answered. Do not add a second version directory under the pack id. A changed payload drops `signed`, which `apply_edits` already does. Do not write Claims, run results, or review reports.
+**Implementation note:** Preserve Packs v2. Do not add an origin field. Do not add a second version directory under the pack id. Taking fields leaves `origin` as stored and drops `signed` on the changed requirement. Taking the whole requirement sets `origin` from the newer pack and drops `signed`. The publisher signature is not copied onto the local requirement. A requirement that is not taken keeps its origin and its signature. Do not write Claims, run results, or review reports.
 
 ### UP4-R01 — A preview that writes on Apply
 
@@ -20,7 +20,8 @@ Apply would write the accepted fields into the local pack. The origin version an
 **When** Apply finishes
 **Then** that field is the local value
 **And** another field the person accepted is taken from the newer pack
-**And** the origin version and the newer pack are byte for byte as they were.
+**And** the origin version and the newer pack are byte for byte as they were
+**And** the requirement's stored `origin` stays.
 
 **Given** the newer pack omits a requirement that has Claims
 **When** the preview opens
@@ -50,6 +51,14 @@ Apply would write the accepted fields into the local pack. The origin version an
 **When** Apply writes it
 **Then** the previous signature is not kept on the new bytes
 **And** an unchanged payload keeps its bytes.
+
+**Given** the person takes the whole requirement from the newer pack
+**When** Apply finishes
+**Then** the local requirement is that publisher requirement
+**And** `origin` is the namespace, pack id, version, and requirement id from that pack
+**And** `signed` is absent
+**And** the publisher file still has the publisher signature and no `origin`
+**And** the newer pack file is unchanged.
 
 **Given** the person cancels, or the write fails
 **When** Apply stops

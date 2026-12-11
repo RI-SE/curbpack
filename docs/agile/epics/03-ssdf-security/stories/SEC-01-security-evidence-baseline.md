@@ -10,7 +10,7 @@ The five scripts live in `tests/cs/`. [SYS-02](../../01-pack-editor/stories/SYS-
 
 ### SEC1-R01 — The five scripts
 
-**Already.** On 2026-12-11, `python3 tests/cs/path_boundary.py` passed 3, `python3 tests/cs/review_signature.py` passed 4, `python3 tests/cs/check_result_integrity.py` passed 4, and `python3 tests/cs/git_provenance.py` passed 2. `python3 tests/cs/workspace_selector.py` raised `ModelError` three times in `save_pack` because the fixture pack has no `namespace`. That script does not call `select_working_copy` or `select_published_pack`.
+**Already.** On 2026-12-11, `python3 tests/cs/path_boundary.py` passed 3, `python3 tests/cs/review_signature.py` passed 4, `python3 tests/cs/check_result_integrity.py` passed 4, and `python3 tests/cs/git_provenance.py` passed 2. `python3 tests/cs/workspace_selector.py` raised `ModelError` three times in `save_pack` because the fixture pack has no `namespace`. That script does not call `select_working_copy` or `select_published_pack`. The fixture repair is [SEC-02](SEC-02-confine-pack-selection.md).
 
 **Still.** Nothing.
 

@@ -14,6 +14,6 @@ Discovery and Claims are pages in the one Studio app. There is no Claims command
 
 **Still.** Nothing.
 
-**Question.** Which command name, and which Claims and Discovery operations, should a headless command expose?
+**Decided 2026-12-11.** No command. Discovery stays `/discover` and the claims editor stays `/claims`. This story does not add a second binder.
 
 A separate Claims process is no longer relevant. Waiting on VL-04 is no longer relevant. Binding is already `record_binding` and `write_claim` in `studio/claim/impl/bind.py`. This story does not add a second binder.
