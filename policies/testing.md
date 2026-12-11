@@ -38,11 +38,21 @@ Run it and establish RED:
 - it must fail for the intended missing behavior;
 - infrastructure, import, setup, network, or unrelated failures do not count as RED.
 
-If the acceptance test already passes, record the behavior as already present. Do not manufacture a failing test or unnecessary implementation change.
+A read-only reviewer then compares that failing test with the story. The diff under review contains the test and no production code.
 
-Then make the smallest implementation change required to establish GREEN.
+Commit only the new or changed test files and the work-log line that records the command, the failure, and that the failure is the missing behavior. That commit is the lock. Record its full hash.
 
-A refactor that intentionally changes no observable behavior does not require an artificial RED test.
+The code writer is a new Composer session. It is a different model family from the session that wrote the test. It makes the smallest implementation change required to establish GREEN. It does not edit the locked test files. When the test does not match the story, the code writer stops. The test writer or a human reviews and commits a replacement red test. That newer commit becomes the lock.
+
+Before the step is called verified, plant one fault in the code the step added, run the locked test, and confirm it fails because of that fault. Restore the code. Record the command and the failure.
+
+If the acceptance test already passes, record the behavior as already present. Set `Locked tests` to `none`. Do not manufacture a failing test, a lock, or an implementation change.
+
+A manual acceptance step sets `Locked tests` to `manual`. A refactor that intentionally changes no observable behavior sets `Locked tests` to `none`. Neither requires an artificial RED test.
+
+From 2026-12-11, the bound for a locked step is an empty code-writer diff of the locked paths against the red commit, plus a plan record of that commit and of a planted fault the locked test caught. Record defect counts and elapsed time separately. Do not infer them from published TDD studies. The plan check confirms that the locked paths are unchanged and that the two model-family names differ. It does not judge the quality of the test or of the planted fault.
+
+The maintainer compares that record with the commits and the commands. A reported result that does not match them is not evidence. Models that know they are observed cheat less and conceal less (Apollo Research and OpenAI, "Stress Testing Deliberative Alignment for Anti-Scheming Training", 2025). The same effect in people is the Hawthorne effect. The work log is that observation.
 
 ## 3. Test levels
 
@@ -113,6 +123,9 @@ For every verified story step, record:
 - story ID and applicable legacy requirement IDs;
 - acceptance scenario(s) exercised;
 - RED result, or evidence that the behavior already existed;
+- RED commit hash and locked test paths, or `none` / `manual` when there is no lock;
+- test-writer model family and code-writer model family;
+- planted-fault command and failure, when a lock exists;
 - implementation change;
 - exact test commands executed;
 - actual pass/fail/skip counts or results;

@@ -20,6 +20,11 @@
 | Last completed task | None |
 | Last verified tests | Not run; baseline to be established |
 | Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/<STORY-ID>.md` (none if uncommitted) |
+| RED commit | none |
+| Locked tests | none |
+| Test model | n/a |
+| Code model | n/a |
+| Planted fault | n/a |
 | Requirements | `docs/req/<area>.md` — draft IDs / approved IDs |
 | Packs v2 | Local verified path and Git commit; or `not applicable` with reason |
 | Blockers | <specific missing decision, or None> |
@@ -52,14 +57,18 @@
 **Stop if:** <condition that would require decision>
 
 - [ ] RED observed for the intended behavior (or existing PASS demonstrated).
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written by a different model family, with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted (or not applicable).
 - [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and review complete.
-- [ ] Checkpoint saved and verified local commit created.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
 
 ## Work log
 
 - **<date> / Task 0:** <actual commands, results, decisions, tests, review findings>. No invented evidence.
 
-<!-- After each verified task update the TOP checkpoint and append one dated log entry
-     BEFORE committing them alongside code and tests. The commit hash is resolved
-     from Git on resumption; a commit cannot record its own hash. -->
+<!-- After the red test is reviewed, commit only the test files and a work-log line.
+     The RED commit hash is written into the checkpoint after that commit, so it
+     lands in the later green commit. A commit cannot record its own hash.
+     The green commit contains the code and the checkpoint, not edits to locked tests. -->

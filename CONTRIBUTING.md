@@ -17,7 +17,7 @@ Approved story work follows [AGENTS.md](AGENTS.md) and `.cursor/skills/story-wor
 | The persistent format | Edit Packs v2 here, and keep a checked-in example in that file valid. Do not add a second schema beside it. |
 | A new required CI context | Three clean runs while that context is not yet required. Then a person changes the ruleset. |
 
-Story execution is stricter than the first row: write the failing test, make the smallest change, run the regression that story touches, then one local commit for that step. The skill has the sequence.
+Story execution is stricter than the first row: commit the reviewed failing test and lock it, then a different model family makes the smallest change. The skill has the sequence. A verified step is that red commit plus the later green commit.
 
 ## Tests
 

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Check durable story-plan structure, not actual software security or test truth."""
+"""Check story-plan structure, and a declared test lock.
+
+A plan that does not name locked tests is unchanged. Closed stories stay valid.
+This does not judge test quality, security, or SSDF compliance.
+"""
 from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,7 +17,9 @@ FIELDS = (
     "Last verified tests", "Last checkpoint commit", "Requirements",
     "Packs v2", "Blockers", "Exact next action",
 )
+LOCK_FIELDS = ("RED commit", "Locked tests", "Test model", "Code model", "Planted fault")
 VALID_STATES = {"DRAFT", "APPROVED", "BLOCKED", "DONE"}
+UNLOCKED = {"none", "n/a", "already present", "manual"}
 
 
 def validate_plan(text: str, phase: str) -> list[str]:
@@ -35,7 +42,7 @@ def validate_plan(text: str, phase: str) -> list[str]:
             if not (line.startswith("|") and line.endswith("|")):
                 continue
             pieces = [v.strip().replace("**", "") for v in line.strip("|").split("|")]
-            if len(pieces) == 2 and pieces[0] in FIELDS:
+            if len(pieces) == 2 and pieces[0] in {*FIELDS, *LOCK_FIELDS}:
                 if pieces[0] in fields:
                     errors.append(f"Duplicate checkpoint field: {pieces[0]}")
                 fields[pieces[0]] = pieces[1]
@@ -76,12 +83,92 @@ def validate_plan(text: str, phase: str) -> list[str]:
         log = re.search(r"^## Work log\s*$(.*)", text, flags=re.M | re.S)
         if not log or not re.search(r"^[-*] \*\*.+Task \d+", log.group(1), flags=re.M):
             errors.append("Work log needs a dated task entry with actual evidence")
+        errors.extend(lock_field_errors(fields))
     if phase == "done":
         if re.search(r"^- \[ \]", text, flags=re.M):
             errors.append("Unchecked task items remain; plan cannot be DONE")
         next_action = fields.get("Exact next action", "").lower()
         if "done" not in next_action and "complete" not in next_action and "no further" not in next_action:
             errors.append("DONE plan must explicitly state no implementation step remains")
+    return errors
+
+
+def _token(value: str) -> str:
+    return value.strip().lower().rstrip(".")
+
+
+def _placeholder(value: str) -> bool:
+    lowered = value.lower()
+    return (not value.strip()) or "<" in value or "tbd" in lowered or "to be" in lowered
+
+
+def locked_test_paths(value: str) -> tuple[list[str], list[str]]:
+    paths: list[str] = []
+    errors: list[str] = []
+    for raw in re.split(r"[\s,]+", value.strip()):
+        if not raw:
+            continue
+        path = Path(raw)
+        if path.is_absolute() or ".." in path.parts or not re.fullmatch(r"[A-Za-z0-9_./-]+", raw):
+            errors.append(f"Locked test path must stay inside the repository: {raw}")
+            continue
+        paths.append(raw)
+    return paths, errors
+
+
+def lock_field_errors(fields: dict[str, str]) -> list[str]:
+    """Apply only when the plan names locked tests.
+
+    Closed stories that predate the lock have no such row. They stay valid.
+    """
+    if "Locked tests" not in fields:
+        return []
+    locked = fields.get("Locked tests", "")
+    if _token(locked) in UNLOCKED:
+        return []
+    errors: list[str] = []
+    if _placeholder(locked):
+        errors.append("Unresolved placeholder in checkpoint: Locked tests")
+        return errors
+    _, path_errors = locked_test_paths(locked)
+    errors.extend(path_errors)
+    red = fields.get("RED commit", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", red.strip()):
+        errors.append("RED commit must be the 40-character hash of the locked test commit")
+    test_model = fields.get("Test model", "").strip()
+    code_model = fields.get("Code model", "").strip()
+    if (
+        _placeholder(test_model)
+        or _placeholder(code_model)
+        or _token(test_model) in UNLOCKED
+        or _token(code_model) in UNLOCKED
+    ):
+        errors.append("Record the test writer's model family and the code writer's model family")
+    elif test_model.lower() == code_model.lower():
+        errors.append("Test model and Code model must be different families")
+    planted = fields.get("Planted fault", "")
+    if _placeholder(planted) or _token(planted) in UNLOCKED:
+        errors.append("Planted fault must record the command and the locked-test failure")
+    return errors
+
+
+def git_lock_errors(root: Path, commit: str, paths: list[str]) -> list[str]:
+    if not paths:
+        return []
+    errors: list[str] = []
+    comparisons = (
+        (["git", "diff", "--exit-code", commit, "--", *paths], "worktree"),
+        (["git", "diff", "--exit-code", "--cached", commit, "--", *paths], "index"),
+    )
+    for args, label in comparisons:
+        proc = subprocess.run(args, cwd=root, capture_output=True, text=True)
+        if proc.returncode == 0:
+            continue
+        if proc.returncode == 1:
+            errors.append(f"Locked tests differ from RED commit {commit} in the {label}")
+            continue
+        detail = (proc.stderr or proc.stdout).strip()
+        errors.append(f"Cannot compare locked tests with RED commit {commit}: {detail}")
     return errors
 
 
@@ -105,13 +192,31 @@ def main() -> int:
     if not path.is_file():
         print(missing, file=sys.stderr)
         return 1
-    problems = validate_plan(path.read_text(encoding="utf-8"), args.phase)
+    text = path.read_text(encoding="utf-8")
+    problems = validate_plan(text, args.phase)
+    locked_note = "structural contract only; actual test/security evidence is not verified"
+    if args.phase in {"checkpoint", "done"} and not problems:
+        fields: dict[str, str] = {}
+        ck = re.search(r"^## Current checkpoint\s*$(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+        if ck:
+            for line in ck.group(1).splitlines():
+                line = line.strip()
+                if not (line.startswith("|") and line.endswith("|")):
+                    continue
+                pieces = [v.strip().replace("**", "") for v in line.strip("|").split("|")]
+                if len(pieces) == 2 and pieces[0] in {*FIELDS, *LOCK_FIELDS}:
+                    fields[pieces[0]] = pieces[1]
+        locked = fields.get("Locked tests", "")
+        if "Locked tests" in fields and _token(locked) not in UNLOCKED:
+            paths, _ = locked_test_paths(locked)
+            problems.extend(git_lock_errors(args.root, fields.get("RED commit", "").strip(), paths))
+            locked_note = "locked test paths match the RED commit; test truth and security are not verified"
     for p in problems:
         print(f"ERROR: {p}", file=sys.stderr)
     if problems:
         print(f"FAIL: {path} ({len(problems)} structural issue(s))", file=sys.stderr)
         return 1
-    print(f"OK: {path} ({args.phase} structural contract only; actual test/security evidence is not verified)")
+    print(f"OK: {path} ({args.phase}; {locked_note})")
     return 0
 
 
