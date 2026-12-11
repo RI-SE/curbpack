@@ -89,8 +89,9 @@ def _repo_pack_copy_model(ws: Workspace, query: dict, pack_id: str) -> dict:
     extracted_at = ""
     links: dict[str, str] = {}
     addition_ids: set[str] = set()
+    retired_ids: set[str] = set()
     if section:
-        extracted_at, links, addition_ids = _overlay_section_extract(
+        extracted_at, links, addition_ids, retired_ids = _overlay_section_extract(
             ws, found_repo, pack_id, section, pack_dir, requirements
         )
     rows = _requirement_rows(pack_dir, requirements, trust)
@@ -100,6 +101,8 @@ def _repo_pack_copy_model(ws: Workspace, query: dict, pack_id: str) -> dict:
             item["changes_href"] = href
             if item["id"] in addition_ids:
                 item["changes_only"] = True
+        elif str(item.get("id") or "") in retired_ids:
+            item["retired"] = True
     return {
         "adapter_id": "",
         "timestamp": pack_id,
@@ -107,7 +110,7 @@ def _repo_pack_copy_model(ws: Workspace, query: dict, pack_id: str) -> dict:
         "pack_kind": "pack",
         "read_only": False,
         "requirements": rows,
-        "comparison": any(item.get("changes_href") for item in rows),
+        "comparison": bool(extracted_at) or any(item.get("changes_href") for item in rows),
         "coverage_detail": None,
         "message": "",
         "document_id": pack_id,
@@ -127,7 +130,7 @@ def _overlay_section_extract(
     section: str,
     pack_dir: Path,
     requirements: list,
-) -> tuple[str, dict[str, str], set[str]]:
+) -> tuple[str, dict[str, str], set[str], set[str]]:
     """Add this section's latest extract beside the pack requirements."""
     from app.server import _registered_repo_path
     from requirements.compare import extraction_review
@@ -136,11 +139,14 @@ def _overlay_section_extract(
 
     found = read_section_extract(_registered_repo_path(ws, repo_id), pack_id, section)
     if found is None:
-        return "", {}, set()
+        return "", {}, set(), set()
     slot, extracted_at = found
     review = extraction_review(pack_dir, slot)
     addition_ids = {str(item.get("id") or "") for item in review.get("additions") or []}
     present = {item.get("id") for item in requirements if isinstance(item, dict)}
+    retired_ids = {str(value) for value in review.get("kept") or []} & {
+        str(value) for value in present
+    }
     _proposal_pack, proposed = load_working_copy(slot)
     for item in proposed:
         if isinstance(item, dict) and item.get("id") in addition_ids and item.get("id") not in present:
@@ -158,7 +164,7 @@ def _overlay_section_extract(
                         ("section", section),
                     ]
                 )
-    return extracted_at, links, addition_ids
+    return extracted_at, links, addition_ids, retired_ids
 
 
 def _copy_model(ws: Workspace, _query: dict) -> dict:
