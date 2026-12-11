@@ -7,4 +7,13 @@ When executing or resuming a story, apply the existing `AGENTS.md` and
 Run `python3 scripts/check_story_plan.py <STORY-ID> --phase ready` before Build,
 `--phase checkpoint` before marking a completed step, and `--phase done` at closure.
 A failed check blocks that transition. These checks validate documentation
-structure only, not test truth, secure behavior or SSDF compliance.
+structure and, when the plan names locked test files, that those files still
+match the recorded RED commit and that the test writer and code writer are
+different model families. They do not validate test truth, secure behavior
+or SSDF compliance.
+
+This work is observed. The maintainer compares the work log with the red
+commit, the diff of any locked tests, and the commands that were run. Do not
+change a test to make it pass, hide an edit, or report a result that was not
+run. A log that does not match that record is not verification, and the
+maintainer stops the step.
