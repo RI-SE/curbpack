@@ -23,6 +23,7 @@ from common.store import save_pack
 from discovery.door import created_curbpack, set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack
+from tests.config_dialog import button_has_hidden, config_all_markup, directory_input, save_button
 from common.errors import ModelError
 from requirements.editing import apply_edits, assign_reference_numbers, save_working_requirement
 from requirements.extract.adapter import ADAPTERS, load_adapter
@@ -690,7 +691,12 @@ class RepoPackSectionsTest(unittest.TestCase):
             try:
                 page = _get(base + "/requirements?repo=fixture-product")
                 self.assertIn('class="config-panel"', page)
-                self.assertIn('readonly', page)
+                requirements_dialog = config_all_markup(page)
+                for directory_name in ("packs_dir", "claims_dir", "results_dir", "reports_dir"):
+                    field = directory_input(requirements_dialog, directory_name)
+                    self.assertTrue(field, f"Current Project dialog has no {directory_name} input")
+                    self.assertNotRegex(field, r"(?:^|\s)readonly(?:\s|=|>|/)")
+                self.assertTrue(button_has_hidden(save_button(requirements_dialog)))
                 self.assertNotIn("Edit configuration", page)
                 self.assertNotIn(">Change</a>", page)
                 self.assertIn('id="config-all-open"', page)

@@ -16,6 +16,7 @@ from common.store import save_pack
 from discovery.door import created_curbpack
 from discovery.repos import add_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack
+from tests.config_dialog import button_has_hidden, config_all_markup, directory_input, save_button
 
 
 def _get(url: str) -> str:
@@ -64,7 +65,14 @@ class CheckEditorTest(unittest.TestCase):
                 self.assertIn('class="card discover-wrap check-run"', page)
                 self.assertIn('value="curbpack/packs"', page)
                 self.assertIn('value="signed/reports"', page)
-                self.assertNotIn('name="packs_dir"', page)
+                dialog = config_all_markup(page)
+                for directory_name in ("packs_dir", "claims_dir", "results_dir", "reports_dir"):
+                    self.assertTrue(
+                        directory_input(dialog, directory_name),
+                        f"Current Project dialog has no {directory_name} input",
+                    )
+                self.assertTrue(button_has_hidden(save_button(dialog)))
+                self.assertEqual(page.count('name="packs_dir"'), 1)
                 saved = _post(
                     base + "/project",
                     {

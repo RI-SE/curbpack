@@ -15,6 +15,7 @@ from app.server import Workspace, make_handler
 from common.jsonio import read_json, write_json
 from discovery.door import created_curbpack, open_repo_id, set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
+from tests.config_dialog import button_has_hidden, config_all_markup, directory_input, save_button
 
 
 class ProjectPageTest(unittest.TestCase):
@@ -130,12 +131,16 @@ class ProjectPageTest(unittest.TestCase):
                 )
                 self.assertEqual(open_repo_id(workspace), repo_id)
                 self.assertFalse((fresh / "curbpack.json").exists())
-                self.assertIn("Create curbpack.json", page)
-                self.assertIn('name="packs_dir"', page)
-                self.assertIn('value="curbpack/packs"', page)
-                self.assertIn('value="curbpack/claims"', page)
-                self.assertIn('value=".curbpack"', page)
-                self.assertIn('value="curbpack/reports"', page)
+                self.assertNotIn("Create curbpack.json", page)
+                self.assertNotIn("Edit curbpack.json", page)
+                dialog = config_all_markup(page)
+                self.assertIn('value="curbpack/packs"', directory_input(dialog, "packs_dir"))
+                self.assertIn('value="curbpack/claims"', directory_input(dialog, "claims_dir"))
+                self.assertIn('value=".curbpack"', directory_input(dialog, "results_dir"))
+                self.assertIn('value="curbpack/reports"', directory_input(dialog, "reports_dir"))
+                self.assertTrue(save_button(dialog), "Current Project dialog has no Save button")
+                self.assertFalse(button_has_hidden(save_button(dialog)))
+                self.assertEqual(page.count('name="packs_dir"'), 1)
                 self.assertNotIn("<h1>Curbpack Studio</h1>", page)
             finally:
                 httpd.shutdown()
