@@ -133,6 +133,9 @@ class ReviewDocumentListsTest(unittest.TestCase):
             with _serve(workspace) as base:
                 missing = _get(base + "/review?repo=missing")
                 self.assertIn("curbpack.json", missing)
+                # The Current Project dialog is filled with the created defaults
+                # when the file is absent (CHK-01 CHK1-R02). Review itself must not.
+                missing = re.sub(r'<dialog id="config-all".*?</dialog>', "", missing, flags=re.S)
                 self.assertNotIn("curbpack/packs", missing)
                 self.assertNotIn("curbpack/claims", missing)
                 self.assertNotIn("curbpack/reports", missing)
