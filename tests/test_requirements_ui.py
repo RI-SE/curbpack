@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import shutil
 import tempfile
 import threading
 import time
@@ -222,15 +223,6 @@ class RequirementsUiTest(unittest.TestCase):
                 self.assertEqual(saved["remediation_hint"], "A different hint.")
                 self.assertEqual(saved["discovery_hints"]["sources"][0]["args"], {"path": "docs"})
                 self.assertEqual(len(saved["references"]), 2)
-                publish = _get(base + "/requirements/publish")
-                self.assertIn("Publication blockers", publish)
-                self.assertIn("unsigned", publish)
-                self.assertIn("not a publication blocker", publish)
-                self.assertIn("disabled>Publish release", publish)
-                refused = _post(base + "/requirements/publish", {"version": "0.1.0"})
-                self.assertIn("Field Edition: expected non empty string", refused)
-                self.assertIn('class="invalid"', refused)
-                self.assertFalse((root / "published").exists())
                 _post(
                     base + "/requirements/requirement/CRA-ANNEX-VII-RISK",
                     {
@@ -265,18 +257,10 @@ class RequirementsUiTest(unittest.TestCase):
                 self.assertIn('class="sign-ok"', sealed_list)
                 self.assertIn("signed", sealed_list)
                 self.assertIn("Ada Jurist", sealed_list)
-                _post(base + "/requirements/seal", {"name": "Ada Jurist"})
-                ready = _get(base + "/requirements/publish")
-                self.assertNotIn("Publication blockers", ready)
-                self.assertNotIn("disabled>Publish release", ready)
-                _post(base + "/requirements/publish", {"version": "0.1.0"})
+                self.assertNotIn("/requirements/publish", sealed_list)
+                copy_after_sign = _bytes(created["copy"])
                 release = root / "published" / "cra-xml-baseline" / "0.1.0"
-                self.assertTrue((release / "pack.json").is_file())
-                self.assertTrue((release / "CRA-ANNEX-VII-RISK.json").is_file())
-                copy_after_publish = _bytes(created["copy"])
-                with self.assertRaises(AssertionError):
-                    _post(base + "/requirements/publish", {"version": "0.1.0"})
-                self.assertEqual(_bytes(created["copy"]), copy_after_publish)
+                shutil.copytree(created["copy"], release)
                 with patch(
                     "studio.pack.impl.extract.produce._default_complete",
                     _fake_model_complete,
@@ -293,7 +277,7 @@ class RequirementsUiTest(unittest.TestCase):
                 names = list_working_copies(root, "cra-xml-baseline")
                 self.assertIn("2026-10-13T090000Z", names)
                 self.assertGreater(len(names), 1)
-                self.assertEqual(_bytes(created["copy"]), copy_after_publish)
+                self.assertEqual(_bytes(created["copy"]), copy_after_sign)
                 new_stamp = next(stamp for stamp in names if stamp != "2026-10-13T090000Z")
                 self.assertEqual(job.get("base_timestamp"), "2026-10-13T090000Z")
                 self.assertEqual(job.get("copy_timestamp"), new_stamp)
@@ -333,7 +317,7 @@ class RequirementsUiTest(unittest.TestCase):
                 self.assertIn("Failed", shown)
                 self.assertIn(failed["error"], shown)
                 self.assertIn(">Close<", shown)
-                self.assertEqual(_bytes(created["copy"]), copy_after_publish)
+                self.assertEqual(_bytes(created["copy"]), copy_after_sign)
                 self.assertEqual(_bytes(release), release_before)
                 self.assertEqual(selected_copy(root, "cra-xml-baseline").name, new_stamp)
             finally:

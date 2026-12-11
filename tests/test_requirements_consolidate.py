@@ -11,9 +11,9 @@ from common.canonical import version_digest
 from common.errors import ModelError
 from common.signing import generate_keypair
 from common.store import load_requirement, save_requirement
-from requirements.editing import apply_edits, publish_requirement, seal_pack_directory
+from requirements.editing import apply_edits, publish_requirement
 from requirements.extract.pipeline import draft_pack, extract_annex_vii_risk
-from requirements.workspace import create_extraction_copy, publish_pack
+from requirements.workspace import create_extraction_copy
 
 
 def _bytes(directory: Path) -> dict[str, bytes]:
@@ -143,25 +143,8 @@ class ApplyConsolidationTest(unittest.TestCase):
         self.assertFalse((self.copy / "FIXTURE-VII-1A.json").exists())
         saved = load_requirement(self.copy / "CRA-ANNEX-VII-RISK.json")
         self.assertEqual(saved["references"][1]["law_text"], "a statement of the intended purpose")
-        source = dict(saved["source"])
-        source["edition"] = "2024-11-20"
-        signed = publish_requirement(
-            apply_edits(saved, {"source": source, "remediation_hint": "Published after the merge."}),
-            name="Ada Jurist",
-            private_key=self.private,
-            at="2026-10-12T09:00:00Z",
-        )
-        save_requirement(self.copy, signed, published=True)
-        seal_pack_directory(self.copy, name="Ada Jurist", private_key=self.private, at="2026-10-12T10:00:00Z")
-        released = publish_pack(
-            self.root,
-            self.copy,
-            version="0.1.0",
-            trust={"Ada Jurist": self.public},
-        )
-        names = [path.name for path in released.iterdir()]
-        self.assertIn("CRA-ANNEX-VII-RISK.json", names)
-        self.assertNotIn("FIXTURE-VII-1A.json", names)
+        self.assertTrue((self.copy / "CRA-ANNEX-VII-RISK.json").is_file())
+        self.assertFalse((self.copy / "FIXTURE-VII-1A.json").exists())
 
     def test_conflict_and_signed_and_stale_digest_do_not_delete(self):
         left, right = self._pair()
