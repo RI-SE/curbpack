@@ -18,7 +18,6 @@ from app import project_selector
 from app.cover import cover
 from app.home_model import _select_pack
 from app.prepare_post import _prepare_workspace
-from app.publication_model import _publication_model, _publish_selected, _seal_selected
 from app.review_model import (
     _ack_outside,
     _adopt_found_file,
@@ -77,7 +76,6 @@ from requirements.catalog import (
     ensure_catalog,
 )
 from requirements.jobs import read_job
-from requirements.ui.publication_page import publication_page
 from requirements.workspace import (
     ensure_default_selection,
     list_pack_ids,
@@ -582,8 +580,6 @@ def make_handler(ws: Workspace):
                 return copy_page(_copy_model(ws, query))
             if path == "/requirements/export":
                 return export_page(_export_model(ws, query))
-            if path == "/requirements/publish":
-                return publication_page(_publication_model(ws, query))
             if path == "/requirements/compare/form":
                 return compare_form_document(query)
             if path == "/requirements/compare":
@@ -711,9 +707,6 @@ def make_handler(ws: Workspace):
                     return
                 self._redirect(outcome)
                 return
-            if path == "/requirements/seal":
-                self._redirect(_seal_selected(ws, form))
-                return
             if path == "/requirements/consolidate/apply":
                 self._redirect(_apply_consolidation_form(ws, form))
                 return
@@ -736,9 +729,6 @@ def make_handler(ws: Workspace):
                 return
             if path == "/requirements/export":
                 _export_selected(self, ws, form)
-                return
-            if path == "/requirements/publish":
-                self._redirect(_publish_selected(ws, form))
                 return
             if path == "/discover/repos":
                 self._redirect(_add_discover_repo(ws, form))

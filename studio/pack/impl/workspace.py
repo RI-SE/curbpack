@@ -10,11 +10,8 @@ from pathlib import Path
 
 from common.errors import ModelError
 from common.jsonio import read_json, write_json
-from common.signing import read_signature
 from common.store import load_pack, load_pack_directory, save_pack, save_requirement
-from common.validate import validate_requirement
 from requirements.extract.assemble import assemble_requirements
-from requirements.editing import read_pack_seal
 from requirements.extract.adapter import section_provisions
 
 
@@ -301,71 +298,6 @@ def selected_source_adapter(root: Path, *, default: str = "cra") -> str:
     return adapter_id
 
 
-def list_publication_blockers(root: Path, directory: Path, trust: dict[str, bytes]) -> list[str]:
-    """Reasons `publish_pack` would refuse this copy. Coverage is not one of them."""
-    blockers: list[str] = []
-    pack, requirements = load_working_copy(directory)
-    version = pack.get("version")
-    pack_id = pack.get("id")
-    if isinstance(version, str) and version and isinstance(pack_id, str) and pack_id:
-        try:
-            destination = root / "published" / _pack_id_name(pack_id) / version
-        except ModelError as exc:
-            blockers.append(str(exc))
-        else:
-            if destination.exists():
-                blockers.append(f"published version {version} already exists")
-    else:
-        blockers.append("pack.version is missing")
-    if not requirements:
-        blockers.append("the working copy has no requirements")
-    for requirement in requirements:
-        requirement_id = str(requirement.get("id") or "?")
-        try:
-            checked = validate_requirement(requirement, published=True)
-        except ModelError as exc:
-            blockers.append(str(exc))
-            if not isinstance(requirement.get("signed"), dict):
-                blockers.append(f"{requirement_id}: unsigned")
-            continue
-        reading = read_signature(checked, trust, what="requirement")
-        if not reading["verifiable"]:
-            blockers.append(f"{requirement_id}: {reading.get('reason') or 'signature does not verify'}")
-    seal = read_pack_seal(directory, trust)
-    if not seal["verifiable"]:
-        blockers.append(str(seal.get("reason") or "pack directory seal does not verify"))
-    return blockers
-
-
-def publish_pack(root: Path, copy_dir: Path, *, version: str, trust: dict[str, bytes]) -> Path:
-    """Copy a sealed working copy to a new immutable release directory.
-
-    Coverage diagnostics are not consulted. A release does not certify that
-    every source provision was written.
-    """
-    pack = _require_publishable(copy_dir, version, trust)
-    destination = root / "published" / _pack_id_name(pack["id"]) / version
-    if destination.exists():
-        raise ModelError("published pack", "version", f"a new directory, not {version}")
-    temp = root / f".publish-tmp-{secrets.token_hex(8)}"
-    try:
-        temp.mkdir(parents=True, exist_ok=False)
-        for path in sorted(copy_dir.glob("*.json")):
-            if path.is_file():
-                (temp / path.name).write_bytes(path.read_bytes())
-        _require_publishable(temp, version, trust)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            os.rename(temp, destination)
-        except OSError:
-            raise ModelError("published pack", "version", f"a new directory, not {version}") from None
-    except Exception:
-        if temp.exists():
-            shutil.rmtree(temp)
-        raise
-    return destination
-
-
 def export_pack(copy_dir: Path, destination: Path, *, overwrite: bool = False) -> Path:
     """Copy one working copy to ``destination/<pack-id>/``.
 
@@ -424,27 +356,6 @@ def export_pack(copy_dir: Path, destination: Path, *, overwrite: bool = False) -
             shutil.rmtree(temp)
         raise
     return final.resolve()
-
-
-def _require_publishable(directory: Path, version: str, trust: dict[str, bytes]) -> dict:
-    pack, requirements = load_working_copy(directory)
-    if pack.get("version") != version:
-        raise ModelError("pack", "version", version)
-    if not requirements:
-        raise ModelError("pack", "requirements", "at least one requirement")
-    for requirement in requirements:
-        checked = validate_requirement(requirement, published=True)
-        reading = read_signature(checked, trust, what="requirement")
-        if not reading["verifiable"]:
-            raise ModelError(
-                f"requirement {checked['id']}",
-                "signed",
-                "a signature that verifies",
-            )
-    seal = read_pack_seal(directory, trust)
-    if not seal["verifiable"]:
-        raise ModelError("pack", "signed", "a directory seal that verifies")
-    return pack
 
 
 def extract_section(
