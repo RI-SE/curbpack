@@ -177,8 +177,8 @@ Superseded 2026-12-11. The four questions below are in the stories. This file do
 
 - The exact path format of the one active, editable copy per `(namespace, pack_id)`. See `docs/reference/workspace.md` and [UP-01](epics/15-update-pack/stories/UP-01-select-and-identify-versions.md).
 - The precise semantics of source rows versus adapter-enumerated legal sections where current behavior does not already establish them. See [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md).
-- Whether one Extract operation should support multiple sections. See [PE-08](epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md).
-- Public repository visibility and authorization for remote publication. See [PE-12](epics/01-pack-editor/stories/PE-12-remove-legacy-publish.md).
+- Whether one Extract operation should support multiple sections. See [PE-08](epics/01-pack-editor/stories/done/PE-08-re-extract-and-compare.md).
+- Public repository visibility and authorization for remote publication. See [PE-12](epics/01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
 
 Git workflow automation, organizational authorization enforcement and a separate release-policy evaluator are deferred, not required for the current pilot.
 

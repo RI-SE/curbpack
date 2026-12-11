@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against `_pack_version_dir`, the requirement page, and pack import. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. The start line that waited on Pilot 2 and VL-00–VL-02 is no longer relevant. Those VL stories are done.
 
-The open repository is the one [SYS-03](../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. `packs` lists pack ids. The version on disk is `<packs_dir>/<pack-id>/<pack-version>/pack.json`. `_pack_version_dir` loads that directory when there is exactly one. `origin` records the published pack and version that were copied. The signature is a separate reading. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md). `/requirements/compare` compares two workspace copies.
+The open repository is the one [SYS-03](../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. `packs` lists pack ids. The version on disk is `<packs_dir>/<pack-id>/<pack-version>/pack.json`. `_pack_version_dir` loads that directory when there is exactly one. `origin` records the published pack and version that were copied. The signature is a separate reading. The Extract again form is [PE-08](../../01-pack-editor/stories/done/PE-08-re-extract-and-compare.md). `/requirements/compare` compares two workspace copies.
 
 **Epic:** [EP-15 — Update Pack](../EPIC.md)
 

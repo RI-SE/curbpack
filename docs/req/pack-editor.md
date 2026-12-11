@@ -27,9 +27,9 @@ These are testable behavior contracts derived from the agreed stories. Where beh
 
 - How the editable Requirements workspace relates to Git, branches and the current Working copy UI. Git is intended as the versioned working environment; the UI and workflow have not been decided.
 - Whether the source rows correspond one-to-one to sections, or select a section/range when starting extraction. Decided 2026-12-11 in [PE-05](../agile/epics/01-pack-editor/stories/done/PE-05-add-source.md). This row does not restate it.
-- Whether multiple sections can be extracted in one operation. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md). One section. This row does not restate it.
-- Exact controls for accepting or refusing a Requirement *removed* by a new extraction. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md). This row does not restate it.
-- Whether publication includes all reviewed Requirements in a Pack or a user-selected subset. Decided 2026-12-11 in [PE-12](../agile/epics/01-pack-editor/stories/PE-12-remove-legacy-publish.md). This row does not restate it.
+- Whether multiple sections can be extracted in one operation. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/done/PE-08-re-extract-and-compare.md). One section. This row does not restate it.
+- Exact controls for accepting or refusing a Requirement *removed* by a new extraction. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/done/PE-08-re-extract-and-compare.md). This row does not restate it.
+- Whether publication includes all reviewed Requirements in a Pack or a user-selected subset. Decided 2026-12-11 in [PE-12](../agile/epics/01-pack-editor/stories/done/PE-12-remove-legacy-publish.md). This row does not restate it.
 
 ## Test mapping
 
