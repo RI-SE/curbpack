@@ -14,7 +14,7 @@ These are testable behavior contracts derived from the agreed stories. Where beh
 | **REQ-PE-004** | Opening a Pack shows only its registered sources, as in the current pilot; the heading displays document and adapter. Each source row retains the existing **Extract** and **Edit** operations. Opening makes no Requirement changes. Do not silently change how source rows relate to adapter-enumerated sections. Reviewed 2026-10-28 by danielfl. Sparse available sections are out of this card. | PE-04 |
 | **REQ-PE-005** | **Add Source** records the source and its applicable section/reference and URL under the selected Pack using the existing configuration flow; it does not start extraction. The Pack-level document and adapter are reused, not independently chosen for every source. | PE-05 |
 | **REQ-PE-006** | **Extract** for a selected source invokes its configured adapter with the source URL and applicable section, retains the existing display of supported/remaining sections where available, reports progress, output and errors, and produces unsigned Requirement candidates referencing the regulatory text. Existing accepted Requirements remain unchanged on failure. Reviewed 2026-10-28 by danielfl for the extraction window and abort only. | PE-06 |
-| **REQ-PE-007** | A first extraction makes each candidate and supporting original text/location available for review and correction; no candidate is automatically treated as signed or published. | PE-07 |
+| **REQ-PE-007** | Closed 2026-12-11. The behavior is [PE-07](../agile/epics/01-pack-editor/stories/done/PE-07-review-first-extraction.md). This row does not restate it. | PE-07 |
 | **REQ-PE-008** | Re-extraction presents existing versus proposed content, including additions and possible removals, **before** modifying accepted Requirements. Cancel/discard is non-destructive. The empty-choice controls are PE-08 PE8-R01 and PE8-R02, reviewed 2026-10-28 by danielfl, and are not accepted yet. | PE-08 |
 | **REQ-PE-009** | The comparison supports explicit choices for supported differences. Apply changes only selected values; preserve unselected fields and unrelated Requirements. A changed signed payload must no longer verify as previously signed. | PE-08 |
 | **REQ-PE-010** | Editing a Requirement updates only explicitly edited supported fields; unchanged legal references and other Requirements remain intact. Editing a signed payload invalidates the previous signature. Reviewed 2026-10-28 by danielfl. Law text is read-only. A save writes that Requirement's file only. | PE-09 |
@@ -26,10 +26,10 @@ These are testable behavior contracts derived from the agreed stories. Where beh
 ## Not yet specified — do not implement by assumption
 
 - How the editable Requirements workspace relates to Git, branches and the current Working copy UI. Git is intended as the versioned working environment; the UI and workflow have not been decided.
-- Whether the source rows correspond one-to-one to sections, or select a section/range when starting extraction. Keep the existing behavior until verified against the fresh pilot.
-- Whether multiple sections can be extracted in one operation; one-at-a-time is the agreed baseline.
-- Exact controls for accepting or refusing a Requirement *removed* by a new extraction (the absence itself must be visible; it must not cause silent deletion).
-- Whether publication includes all reviewed Requirements in a Pack or a user-selected subset; no new Pack Publisher component has been approved.
+- Whether the source rows correspond one-to-one to sections, or select a section/range when starting extraction. Decided 2026-12-11 in [PE-05](../agile/epics/01-pack-editor/stories/done/PE-05-add-source.md). This row does not restate it.
+- Whether multiple sections can be extracted in one operation. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md). One section. This row does not restate it.
+- Exact controls for accepting or refusing a Requirement *removed* by a new extraction. Decided 2026-12-11 in [PE-08](../agile/epics/01-pack-editor/stories/PE-08-re-extract-and-compare.md). This row does not restate it.
+- Whether publication includes all reviewed Requirements in a Pack or a user-selected subset. Decided 2026-12-11 in [PE-12](../agile/epics/01-pack-editor/stories/PE-12-remove-legacy-publish.md). This row does not restate it.
 
 ## Test mapping
 

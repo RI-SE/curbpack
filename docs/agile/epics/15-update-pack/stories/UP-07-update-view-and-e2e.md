@@ -8,7 +8,7 @@ There is no Update page. The walk below is that page, using UP-01 through UP-06.
 
 **As a product team**, I want one Update page from a newer pack to the decisions I have to make, so that I can see which Claims are touched.
 
-**Implementation note:** Preserve `curbpack.json` and Packs v2. The page shows the open repository's Git status now, from `git_snapshot`. The `commit` and `worktree` stored on an earlier Check run stay on that run. The page does not commit, stash, branch, or push. It does not poll for updates, and it does not store an update status. Whether the page is Python, like the requirement editor, or TypeScript is the open question. This story does not start a new page technology on its own.
+**Implementation note:** Preserve `curbpack.json` and Packs v2. The page shows the open repository's Git status now, from `git_snapshot`. The `commit` and `worktree` stored on an earlier Check run stay on that run. The page does not commit, stash, branch, or push. It does not poll for updates, and it does not store an update status. Decided 2026-12-11. The page is Python, like the requirement editor, in `studio/pack/pages.py`. It is thin: it shows the choices and posts them. The update rules stay in `studio/pack/impl/`. A later TypeScript conversion moves this page with the other pack pages. This story does not start that conversion.
 
 ### UP7-R01 — The page is not in the product
 

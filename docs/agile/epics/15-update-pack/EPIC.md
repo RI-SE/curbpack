@@ -2,6 +2,12 @@
 
 **Status:** Updated 2026-12-11 against the code. The stories name what is already implemented. Their Still rows are not authorization to implement the rest. This remains a product feature after the pilot. The Extract again form is PE-08 and is not this epic. The story goals below are unchanged.
 
+Decided 2026-12-11. Apply writes the one version directory the open repository loads, `<packs_dir>/<pack-id>/<version>/`. The older pack is the publisher file named by `origin.version`, read only, and the person points at it when it is not in the worktree. The newer pack is the file the person supplies. It is not installed as a second version directory. Dated working copies are the editing draft of that local pack. `published/` is not used. This decision does not build the page.
+
+Decided 2026-12-11. Extract writes chosen fields, drops `signed`, and leaves `origin` as stored. Update offers taking the whole requirement from the newer pack. That write sets `origin` from that pack's namespace, pack id, version, and requirement id, and drops `signed`. The publisher signature stays on the publisher file. A requirement that is not taken stays as stored. Taking fields leaves `origin` as stored.
+
+Decided 2026-12-11. The Update page is Python, like the requirement editor, in `studio/pack/pages.py`. The page is thin. It shows the choices and posts them. The update rules stay in `studio/pack/impl/`. A later TypeScript conversion moves this page with the other pack pages. This decision does not build the page.
+
 ## Goal
 
 When the publisher of an adopted Pack releases a newer version (for example RISE CRA 1.0 → 1.1), let a product team inspect and selectively adopt only the changes it wants, retain its local adaptations and existing evidence, and obtain the **smallest defensible set of Requirements and Claims requiring human attention**. Never equate a changed digest with an automatic obligation to rewrite or re-sign every Claim.
@@ -65,12 +71,12 @@ The dashboard must report actual counts: `unchanged`, `publisher changed`, `loca
 
 - `studio/pack/impl/`: snapshot selection, qualified identity matching, three-way diff, update preview, applying selected choices. Reuse `studio/pack/impl/compare.py`, `workspace.py` and existing safety/confinement checks; no new persistent update queue.
 - `studio/claim/impl/`: Claim lookup/binding impact and action targets. Pack invokes this API; never implements Claim rules or mutates Claims itself.
-- `studio/pack/pages/`: one thin TypeScript Update page, invoking backend via the component-owned REST route when supported. During unfinished EP-02, any temporary HTTP adapter remains thin and must not duplicate domain logic. Do not silently start EP-02 stages 4–7 as part of this epic.
+- `studio/pack/pages.py`: one thin Python Update page, beside the other pack pages. Decided 2026-12-11. The page shows the choices and posts them. The update rules stay in `studio/pack/impl/`. A later TypeScript conversion moves this page with the other pack pages, because the page holds no update rules. This epic does not start that conversion and does not start EP-02 stages 4–7.
 - Curbcheck and Review are reused unchanged except a narrowly evidenced integration issue.
 
 ## Product and contract decisions requiring explicit approval before implementation
 
-1. **Qualified workspace selection:** Existing `curbpack.json` selects by unqualified pack ID, and historical on-disk paths may collide when different namespaces share a `pack_id`. UP-01 must detect this immediately. If supporting both is required, first approve a minimal `workspace.md` contract change and compatibility migration. Do not invent a new storage layout in a story implementation.
+1. **Qualified workspace selection:** Existing `curbpack.json` selects by unqualified pack ID. Decided 2026-12-11. The path stays the one in `docs/reference/workspace.md`. A second directory for the same pack id is not added. See [UP-01](stories/UP-01-select-and-identify-versions.md).
 2. **Exact predecessor pinning:** Current `origin` names namespace/pack/version (and requirement) but does not universally carry a predecessor content digest. UP-06 can verify a user-supplied candidate and report its fingerprint, but robust provenance pinning across transfers requires a separately approved `packs2.md` decision; do not silently add `origin.digest`.
 3. **What counts as normative:** UP-03 lists conservative candidate field groups for review; classifying legal changes as semantically non-impacting remains a human decision. No claim of semantic equivalence from a hash.
 

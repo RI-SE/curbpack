@@ -8,7 +8,7 @@
 
 **As a recipient of a third-party Pack**, I want to point at the pack a requirement says it came from, so that the stored origin is not read as proved history.
 
-**Implementation note:** Preserve Packs v2. Use `read_digest` and the keys already configured locally. Do not fetch a certificate. Do not rewrite `origin`. Do not add a predecessor digest. A partial accept that would change `origin.version` on only some requirements waits on the open question. Until that answer, this story does not change `origin`.
+**Implementation note:** Preserve Packs v2. Use `read_digest` and the keys already configured locally. Do not fetch a certificate. Do not add a predecessor digest. Decided 2026-12-11 on [UP-04](UP-04-preview-and-selective-apply.md). Taking the whole requirement from the newer pack sets `origin` on that requirement and drops `signed`. Taking fields leaves `origin` as stored. This story checks origin. It does not rewrite it.
 
 ### UP6-R01 — Origin and signature, as stored
 

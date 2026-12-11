@@ -29,6 +29,7 @@ Preserve existing functioning user flows. Document and verify what the imported 
 | [SYS-05](stories/done/SYS-05-simple-installation.md) | Simple Studio installation including curbcheck, a checker-only choice, and a manual alternative. DONE. |
 | PE-01–PE-10 | Choose Packs; extract, review, edit and sign Requirements |
 | [PE-11](stories/done/PE-11-publish-pack.md) | Export the selected Pack. DONE. |
+| [PE-12](stories/PE-12-remove-legacy-publish.md) | Remove the legacy Publish page, its seal gate, and `publish_pack`. ZIP export and import stay. |
 | CHK-01 | Check shows the Pack version, the Requirement selection, the Claim files, and the commit. The run already follows `curbpack.json`. |
 | [CHK-02](stories/done/CHK-02-run-claims-checks.md) | Run deterministic Checks on configured Claims. DONE. |
 | [CHK-03](stories/done/CHK-03-understand-results.md) | Understand PASS, FAIL and SKIP outcomes. DONE. |

@@ -1,6 +1,6 @@
 # EP-12 — Development environment
 
-**Status:** Draft. Updated 2026-12-11. There is no container in this tree. Whether DEV-01 still requires one is open. Not authorization to implement.
+**Status:** Draft. Updated 2026-12-11. Deferred 2026-12-11. There is no container in this tree. Whether DEV-01 still requires one waits. Not authorization to implement.
 **Type:** Maintainer epic. The user is a person building or running Studio, including CI.
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-02 or EP-09.
 

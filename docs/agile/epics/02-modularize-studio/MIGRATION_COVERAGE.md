@@ -428,13 +428,15 @@ After those seven, the next single slices are handler/view-model extractions, st
 
 ## Decided ownership
 
-Decided 2026-11-08, except item 5, which was decided 2026-12-11. These decisions are also named from [EP-02](EPIC.md). They do not authorize a new story, a package directory, or a behavior change in the current extract. None of them blocks the one-handler migration.
+Decided 2026-11-08, except items 5, 6, and 7, which were decided 2026-12-11. These decisions are also named from [EP-02](EPIC.md). They do not authorize a new story, a package directory, or a behavior change in the current extract. None of them blocks the one-handler migration.
 
-1. **Scaffold.** Its own Studio component, with its own page, created as late as possible. EP-02 preserves the current stub: `app/scaffold_page.py`, `app/scaffold_write.py`, `scaffold/stub.py`, and the `/scaffold` routes. MIG-29 extracts the existing POST. It does not create the component directory, agents, or Repair. EP-02 does not build a later agent or repair architecture. That later work may justify a separate repository. The component directory is created in that late slice, not before.
+1. **Scaffold.** Its own component, created as late as possible. Refined 2026-12-11: it becomes a standalone component, or possibly a plugin to Studio. EP-02 preserves the current stub: `app/scaffold_page.py`, `app/scaffold_write.py`, `scaffold/stub.py`, and the `/scaffold` routes. This decision does not create the component, the plugin, or a command. Agents and Repair are not this slice.
 2. **Try-discovery.** Owned by `studio/claim/` Discovery. The requirement editor only makes an API call. The current button, file view, and job stay where they are until their own slice. Do not fold the search into `studio/pack/`.
 3. **Authentication.** `studio/authentication/` and `studio/authorization/`, as in the target architecture. This tree still has no login beyond the open-project redirect. Adding those packages is not part of a behavior-preserving extract of an existing page.
 4. **Compare and consolidate apply.** Owned by `studio/pack/`. One shared Requirements backend. The business logic does not live in the router or the UI. The missing HTTP posts were a recorded test gap, not an ownership gap. The compare post later moved in MIG-55. The consolidate post later moved in MIG-56.
 5. **Project selection and Studio settings.** A small shell module registered by `studio/app.py`. Not inside `studio/app.py`, and not a Pack, Claim, Check, Compile, or Review component. `open-repo.json` and `product_repos.json` stay children of the Studio workspace. A checkout and a frozen app both use `~/curbpack-studio/workspace`. `--workspace` still selects another directory. This decision does not create the module.
+6. **Directory browse.** `discovery/browse.py` and `discovery/browse_ui.py` stay until the shell module in item 5 exists, and then move with it. They do not move under `studio/claim/`. The folder picker registers a product repository. Try-discovery keeps calling it. This decision does not move the files.
+7. **Check engine.** This epic moves the bodies in `checks/` into `curbcheck/`, one module at a time. `checks/` re-exports them until the last caller is updated. Review recheck and the CLI call `curbcheck/api.py` first, while the body is still `checks.run`. EP-16 does not take this move. CHK-06 stays done. This decision does not move the files.
 
 ## Open questions
 

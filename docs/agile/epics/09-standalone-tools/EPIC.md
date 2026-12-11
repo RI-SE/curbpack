@@ -17,12 +17,12 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 | ID | Deliverable | Disposition |
 | --- | --- | --- |
-| [TL-01](stories/TL-01-start-requirements.md) | Pack and Requirements command | No command. Pack Editor is the Studio page. A question replaces Still. |
-| [TL-02](stories/TL-02-start-claims.md) | Claims and Discovery command | No command. Discovery and Claims are Studio pages. A question replaces Still. |
-| [TL-03](stories/TL-03-start-scaffold.md) | Scaffold command | No command. `/scaffold` calls `write_stub`. A question replaces Still. |
+| [TL-01](stories/TL-01-start-requirements.md) | Pack and Requirements command | Decided 2026-12-11. No command. Pack Editor stays the Studio page. |
+| [TL-02](stories/TL-02-start-claims.md) | Claims and Discovery command | Decided 2026-12-11. No command. Discovery and Claims stay the Studio pages. |
+| [TL-03](stories/TL-03-start-scaffold.md) | Scaffold command | Decided 2026-12-11. Stays. Later a standalone component, or possibly a Studio plugin. No command in this story. |
 | [TL-04](stories/TL-04-start-curbcheck.md) | curbcheck command | `scripts/bin/curbcheck` starts `python3 -m checks`. Still: nothing. |
-| [TL-05](stories/TL-05-start-compile.md) | Compile command | `python3 compile-pdf.py`. A question replaces Still. |
-| [TL-06](stories/TL-06-start-review.md) | Review command | No command. Review is a Studio page. A question replaces Still. |
+| [TL-05](stories/TL-05-start-compile.md) | Compile command | Decided 2026-12-11. PDF stays `compile-pdf.py`. A later command writes the review-report JSON from `studio/compile/`. |
+| [TL-06](stories/TL-06-start-review.md) | Review command | Decided 2026-12-11. No command. Decisions and signatures stay on the Review page. |
 | [TL-07](stories/TL-07-start-pilot-app.md) | One Studio application | `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
 | [TL-08](stories/TL-08-check-module-discovery.md) | Check module discovery | Superseded. Still: nothing. Extra Check files are [EP-16](../16-check-config/EPIC.md). Not that design. |
 

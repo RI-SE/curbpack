@@ -21,7 +21,7 @@ This is an **evidence and risk-reduction epic**, not an assertion or certificate
 | Story | Outcome | Priority / scope |
 | --- | --- | --- |
 | [SEC-01](stories/SEC-01-security-evidence-baseline.md) | Four `tests/cs` scripts passed on 2026-12-11. `workspace_selector.py` errors before it selects. The SSDF map still has no dated status. | The map is the rest of the story. Not authorization to implement. |
-| [SEC-02](stories/SEC-02-confine-pack-selection.md) | Selection rejects a pack id, timestamp, or version that is not one directory name. A normal id still selects. | The October traversal is not the current code. |
+| [SEC-02](stories/SEC-02-confine-pack-selection.md) | Selection rejects a pack id, timestamp, or version that is not one directory name. A normal id still selects. | The October traversal is not the current code. The `workspace_selector.py` fixture still needs `namespace`. |
 | SEC-03 | Not this epic. [SYS-02](../../01-pack-editor/stories/SYS-02-one-test-suite.md) keeps `tests/cs/` as the cybersecurity suite. Scanner checks that do not exist yet remain SEC-04. | Later |
 | SEC-04 | Add justified SAST, secrets and dependency-vulnerability checks as **independent scripts**, each runnable locally and in CI, with explicit fail/waiver rules | P1, not empty Make targets |
 | SEC-05 | Verify GitHub branch/CI permissions, secret handling, dependency inputs and SHA-256 provenance of published artifacts | P1, reuse delivery chain; no signing project. The development container is [EP-12](../12-development-environment/EPIC.md). |
@@ -32,7 +32,7 @@ Only SEC-01 and SEC-02 are expanded into story files now. Define and approve the
 ## Acceptance
 
 1. For **each in-scope SSDF practice**, `docs/ssdf/harness.md` records practice/task ID, actual control, dated observation or test output, owner and status: **Verified / Gap / Not applicable (reason) / Not assessed**. No status is inferred from a policy or a passing tool alone.
-2. [SEC-02](stories/SEC-02-confine-pack-selection.md) records that a pack id, timestamp, or version that is not one directory name is rejected. That October traversal is not a release blocker. This epic does not authorize a further confinement change.
+2. [SEC-02](stories/SEC-02-confine-pack-selection.md) records that a pack id, timestamp, or version that is not one directory name is rejected. That October traversal is not a release blocker. This epic does not authorize a further confinement change. A symlink is not a further check. A write the user may not make is rejected by the operating system.
 3. Applicable tests challenge false PASS, forged signatures, repository boundary violations and tampered Review data. Normal valid paths continue to work. Every test has a reproducible fixture, expected result and nonzero exit on failure.
 4. Every enabled security check is its own runnable script, callable locally and through the same CI entry point. Mandatory failures are visible and fail the gate. Missing/disabled checks are never counted as PASS.
 5. At least one security finding is recorded through triage, disposition, fix or risk acceptance, and retest; remaining gaps have owners and priorities.

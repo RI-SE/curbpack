@@ -25,7 +25,7 @@
 **Then** those rules are callable without `claims/ui/http.py`
 **And** the HTTP module stays until a router replaces it.
 
-`discovery/door.py`, `discovery/studio.py`, `discovery/browse.py`, and `discovery/browse_ui.py` are still those files. This story does not assign them a new owner.
+`discovery/door.py`, `discovery/studio.py`, `discovery/browse.py`, and `discovery/browse_ui.py` are still those files. Decided 2026-12-11: the browse files stay until the shell module exists, and then move with it. They do not move under `studio/claim/`. This story does not create that module.
 
 ### ARCH3-R03 — One Check engine, called through the public API
 
@@ -44,7 +44,7 @@
 **Then** that command is `curbcheck/cli.py`
 **And** it calls the public API.
 
-`checks/__main__.py` is still the command. There is no `curbcheck/cli.py`. Whether the rest of `checks/` moves into `curbcheck/` is undecided here.
+`checks/__main__.py` is still the command. There is no `curbcheck/cli.py`. Decided 2026-12-11: this epic moves the rest of `checks/` into `curbcheck/`, one module at a time, after the recheck and CLI slices above. `checks/` re-exports until the last caller is updated. EP-16 does not take this move.
 
 ### No longer relevant
 

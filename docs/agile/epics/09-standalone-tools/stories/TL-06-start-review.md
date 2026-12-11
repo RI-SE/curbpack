@@ -14,6 +14,6 @@ Review is a page in the one Studio app. There is no Review command.
 
 **Still.** Nothing.
 
-**Question.** Which Review operations, if any, should a command expose?
+**Decided 2026-12-11.** No command. Decisions and signatures stay on the Review page. The PDF command and the later JSON compile command stay Compile. They do not record a decision and do not sign the report.
 
 A Review server and a `pilot_app` process are no longer relevant. Waiting on VL-05 is no longer relevant. That story is done. This story does not add a report schema.
