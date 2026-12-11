@@ -1,8 +1,8 @@
 # DOC-06 — Update the published documents to this repository
 
-**Epic:** [EP-04 Studio documentation truth](../EPIC.md)
+**Status:** Updated 2026-12-10 against the repository. The rows marked Already already describe current behavior. The rows marked Still are the remaining edits. The rows marked No longer relevant are not an edit.
 
-**Status:** Draft. Not authorization to edit a document until that document is the current row.
+**Epic:** [EP-04 Studio documentation truth](../../EPIC.md)
 
 **Starts when:** DOC-01, DOC-02, and DOC-03 are accepted. They are. This story does not reopen them.
 
@@ -10,93 +10,181 @@
 
 DOC-01–DOC-03 finished the SDD account under `daniel/ny_sdd/`. This story does not merge that tree into `docs/` and does not add a path under `daniel/ny_sdd/`.
 
-## What “adapted” means
+The programs are **Curbpack Studio** (`python3 -m app`, or the downloaded `curbpack-studio` / `curbpack-studio-<host>`) and **curbcheck** (`scripts/bin/curbcheck`, which starts `python3 -m checks`, or the downloaded `curbcheck` / `curbcheck-<host>`).
 
-A page is adapted when every command, path, button, and file it presents as something to do now exists in this tree.
+Start links **Pack Editor**, **Discovery & Claims**, and **Verification Workflow**. The third page is headed **Check**. Review and Remediation open from a row under **Checks performed**. The menu is **Start**, **Change-Project**, **Pack-Editor**, **Discovery & Claims**, and **Verification-Workflow**.
 
-- The programs are **Curbpack Studio** (`python3 -m app`, or `curbpack-studio-<host>`) and **curbcheck** (`python3 -m checks`, or `curbcheck-<host>`).
-- The first-use path is the cover: Pack Editor, Discovery & Claims, Check, Review. Install starts from the downloaded program.
-- `poc2/` is not a directory to `cd` into. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands this repository provides.
-- A page that only remembers the old CLI says so in its first paragraph, and a user guide does not link to it.
-- The page does not send the reader to a file this repository does not contain.
+The open repository is the one [SYS-03](../../../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. Paths are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. [Workspace](../../../../../../reference/workspace.md) states those fields. `format_version` is an optional integer. Absent means version 0. The only present value is `1`. A Pack release label such as `1.0.0` is `version` on `pack.json`.
 
-Describe what this tree runs today. [SYS-03](../../../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) is done. The door is the path fields in `docs/reference/workspace.md`. Do not write the old single `curbpack` directory into these pages. `docs/reference/packs2.md` is the human/PO-owned normative Packs v2 contract. [DOC-04](../../01-pack-editor/stories/DOC-04-single-persistent-model.md) aligns its Pydantic implementation and generated schemas; it does not replace the normative source. Do not edit `docs/reference/packs2.md` here.
+`poc2/` is not a directory in this tree. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands. `docs/reference/packs2.md` stays the human/PO-owned Packs v2 contract. [DOC-04](../../../../01-pack-editor/stories/DOC-04-single-persistent-model.md) aligns the implementation. This story does not edit `docs/reference/packs2.md`.
 
-Working-tree edits already on the front door are not acceptance. Read the file as it is, keep an edit that already meets this rule, and change the sentence that does not.
+A page is adapted when every command, path, button, and file it presents as something to do now exists in this tree. This story does not add a page that is not already a row.
 
 ## How to walk
 
-One row at a time, in the order below. Skip a row whose disposition is **leave**. The current row is the first **open** row.
+One **Still** row at a time, in the order below. Skip **Already** and **No longer relevant**. The current row is the first **Still** row.
 
 When the maintainer asks for the next document, read that file against the rule above, propose the edit, and stop. Do not open the following row in the same turn.
 
 ## A. Front door
 
-These are the README, the top links, and the Start here table.
+### DOC6-01 — `README.md`
 
-| ID | Path | Disposition | What is true now |
-| --- | --- | --- | --- |
-| DOC6-01 | `README.md` | open, read-through | Working tree names Studio, curbcheck, and `RI-SE/curbpack`. Not accepted. |
-| DOC6-02 | `docs/README.md` | open, read-through | Same. The role table and the pass sentence are already shortened in the working tree. |
-| DOC6-03 | `docs/user-guides/install.md` | open, read-through | Working tree leads with the downloaded program. Source checkout is at the bottom. |
-| DOC6-04 | `docs/user-guides/getting-started.md` | open, read-through | Working tree walks Pack Editor, Discovery & Claims, Check, and Review. |
-| DOC6-05 | `docs/user-guides/reviewers.md` | open, read-through | Working tree says a person still decides. Confirm the rest of the page. |
-| DOC6-06 | `docs/user-guides/developers.md` | open, read-through | Opening points at Getting started. The longer procedure is not yet passed. |
-| DOC6-07 | `docs/user-guides/ci-cd.md` | open, read-through | Names `python3 -m checks` and the packaged `curbcheck` files. Pass the whole page. |
-| DOC6-08 | `docs/user-guides/pack-developers.md` | open, mixed | Pack Editor steps match this tree. The last line still says the Getting started shape is on Glucose Log. |
-| DOC6-09 | `docs/user-guides/troubleshooting.md` | open, read-through | Startup section names the downloaded program. Pass the rest. |
-| DOC6-10 | `docs/user-guides/README.md` | open, mixed | Not linked from the root README. Step 2 still says to try the reference product. Make the index match Getting started. |
-| DOC6-11 | `CONTRIBUTING.md` | open, read-through | First sentence names this repository, Studio, and curbcheck. Pass the rest for old commands. |
+**Already.** The page names Curbpack Studio, curbcheck, and `RI-SE/curbpack`. Install is the downloaded program. Getting Started is the walk through Pack Editor, Discovery & Claims, Check, and Review. The linked guides are in this tree.
+
+### DOC6-02 — `docs/README.md`
+
+**Already.** The page names the two programs and the Start links: Pack Editor, Discovery & Claims, and Verification Workflow. `curbpack.json` holds the product paths. Studio settings are `~/.curbpack/curbpack-studio.json` and the product file. A passing check is not a certification.
+
+### DOC6-03 — `docs/user-guides/install.md`
+
+**Already.** The page leads with the downloaded `curbpack-studio` and `curbcheck`. The menu it names is the menu the application renders. A source checkout is the last installation option and points at Development.
+
+### DOC6-04 — `docs/user-guides/getting-started.md`
+
+**Already.** The walk is the reference product `RI-SE/cyberready-test-product`. Start links Pack Editor, Discovery & Claims, and Verification Workflow. The Check page, the signed review, remediation, and `curbcheck --repo .` are the steps the page gives.
+
+### DOC6-05 — `docs/user-guides/reviewers.md`
+
+**Already.** Check, Review, and Remediation are the round. A person still decides what a green result means. Retire is a remediation action. The signed review and Sign Off are separate seals.
+
+### DOC6-06 — `docs/user-guides/developers.md`
+
+**Still.** The longer procedure uses `packs_dir`, `claims_dir`, Verification-Workflow, and the Check directory under `results_dir`. Two sentences name a control the cover does not have. The project is chosen with **Change-Project**. The project name opens **Current Project**. The cover does not show **Prepare sample workspace**.
+
+### DOC6-07 — `docs/user-guides/ci-cd.md`
+
+**Already.** A product pipeline downloads a pinned `curbcheck` from `RI-SE/curbpack` and runs it with `--repo` and `--out`. Packs and Claims come from `packs_dir` and `claims_dir`. The GitHub, GitLab, and Jenkins examples use that binary. Studio's own workflows are a separate pipeline.
+
+### DOC6-08 — `docs/user-guides/pack-developers.md`
+
+**Already.** The steps are Pack Editor in this Studio: Add Pack Source, Extract, Sign, and export. The product selects the Pack through `curbpack.json`. The related link is Getting Started.
+
+### DOC6-09 — `docs/user-guides/troubleshooting.md`
+
+**Already.** Startup is `curbpack-studio`, or `curbpack-studio-<host>` for a manual download, or `python3 -m app` from a checkout. A Check in CI is `curbcheck`. A dirty tree is not a clean commit. `.curbpack.json` is not the selection file.
+
+### DOC6-10 — `docs/user-guides/README.md`
+
+**Already.** The index matches Getting Started: the reference product, then Pack Editor, Discovery & Claims, and Verification Workflow through a signed review and Sign Off. The root README links those guides.
+
+### DOC6-11 — `CONTRIBUTING.md`
+
+**Already.** The first sentence names this repository, Curbpack Studio, and curbcheck. The suites are `make test` and `make test-curbcheck`. Packs v2 stays the data contract. The page does not give the old CLI as a command.
 
 ## B. Next click from the documentation index
 
-`docs/README.md` sends a reader here after the guides. `docs/reference/packs2.md` is on that page and is **leave**: the six tool names in its table stay until DOC-04.
+`docs/reference/packs2.md` stays out of this story.
 
-| ID | Path | Disposition | What is true now |
-| --- | --- | --- | --- |
-| DOC6-12 | `docs/concepts/README.md` | open, read-through | Names curbcheck and `curbpack.json`. Pass it. |
-| DOC6-13 | `docs/concepts/packs.md` | open, read-through | Describes Pack, Requirement, and Claim as this tree stores them. `claims/` is the layout Check loads today. Do not move it to the SYS-03 directory. |
-| DOC6-14 | `docs/concepts/evidence.md` | open, read-through | Names curbcheck. Pass it. |
-| DOC6-15 | `docs/concepts/end-to-end-scenario.md` | leave | First lines say the scenario is historical and not normative. Do not modernize the body. |
-| DOC6-16 | `docs/reference/configuration.md` | open, read-through | Describes today's `curbpack.json` and `claims/*.json`. Do not add the SYS-03 `curbpack` directory key. |
-| DOC6-17 | `docs/reference/curbcheck-cli.md` | open, read-through | Says the program does not scan, init, heal, or prepare a release. Pass the flags against `python3 -m checks`. |
-| DOC6-18 | `docs/reference/outputs.md` | open, read-through | Not linked from the root README. Opening names `python3 -m checks`. Pass it. |
-| DOC6-19 | `docs/reference/stable-contracts.md` | open, read-through | Report shape. Do not weaken a field. Only fix a sentence that names a program this tree does not run. |
-| DOC6-20 | `docs/reference/README.md` | open, read-through | Says the old repository is not required to read Packs v2. Confirm that is all a reader needs. |
+### DOC6-12 — `docs/concepts/README.md`
+
+**Already.** The page names `curbpack.json`, `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir`. Start links Pack Editor, Discovery & Claims, and Verification Workflow. The Check programs it names are the ones [curbcheck](../../../../../../reference/curbcheck-cli.md) runs.
+
+### DOC6-13 — `docs/concepts/packs.md`
+
+**Already.** A Claim file is `<claims_dir>/<claim-id>.json`. The created-file default is `curbpack/claims`. The accepted keys are the path fields in Workspace, plus selection and `namespace_base`. Check loads `<packs_dir>/<pack-id>/<pack-version>/pack.json`.
+
+### DOC6-14 — `docs/concepts/evidence.md`
+
+**Still.** The page names curbcheck and a missing file as `fail`. The Check table says this build does not run `dep_ban`. The CLI runs `dep_ban` through `curbcheck-node`. The review paragraphs still describe a replace-report checkbox and Retire as a review decision. Review decisions are Not assessed, Accept, and Must be fixed. Retire is the remediation action in [Reviewing](../../../../../../user-guides/reviewers.md).
+
+### DOC6-15 — `docs/concepts/end-to-end-scenario.md`
+
+**Already.** The first lines say the scenario is historical and not normative, and that Packs v2 wins where the old text disagrees. The body stays as written.
+
+### DOC6-16 — `docs/reference/configuration.md`
+
+**Still.** The four path fields are here, and the page already says there is no single `curbpack` directory key. Workspace also accepts `format_version` as that integer. This page's accepted-key table omits it, so a present `1` would read as an unknown key. The channel table still says to align the CLI later. [curbcheck](../../../../../../reference/curbcheck-cli.md) is that command. The path table still shows only the flat run-result file and a review report under `reports_dir`. Workspace also records a Studio Check as a directory under `results_dir`.
+
+### DOC6-17 — `docs/reference/curbcheck-cli.md`
+
+**Already.** The command is `curbcheck`. A checkout starts it with `scripts/bin/curbcheck`, which runs `python3 -m checks`. The flags are `--defaults`, `--repo`, `--packs`, `--requirements`, `-j`/`--json`, `-o`/`--out`, and `--skip`. The program does not scan, init, heal, export, attest, or prepare a release. The single key `curbpack` is rejected.
+
+### DOC6-18 — `docs/reference/outputs.md`
+
+**Still.** The field lists match the current report, including integer `format_version`. The opening artifact table says the Check page writes `<results_dir>/run-result_<stamp>.json`. Workspace says a Studio Check is the directory `<results_dir>/run-result_<stamp>/`, and a flat file is what `curbcheck -j` writes. The later production table already draws that split. The opening table is the sentence to fix. Do not drop a report field.
+
+### DOC6-19 — `docs/reference/stable-contracts.md`
+
+**Already.** The page is an index of Outputs, Workspace, curbcheck, Packs v2, and Studio-internal. It does not keep a second copy of the schemas.
+
+### DOC6-20 — `docs/reference/README.md`
+
+**Already.** Packs v2, Outputs, Workspace, and Studio-internal are the contracts in this tree. Configuration restates them. curbcheck is the command reference.
 
 ## C. Contributor path
 
-The README reaches these from the contributor row and from Development.
+### DOC6-21 — `docs/development/README.md`
 
-| ID | Path | Disposition | What is true now |
-| --- | --- | --- | --- |
-| DOC6-21 | `docs/development/README.md` | open, read-through | Separates `make test` from `make test-curbcheck`. Temporary notes are labeled. |
-| DOC6-22 | `docs/development/ci.md` | open, read-through | Product-pipeline examples use `RI-SE/curbpack`. Pass the jobs. |
-| DOC6-23 | `docs/development/xml-sources.md` | open, old | Tells the reader to `cd poc2` and reads `poc2/requirements/extract/data/official_xml/`. Those paths are not this tree. |
-| DOC6-24 | `docs/development/cli.md` | leave | Temporary crosswalk of `curbpack scan`, `init`, `check`, and `share`. Keep the first paragraph. A user guide must not link here. |
-| DOC6-25 | `docs/development/pack-authoring-crosswalk.md` | leave | Same kind of note for the old `pack.json` rules. Keep it. A user guide must not link here. |
-| DOC6-26 | `docs/testing/README.md` | open, read-through | Tells the tester not to run `curbpack check`. Confirm the commands are `python3 -m checks` and `make test-curbcheck`. |
-| DOC6-27 | `docs/testing/` below that README | leave | The carried suite. Glucose Log is the reference product. TST-01 and VER own the catalogue. |
-| DOC6-28 | `AGENTS.md` | open, read-through | Agent instructions. Change only a command that is the old CLI. |
+**Still.** `make test` and `make test-curbcheck` are separate, and the cycle names `python3 -m app` and `scripts/bin/curbcheck`. One sentence says the cover shows Check and Review. The cover shows Pack Editor, Discovery & Claims, and Verification Workflow. The developer routes it names are still unlinked from that cover.
+
+### DOC6-22 — `docs/development/ci.md`
+
+**No longer relevant.** That page is not in this tree. Product pipeline examples are [CI/CD](../../../../../../user-guides/ci-cd.md). This story does not add the missing page.
+
+### DOC6-23 — `docs/development/xml-sources.md`
+
+**Still.** The pinned XML is `requirements/extract/data/official_xml/`. The page tells the reader to `cd poc2` and to read `poc2/requirements/extract/data/official_xml/`. This repository has no `poc2` directory. The commands run in this checkout. The page points at [Adding a regulation adapter](../../../../../../development/regulation-adapter.md). Moved here from DOC-05: that guide drops the sentence that §4.1 describes NIS2 as an empty `adapter.yml` stub, and it drops the sentence that this page still says `cd poc2`. §4.1 stays as written.
+
+### DOC6-24 — `docs/development/cli.md`
+
+**No longer relevant.** The crosswalk of `curbpack scan`, `init`, `check`, and `share` is not in this tree. Those are not commands this repository provides. This story does not add the page. A user guide does not link to it.
+
+### DOC6-25 — `docs/development/pack-authoring-crosswalk.md`
+
+**No longer relevant.** The old `pack.json` crosswalk is not in this tree. This story does not add the page. A user guide does not link to it.
+
+### DOC6-26 — `docs/testing/README.md`
+
+**Already.** The verification run tells the tester not to run `curbpack check` and not to export `CURBPACK_PACKS_DIR`. The command is `curbcheck` with `--repo` and `-o`. `make test-curbcheck` runs that sequence. Pack and Claim directories are `packs_dir` and `claims_dir` on the pinned product's `curbpack.json`.
+
+### DOC6-27 — `docs/testing/` below that README
+
+**Already.** The carried suite stays. Those procedures name the reference product Glucose Log at the pin in `tests/cyberready-test-product.pin`. TST-01 and VER own the catalogue. This story does not edit those files.
+
+### DOC6-28 — `AGENTS.md`
+
+**Already.** The instructions name this checkout and the story workflow. Persistent fields stay in Packs v2. The page has no old CLI command to change.
 
 ## D. Architecture, after the guides
 
-A reader hits `docs/arch/ARCHITECTURE.md` from the bottom of the root README and from “Already in this repository”. These files are contracts. Replace a path that does not exist. Do not move code, do not invent a target tree, and do not apply SYS-03.
+These files are contracts. Replace a path that does not exist. Do not move code, and do not draw a target tree the code does not have.
 
-| ID | Path | Disposition | What is true now |
-| --- | --- | --- | --- |
-| DOC6-29 | `docs/arch/README.md` | open, read-through | Index. It points at the system architecture page that still says `poc2/`. |
-| DOC6-30 | `docs/arch/SYSTEM.md` | open, read-through | Index only. |
-| DOC6-31 | `docs/arch/ARCHITECTURE.md` | open, old | Header says each `poc2/` path means this repository. The body still draws `poc2/`. |
-| DOC6-32 | `docs/arch/SYSTEM_REQUIREMENTS.md` | open, read-through | Inherited ids. Leave MUST-01 and MUST-02. Fix only a sentence that names a program this tree does not run. |
-| DOC6-33 | `requirements/ARCHITECTURE.md` | open, old | Subsystem contract. Still cites `poc2/` and PoC2. |
-| DOC6-34 | `claims/ARCHITECTURE.md` | open, old | Same. SYS-03 already called its path sentences stale. Do not switch them to the unimplemented directory. |
-| DOC6-35 | `checks/ARCHITECTURE.md` | open, old | Same. |
-| DOC6-36 | `review/ARCHITECTURE.md` | open, old | Same. |
+### DOC6-29 — `docs/arch/README.md`
+
+**Already.** The index points at `ARCHITECTURE.md`, the subsystem contracts, `SYSTEM.md`, and `SYSTEM_REQUIREMENTS.md`. It does not send the reader to `poc2/`.
+
+### DOC6-30 — `docs/arch/SYSTEM.md`
+
+**Already.** The page is an index of `ARCHITECTURE.md`, the subsystem contracts, Packs v2, and the inherited requirement ids.
+
+### DOC6-31 — `docs/arch/ARCHITECTURE.md`
+
+**Already.** The header says this is the EP-02 target, and that historical PoC2 layout is not the authority. The body does not draw `poc2/`. The current-implementation paragraph names paths this tree still has, including `app/server.py`. `python3 -m app` still starts that module.
+
+### DOC6-32 — `docs/arch/SYSTEM_REQUIREMENTS.md`
+
+**Still.** The inherited ids stay, including MUST-01 and MUST-02. The closing sentence says the primary path is the six tools. This repository runs Curbpack Studio and curbcheck. That sentence is the edit.
+
+### DOC6-33 — `requirements/ARCHITECTURE.md`
+
+**Already.** The page is the target contract for `studio/pack/`, and that directory is in this tree. It names `requirements/` and `app/server.py` as migration sources. It does not cite `poc2/` as a directory to enter.
+
+### DOC6-34 — `claims/ARCHITECTURE.md`
+
+**Still.** The opening says `poc2/` paths are migration references. A current-limitation sentence still calls the discovery walk PoC2, and a residual says PoC2 may keep `claims/`. The claim directory in this tree is `claims_dir`. The edit names this tree's walk and that field. It does not add a `curbpack` key or a workspace `product/claims` path, and it does not redraw `studio/claim/` into a tree the code does not have.
+
+### DOC6-35 — `checks/ARCHITECTURE.md`
+
+**Still.** The page is the target contract, and `curbcheck/api.py` re-exports `checks.run`. The migration sentence calls `python3 -m checks` old. `scripts/bin/curbcheck` still starts that module, and `checks/` is where it lives. The edit says that. It does not replace the target sketch with a directory layout this repository does not have.
+
+### DOC6-36 — `review/ARCHITECTURE.md`
+
+**Still.** The page flow matches Reviewing, and the historical PoC2 notes already say they are not the current page. Acceptance item 9 points at `poc2/tests/Review_ACCEPTANCE_SCENARIOS.md`. The file in this tree is `tests/Review_ACCEPTANCE_SCENARIOS.md`.
 
 ## E. Not on the reader path
 
-Do not open these unless the maintainer names one.
+Do not open these unless the maintainer names one. This story does not add a row for them.
 
 | Path | Why it stays out |
 | --- | --- |
@@ -105,7 +193,7 @@ Do not open these unless the maintainer names one.
 | `docs/agile/` except the EP-04 row and this story | Backlog. Stories are not the product manual. |
 | `docs/agile/future_architecture.md`, `docs/agile/future_cicd.md` | Historical/superseded architecture proposal and separate CI/CD draft, respectively; neither overrides the EP-02 target. |
 | `docs/req/` | Derived requirements. Do not invent one to finish a sentence. |
-| `docs/ssdf/` | Evidence map, not a user guide. `harness.md` names PoC2 as a historical source. |
+| `docs/ssdf/` | Evidence map, not a user guide. |
 | `docs/test/README.md` | Pointer to keep the pilot tests. Not linked from the README. |
 | `policies/` | Engineering rules for this repository. |
 | `impl/`, `plan/` | Execution records. Do not resume a story from `impl/`. |
@@ -114,7 +202,7 @@ Do not open these unless the maintainer names one.
 
 ## Accept when
 
-- Every **open** row above is either passed or explicitly left, and the pass is a sentence in this story naming what was checked.
+- Every **Still** row above is edited, and the pass is a sentence on that row naming what was checked.
 - No user guide links to `docs/development/cli.md` or `docs/development/pack-authoring-crosswalk.md`.
 - `docs/reference/packs2.md` and `daniel/ny_sdd/` are unchanged by this story.
 - No page tells a reader to `cd poc2` or to run `curbpack scan`, `curbpack check`, `curbpack share`, or `curbpack init` as a command this repository provides.
@@ -122,8 +210,8 @@ Do not open these unless the maintainer names one.
 ## Stop if
 
 - A true sentence would require a Packs v2 field `docs/reference/packs2.md` does not define.
-- A true sentence would require the SYS-03 directory layout, which is not implemented.
+- A true sentence would bring back the `curbpack` key, a workspace `product/claims` path, a decimal `format_version`, or a second door.
 - Rewriting an architecture page would choose a target tree the code does not have.
 - The page is historical and already says so.
 
-Record the conflict on the row and stop that row. Do not resolve it by writing the unimplemented layout as if it were current.
+Record the conflict on the row and stop that row.

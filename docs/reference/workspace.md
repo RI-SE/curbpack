@@ -137,7 +137,7 @@ The user file holds the blocks below. While it is absent, Studio uses the create
 
 The product file may contain only `model.endpoint`, `model.name`, `model.temperature`, `prompts.interpret`, `prompts.discovery_hints`, `paths.extract_work_dir`, and `researcher_mode`. Any other field is an error that names every such field and says it belongs in the user file. Nothing is copied or ignored.
 
-`bind` is read from the user file at process start. An omitted `--host` or `--port` does not replace it. A flag that is present does, for that process. `--workspace` still selects the Studio workspace. The product file cannot set `bind`.
+`bind` is read from the user file at process start. An omitted `--host` or `--port` does not replace it. A flag that is present does, for that process. `--workspace` still selects the Studio workspace. A checkout and a frozen app both use `~/curbpack-studio/workspace` when that flag is omitted. That directory holds `open-repo.json`, `product_repos.json`, and the other Studio files that are not the product repository. `~/.curbpack/` stays the user settings file. The product file cannot set `bind`.
 
 `paths.temp_dir` and `paths.keys_file` stay in the user file. A Studio Check keeps `review_items.json` in its own directory under `results_dir`. An older flat run still keeps `review_items.json` in `paths.temp_dir`, in a directory named after the source file's stem. A dirty Studio Check also writes `run-result_<stamp>.files.json` directly in `paths.temp_dir`. Re-checks made while a remediation is open are written under `paths.temp_dir/remediation-runs/` and are not rows on Check. Signing keeps the workspace `keys/` directory. `paths.extract_work_dir` is the extract slot, confined to the open repository.
 
@@ -196,6 +196,9 @@ CURBPACK_MODEL_API_KEY=
 ## 5. Layout sketch
 
 ```text
+~/curbpack-studio/workspace/
+  open-repo.json
+  product_repos.json
 ~/.curbpack/
   curbpack-studio.json
   .env

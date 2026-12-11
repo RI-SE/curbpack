@@ -1,16 +1,19 @@
-# TL-06 — Optional headless Review operations
+# TL-06 — Review from a command, if one is useful
 
-**Status:** Draft; optional after EP-02 Review migration.
-**Epic:** [EP-09](../EPIC.md)
+**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
 
-**As a reviewer**, I want to invoke supported Review backend operations from CLI when useful, so that they can run without a browser while keeping Review decisions separate from Checks and Compile.
+Review is a page in the one Studio app. There is no Review command.
 
-## Acceptance — Given / When / Then
+**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 
-**Given** an implemented Review operation **when** its CLI invokes it **then** the same `studio/review/` backend operation and validation used by REST is called, with no duplicate signature/decision logic.
+**As a reviewer**, I want a Review operation from a command only when that operation is useful headless, so that a decision stays a Review decision.
 
-**Given** a report read or signature operation **when** performed **then** its permitted side effects match the Review backend; Requirement, Claim and Run Result bytes stay unchanged.
+### TL6-R01 — The command
 
-**Given** a headless environment **when** started **then** no separate Review GUI server or `pilot_app` process is required.
+**Already.** `scripts/bin` contains `curbcheck` only. There is no `python -m` entry for review. The Makefile has no review target. `/review` is served by `app/server.py` and rendered from `studio/review/review_page.py`. Decisions and signatures stay in `studio/review`. The PDF command is [TL-05](TL-05-start-compile.md). It does not record a decision.
 
-Provide a CLI only for proven useful headless operations; do not create new report schemas or implement the historical resolver before VL-05.
+**Still.** Nothing.
+
+**Question.** Which Review operations, if any, should a command expose?
+
+A Review server and a `pilot_app` process are no longer relevant. Waiting on VL-05 is no longer relevant. That story is done. This story does not add a report schema.

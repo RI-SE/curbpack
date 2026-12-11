@@ -1,60 +1,31 @@
 # FMT-01 — Read an older file up to the current format version
 
-**Status:** Draft. Not authorization to implement.
+**Status:** Updated 2026-12-10 against the code. The behavior below is already in the code. Nothing in the product is left.
+
+`format_version` is an integer on the saved file. A missing key is version 0. The Pack release stays `version` in `pack.json`. The on-disk directory stays `<packs_dir>/<pack-id>/<pack-version>/`.
+
+The same load and save rule covers `curbpack.json`, `pack.json`, a Requirement, a Claim, a run result, review items, a review report, and a remedy report.
 
 **Epic:** [EP-15 File format versions](../EPIC.md)
 
-**Starts when:** Scheduled. Does not block EP-01.
+**As a person opening a saved file,** I want an older file to load as the current format in memory, so that I can read it and convert that one file when I choose.
 
-**As a person opening a repository the pilot already knows,** I want an older `curbpack.json`, Pack, Requirement, or Claim to load as the current format version, so that I can see it and choose whether to save that version.
+### FMT1-R01 — Load returns version 1 and leaves the bytes
 
-## Behavior
+**Already.** A missing `format_version` is version 0. Load returns version 1 in memory and does not write. A retired `{check, args}` Claim loads as the current Claim shape and is not written on load. `version_digest` ignores `format_version`.
 
-Each of the four file kinds carries a format version.
-
-A missing version number means the file is the input to the step that produces the first numbered version. That first numbered version is the contract in force when the field is added. It is not a new Packs v2 field beyond the version number itself.
-
-Later contract changes add a function each. The function from `1.0` to `1.1` does only that step. The function from `1.1` to `1.2` does only the next. The reader calls them in order until the object is the version the running code understands. The object stays in memory.
-
-Load does not write the file. Save is a separate call. A file at a version the code does not know is rejected, and the file is unchanged.
-
-`upgrade_stored_claim` stops writing the file when a claim is loaded. If the retired `{check, args}` shape must still be read, that rewrite is the Claim step that produces it, and it stays in memory until save.
-
-## Acceptance — Given / When / Then
-
-### FMT1-01 — Missing version loads as the first numbered version
-
-**Given** a file of one of the four kinds that matches the contract in force when the version field is added, and that has no version number
+**Given** a file whose `format_version` is greater than 1, or is not an integer
 **When** it is loaded
-**Then** the object in memory is that first numbered version, and the file on disk is unchanged.
+**Then** the load is rejected and the file bytes stay.
 
-### FMT1-02 — One function per step
+### FMT1-R02 — The production chain is 0 to 1
 
-**Given** a file at version `1.0` and a chain whose next steps are `1.0` to `1.1` and `1.1` to `1.2`
-**When** it is loaded by code that understands `1.2`
-**Then** the `1.0` to `1.1` function runs, then the `1.1` to `1.2` function runs, and no function skips a version.
+**Already.** The production chain is only 0 to 1. That step sets `format_version` to 1 and changes no other field. `apply_format_chain` applies one function per step. Production does not register a later step.
 
-### FMT1-03 — Save is separate
+### FMT1-R03 — Open, save, and Convert
 
-**Given** a file loaded to a newer version in memory
-**When** the caller does not save
-**Then** the file on disk is the version that was read.
+**Already.** Opening a file does not ask and does not write. A normal save of a version-0 Requirement (`save_working_requirement`) or an existing Claim without the key (`write_claim`) keeps the key absent.
 
-**And when** the caller saves
-**Then** the file on disk is the version that was in memory.
+Convert is one form per older file on the Requirement editor, Pack sources, Claims, `curbpack.json`, and review items. Convert writes `format_version` 1 for that file only. Cancel leaves the bytes. Check and opening a sealed file do not ask and do not write.
 
-### FMT1-04 — Unknown version
-
-**Given** a file whose version number is newer than the code understands
-**When** it is loaded
-**Then** the load is rejected and the file is unchanged.
-
-### FMT1-05 — Claim load does not write
-
-**Given** a claim file in the retired `{check, args}` shape
-**When** it is loaded
-**Then** the object in memory is the current Claim shape, and the file on disk is unchanged until save.
-
-## Out of scope
-
-A new contract change beyond the version field. A reference-product migration. A screen that edits the version number by hand.
+**Still.** Nothing. A later contract change is a new story that adds the step 1 to 2. This story does not add it.

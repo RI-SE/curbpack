@@ -15,7 +15,5 @@ def install_root() -> Path:
 
 
 def default_workspace() -> Path:
-    """Mutable pilot data. A frozen app must not write inside its extract directory."""
-    if getattr(sys, "frozen", False):
-        return Path.home() / "curbpack-studio" / "workspace"
-    return install_root() / "data" / "workspace"
+    """Mutable Studio state. A checkout and a frozen app use the same directory."""
+    return Path.home() / "curbpack-studio" / "workspace"

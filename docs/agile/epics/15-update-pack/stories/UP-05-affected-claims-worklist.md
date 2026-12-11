@@ -1,47 +1,60 @@
-# UP-05 — Worklist for only affected Claims
+# UP-05 — Worklist for affected Claims
 
-**Epic:** [EP-15 — Update Pack](../EPIC.md)  
-**Status:** Draft  
-**Starts when:** UP-03, UP-04 and VL-05/VL-06 accepted.
+**Status:** Updated 2026-12-11 against `claims_unresolved_for_requirement`, Check binding, and Review. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Nothing in this story is no longer relevant.
 
-**As a product reviewer**, I want to see only the Claims that could require work after my accepted update, so that I can reuse valid previous work rather than re-reviewing everything.
+The worklist is the Claims whose requirement digest would change under the accepted update. It uses the Claims already stored for the open repository. It does not start a new Claim life cycle.
 
-## Behavior
+**Epic:** [EP-15 — Update Pack](../EPIC.md)
 
-Use the existing Claims backend and VL-06 impact logic for the currently open product repo. Compare Claim's qualified Requirement identity and `requirement_digest` with the **resulting** Requirement snapshot. Show separate exact-binding status (`match`, `stale`, `missing`), provenance/signature trust reading, Check outcome from a specified run (if available), and human action recommendation. Keep unchanged Claim files and prior results untouched. One Requirement may have multiple Claims; each is independently displayed. Existing Claims bound to the original source namespace are not silently remapped to a copied local namespace.
+**As a product reviewer**, I want the Claims that could need work after the update I accepted, so that the others stay as they are.
 
-Offer **Review**, **Rebind**, **Discovery**, **Later** through existing UI/API. A verified `match` means identical Requirement binding only; it does not mean evidence is adequate or Checks passed. Rebind is user-confirmed and drops changed Claim seals; Check runs remain separate and user-triggered. Worklist for a removed Requirement requires explicit retire/keep/rebind disposition. New Requirements show no Claim yet and may start Discovery. Local-only unchanged Requirements and associated Claims are not added to the actionable subset.
+**Implementation note:** Preserve Packs v2. A `match` means the Claim's `requirement_digest` is the requirement's `version_digest`. It does not mean the evidence is enough, and it does not mean Check passed. Rebind stays the existing `rebind_requirement`. Discovery, Review, and Later stay the existing links.
 
-## Acceptance — Given / When / Then
+### UP5-R01 — Unresolved Claims on the requirement
 
-### GWT-01 — Minimal subset
-**Given** 40 Claims of which 3 are bound to Requirements changed by accepted updates  
-**When** impact is previewed  
-**Then** exactly the potentially affected Claim identities are displayed for action, with 37 unaffected Claims not demanded as rework; full counts remain visible.
+**Already.** The requirement editor lists each Claim in the open repository's `claims_dir` whose namespace, pack id, and requirement id match, and whose `requirement_digest` is not `version_digest` of the open requirement. It shows the Claim id, the recorded digest, and the current digest. A Claim that still matches is omitted. Review Claim is a GET of `/claims` with the Claim fragment. Discovery opens `/discover/claims/<requirement-id>` for that repository and pack. Later is a link that posts nothing. The editor does not write the Claim. A Claim for another namespace is not included. `claims_affected_by_requirement` returns the Claims bound to the previous digest when the new digest differs, and returns none when the digests are equal. The pages do not call it for an update.
 
-### GWT-02 — Hints-only stale
-**Given** a Claim's Requirement changes only `discovery_hints`  
-**When** Update is applied  
-**Then** the Claim remains byte-identical and its binding is accurately `stale`; the UI can label review as potentially lightweight but never auto-rebinds.
+**Still.** Nothing for that per-requirement list. The update worklist is UP5-R02.
 
-### GWT-03 — Rebind/Discovery/Later
-**Given** a Claim requiring review  
-**When** the user selects Review, Rebind, Discovery or Later  
-**Then** the existing corresponding workflow opens with workspace/Requirement identity preserved; Later does not mutate artifacts.
+### UP5-R02 — Only the Claims the update would touch
 
-### GWT-04 — Removed Requirement
-**Given** an accepted deletion with linked Claims  
-**When** Update calculates impact  
-**Then** those Claims show `missing` for the resulting snapshot and an explicit disposition is offered; deletion never auto-deletes Claim files.
+**Already.** Check stores `match`, `stale`, or `missing` on the run result. `missing` means that namespace, pack id, and requirement id were not in the packs the run loaded. Review shows those words apart from the Check outcome. There is no list of Claims for an accepted pack update, and there is no hints-only label.
 
-### GWT-05 — Reports unchanged
-**Given** historical signed Claims, Run Results and Review Reports  
-**When** Update previews/applies  
-**Then** those files are not changed and historical exact references remain resolvable under VL-05.
+**Still.**
 
-### GWT-06 — Correct isolation
-**Given** two packs/namespaces reuse a Requirement ID  
-**When** Claim impact is calculated  
-**Then** the wrong namespace's Claims are never included as affected solely by ID equality.
+**Given** an accepted update that changes the digest of some requirements
+**When** the person opens the affected Claims
+**Then** the list names each Claim bound to those requirements
+**And** a Claim whose requirement digest is unchanged is not on the list
+**And** the page shows how many Claims were read
+**And** `match`, `stale`, and `missing` are shown apart from the review label and the Check outcome.
 
-**Done when:** Update yields an explainable, reproducible potentially affected Claim subset and reuses the existing user actions without creating any new Claim lifecycle.
+**Given** the accepted change is only `discovery_hints`
+**When** the update has been applied
+**Then** the Claim file is unchanged
+**And** the binding is `stale`
+**And** the label may say the review is light
+**And** the Claim is not rebound.
+
+**Given** a Claim on that list
+**When** the person chooses Review, Rebind and Sign, Discovery, or Later
+**Then** the existing page opens with the same repository, namespace, pack id, and requirement id
+**And** Later writes nothing.
+
+### UP5-R03 — A removed requirement, and old reports
+
+**Already.** Check stores `missing` when the requirement was not loaded. Rebind and Sign on Review calls `rebind_requirement` and drops `signed` when the binding changes. Update does not delete Claim files, because there is no Update Apply. Historical run results and review reports are separate files. Nothing in pack compare rewrites them.
+
+**Still.**
+
+**Given** an accepted removal of a requirement that has Claims
+**When** impact is shown
+**Then** those Claims show `missing` for the resulting pack
+**And** the page asks for a decision
+**And** the Claim files stay on disk.
+
+**Given** signed Claims, run results, and review reports from before the update
+**When** the person previews or applies
+**Then** those files are unchanged.
+
+**No longer relevant.** None.

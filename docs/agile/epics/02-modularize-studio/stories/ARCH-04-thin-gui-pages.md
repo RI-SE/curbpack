@@ -1,21 +1,40 @@
 # ARCH-04 — Convert verified Python pages to thin TypeScript
 
-**Status:** Draft  
-**Epic:** [EP-02](../EPIC.md)  
-**Stage:** 6, after a page's backend and FastAPI route pass their tests.
+**Status:** Specified. Updated 2026-12-11 against the pages. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+
+**Epic:** [EP-02](../EPIC.md)
 
 **As a developer**, I want each previously verified Python page converted individually to a thin subsystem-owned TypeScript page, so that the final UI uses REST without losing existing interactions.
 
-## Work
+The Studio pages are still Python. This conversion has not started.
 
-- Convert **one** already extracted/moved/separated page or complete small flow at a time under its owner's `studio/<component>/pages/`.
-- Preserve current user actions, navigation, field values, progress/abort, diffs, review flows and error states. A visual redesign or new workflow is not part of this story.
-- Browser logic is limited to display, forms and interaction state. Domain validation, signing, persistence, evidence access and Check execution stay in backend operations called via REST.
-- Remove the corresponding Python-rendered page **only after** the new browser → REST → backend flow is exercised and verified.
+### ARCH4-R01 — The pages that are still Python
 
-## Acceptance (Given / When / Then)
+**Already.** Pack editor HTML is `studio/pack/pages.py`, including `compare_page`. The requirement editor, demo requirement page, Check page, Claims page, Discover page, researcher HTML, try-discovery page, and Review page are Python modules under `studio/`. Home, Studio settings, and Scaffold are Python in `app/`. The old server still returns that HTML. No Python page has been removed for a TypeScript replacement.
 
-1. **Given** a Python page with verified interactions, **when** the TypeScript replacement is used, **then** users can perform the same workflow with matching persisted effects and error handling.
-2. **Given** a UI operation, **when** triggered in the browser, **then** it invokes the owning REST endpoint and does not duplicate the business rule in TypeScript.
-3. **Given** long-running Extract or Discovery work, **when** the page is replaced, **then** progress, abort, partial results and reload/resume behavior remain usable as applicable.
-4. **Given** passing browser and API tests with no remaining callers, **when** the old Python page is removed, **then** behavior remains green and its coverage row is updated. A static screenshot alone is insufficient.
+The Form Compare document is a separate page from EP-11. `compare_form_document` in `studio/pack/pages.py` is a Python shell. It loads `/requirements/compare/form.js`. The TypeScript source is `studio/pack/pages/compare_form.ts`, and the committed script is `studio/pack/pages/compare_form.js`. The old server serves that script and `/requirements/compare/form.json`. `compare_page` is still the Python Compare page. This document is not the conversion of the Studio pages.
+
+**Still.**
+
+**Given** one Python page whose FastAPI route is already verified
+**When** that page is converted
+**Then** the TypeScript under `studio/<component>/pages/` performs the same actions, field values, navigation, and error states
+**And** the browser calls that route
+**And** domain validation, signing, persistence, evidence access, and Check execution stay in the backend
+**And** one page is converted at a time
+**And** the Python page is removed only after a browser run of that path.
+
+### ARCH4-R02 — Extract and Discovery progress
+
+**Already.** Progress and abort stay on the old server and the Python pages. GET `/requirements/jobs/{id}` and GET `/discover/jobs/{id}` return job JSON. The abort posts stay POST `/requirements/jobs/{id}/abort` and POST `/discover/jobs/{id}/abort`.
+
+**Still.**
+
+**Given** Extract or Discovery work that reports progress and abort
+**When** that page is converted
+**Then** progress, abort, partial results, and reload stay usable
+**And** the TypeScript page does not run the job itself.
+
+### No longer relevant
+
+None. The Form Compare script does not close this story.

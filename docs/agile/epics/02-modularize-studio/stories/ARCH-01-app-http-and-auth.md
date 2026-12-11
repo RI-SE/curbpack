@@ -1,25 +1,58 @@
 # ARCH-01 — Thin FastAPI shell and component-owned REST routers
 
-**Status:** Draft  
-**Epic:** [EP-02](../EPIC.md)  
-**Stage:** 1 (handler extraction) and 5 (HTTP migration); do not switch servers early.
+**Status:** Specified. Updated 2026-12-11 against `app/server.py` and `studio/`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+
+**Epic:** [EP-02](../EPIC.md)
 
 **As a developer**, I want the existing HTTP behavior preserved while handlers are separated, and then migrated one route at a time to component-owned FastAPI routers, so that framework replacement does not hide functional regressions.
 
-## Work
+The server is `http.server.ThreadingHTTPServer` in `app/server.py`. `python -m app` starts that server. There is no `studio/app.py` and no `studio/<component>/router.py`.
 
-- During Python-page extraction, keep the current HTTP server and URLs unchanged. Extract associated handlers into callable Python functions while the existing dispatcher remains the entry point. Do not move all routes at once.
-- After backend operations and Pydantic boundaries have been verified, create the thin `studio/app.py` FastAPI shell. Each component owns `studio/<component>/router.py` and routes call its backend operations with explicitly mapped typed arguments.
-- `studio/check/router.py` only adapts the public `curbcheck/api.py` to HTTP. Authentication and authorization retain their own shared owners; protect direct API access, not just UI navigation.
-- Preserve endpoint behavior, background-job status/abort, error handling, static/resource delivery and navigation. The new route URL may change only when explicitly mapped, with callers/tests updated.
-- Old handlers can temporarily delegate, but must be removed after the new route and all callers are verified.
+### ARCH1-R01 — The old server still dispatches
 
-## Acceptance (Given / When / Then)
+**Already.** Page and POST functions live under `studio/pack`, `studio/claim`, `studio/check`, and `studio/review`. Home, Studio settings, Scaffold, project selection, prepare, and the legacy Publish model stay in `app/`. `Handler._get` and `Handler._post` still choose the URL and call those functions. Shared chrome stays in `app/pages.py`: `page`, `_flash`, `_reading`, `progress_dialog`, `repo_config_panel`, and `_current_project_label`.
 
-1. **Given** a working pilot page and POST action, **when** its handler is extracted, **then** the old server, URL, page behavior and persisted effects remain unchanged and focused tests pass.
-2. **Given** an extracted backend operation, **when** its FastAPI route is implemented, **then** `studio/app.py` only registers the owning component router, and the route passes explicit typed data into the backend.
-3. **Given** valid, invalid and unauthorized requests, **when** they hit the new route directly, **then** responses and side effects match the intended behavior and permission checks cannot be bypassed.
-4. **Given** a route with polling, abort or resource-serving behavior, **when** it is replaced, **then** these paths remain functional and tested; moving the happy-path GET alone does not complete the route.
-5. **Given** a verified replacement with no remaining old callers, **when** the old handler is removed, **then** focused and integration tests still pass; otherwise migration remains OPEN in `MIGRATION_COVERAGE.md`.
+**Still.** Nothing for the extraction. The old server stays until a replacement route is verified.
 
-No generic central FastAPI dispatcher, no component business logic in the application shell and no FastAPI imports in `impl/`.
+### ARCH1-R02 — The FastAPI shell
+
+**Already.** This tree has no FastAPI application. `studio/*/impl/` does not import FastAPI.
+
+**Still.**
+
+**Given** a backend operation whose page already lives under its owner
+**When** its route is added
+**Then** `studio/app.py` only starts the app, configures shared concerns, and registers that component's `router.py`
+**And** the route passes explicit typed arguments into the backend
+**And** one route is added at a time
+**And** `impl/` still does not import FastAPI.
+
+Project selection and Studio settings belong to a small shell module that `studio/app.py` registers. Decided 2026-12-11. This story does not create that module, and it does not move `open-repo.json` or `product_repos.json`.
+
+### ARCH1-R03 — Check, jobs, and direct calls
+
+**Already.** Studio Check calls `curbcheck.api` for `run_and_write`, `process_exit_code`, `new_run_result_path`, `results_dir`, `packs_dir`, and `_pack_version_dir`. Those names are the functions in `checks.run`. Job poll and abort stay on the old server: GET `/requirements/jobs/{id}`, POST `/requirements/jobs/{id}/abort`, GET `/discover/jobs/{id}`, POST `/discover/jobs/{id}/abort`, and GET `/requirements/try-discovery/jobs/{id}`.
+
+**Still.**
+
+**Given** a route that polls, aborts, or serves a file
+**When** that route is replaced
+**Then** the replacement covers that path as well as the page GET
+**And** `studio/check/router.py` only adapts `curbcheck/api.py`
+**And** a direct call sees the same success, failure, and persisted effects.
+
+### ARCH1-R04 — Authentication and the researcher routes
+
+**Already.** There is no `studio/authentication/` package and no `studio/authorization/` package. The gate in `app/server.py` is an open project. `_requires_open_project` leaves Pack-editor routes under `/requirements/...` reachable without one. Discover claim routes go through `claims/ui/http.py`. That module still maps the Check picker and writes Claims. Review POST adapters stay in `app/review_model.py`.
+
+**Still.**
+
+**Given** a new route
+**When** a request is unauthorized
+**Then** the check lives with the authentication and authorization owners named by the target architecture
+**And** the check applies to a direct call
+**And** `claims/ui/http.py` and the Review POST adapters are removed only after the new route and its callers are verified.
+
+### No longer relevant
+
+None. Legacy Publish, the demo routes, Scaffold, Home, and Studio settings stay on the old server. This story does not remove them.

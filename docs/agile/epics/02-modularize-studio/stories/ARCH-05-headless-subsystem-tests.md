@@ -1,24 +1,48 @@
 # ARCH-05 — Baseline and test every migration step
 
-**Status:** Draft  
-**Epic:** [EP-02](../EPIC.md)  
-**Stage:** 0 and continuous verification through stages 1–7.
+**Status:** Specified. Updated 2026-12-11 against [MIGRATION_COVERAGE.md](../MIGRATION_COVERAGE.md) and the current modules. The rows marked Already are recorded there and match the files this update opened. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+
+**Epic:** [EP-02](../EPIC.md)
 
 **As a developer**, I want a verified baseline and a passing gate after each small extraction, move and architecture change, so that a failure points to a single bounded edit.
 
-## Work
+This update did not re-run `make test`.
 
-- Before changing code, inventory live GET/POST routes, HTML pages, CLI commands, backend operations, persistent side effects and relevant existing tests. Verify `MIGRATION_COVERAGE.md` against the **current working tree**, not a historical ZIP as though it were current.
-- Record the baseline revision and tests actually executed, including known failures. Capture representative successful and invalid interactions for the page/operation being moved.
-- After **every extraction, move, separation, model replacement, router replacement and TypeScript conversion**, run the focused regression and affected integration tests before proceeding; use direct headless tests once domain operations have been separated.
-- Do not suppress failures, convert failing tests to skips, weaken assertions or mark untested PoC-only behavior verified. Update tests only to reflect approved architecture changes, preserving their substantive assertions.
-- At stage completion run appropriate end-to-end flows Pack → Claim/Discovery → Check → Compile → Review, direct FastAPI auth/validation, CLI/packaging smoke and negative/security cases.
+### ARCH5-R01 — The baseline and the closed stages
 
-## Acceptance (Given / When / Then)
+**Already.** `MIGRATION_COVERAGE.md` records the baseline of 2026-11-06 and a gate note for MIG-01 through MIG-122. It marks stage 3 closed. Stages 4, 5, and 6 are recorded as not started. The modules named in that close are the ones in the tree: backend bodies under `studio/*/impl/`, old modules re-exporting them, `app/server.py` still the HTTP server, no `models/pydantic/`, and no FastAPI app. The HTTP and UI columns in that file are not started.
 
-1. **Given** the unmodified current pilot, **when** baseline is recorded, **then** the revision, tested commands, outcomes, live page/route inventory and known gaps are saved in `MIGRATION_COVERAGE.md`.
-2. **Given** a single page or handler extraction, **when** the same focused tests run, **then** the old server still behaves the same; otherwise no new migration work starts.
-3. **Given** a file move or backend separation, **when** tests run, **then** imported modules, actual requests and persisted behavior still work; a mere import check is insufficient.
-4. **Given** a migrated FastAPI route, **when** valid, invalid and unauthorized direct requests are sent, **then** expected responses and side effects are verified before the old route is removed.
-5. **Given** a TypeScript conversion, **when** a browser drives the page, **then** it reaches the backend through REST and produces the expected result before old rendering is deleted.
-6. **Given** the epic claimed complete, **when** coverage and test evidence are reviewed, **then** every required flow is accounted for, no required coverage row remains OPEN, and final CLI, packaging, security and end-to-end checks pass.
+**Still.** Nothing for another baseline of the pilot that file already inventoried.
+
+### ARCH5-R02 — A gate for each later change
+
+**Already.** The extract, move, and separate steps through MIG-122 have gate notes in the coverage file. Those notes are not a FastAPI test and not a browser test.
+
+**Still.**
+
+**Given** one Pydantic use-site, one FastAPI route, or one TypeScript page
+**When** that change is made
+**Then** the focused tests for that change are run before the next change
+**And** a FastAPI route is tried with a valid request, an invalid request, and an unauthorized request before the old handler is removed
+**And** a TypeScript page is driven in the browser through REST before the Python page is removed
+**And** a failed gate stops the next change.
+
+A file move does not mark a row verified. An import check does not mark a row verified. A static screenshot does not mark a TypeScript page verified.
+
+### ARCH5-R03 — The epic is not complete
+
+**Already.** Required flows still have open HTTP and UI columns. `claims/ui/http.py` stays until a router exists. `checks/__main__.py` stays until the CLI lives in `curbcheck/cli.py`. The old re-export modules stay.
+
+**Still.**
+
+**Given** this epic is called complete
+**When** the coverage file and the tests are reviewed
+**Then** every required flow is accounted for
+**And** no required coverage row is left open
+**And** the path Pack, Claim and Discovery, Check, Compile, and Review has been run
+**And** the CLI and packaging smoke checks have been run
+**And** the old `app/server.py` path and the temporary adapters are removed only after their callers are accounted for.
+
+### No longer relevant
+
+None.

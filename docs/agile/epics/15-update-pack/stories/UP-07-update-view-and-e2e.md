@@ -1,68 +1,55 @@
-# UP-07 — Update Pack view and low-rework end-to-end scenario
+# UP-07 — Update Pack view and end to end
 
-**Epic:** [EP-15 — Update Pack](../EPIC.md)  
-**Status:** Draft  
-**Starts when:** UP-01 through UP-06 accepted.
+**Status:** Updated 2026-12-11 against the pack pages, Check's stored Git snapshot, and Review. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. A thin TypeScript page for an unfinished EP-02 adapter is no longer relevant. Pack pages are Python in `studio/pack/pages.py`.
 
-**As a product team**, I want one intelligible Update view that walks me from a new upstream version to precisely the decisions I must make, so that I can maintain compliance evidence with minimal avoidable human rework.
+There is no Update page. The walk below is that page, using UP-01 through UP-06. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md).
 
-## Behavior
+**Epic:** [EP-15 — Update Pack](../EPIC.md)
 
-Add a **thin TypeScript Update Pack page** owned by `studio/pack/pages/`, linked from Pack selection/list/detail. Use the component's HTTP adapter/router (consistent with current EP-02 stage); no business logic in UI or server. Provide:
+**As a product team**, I want one Update page from a newer pack to the decisions I have to make, so that I can see which Claims are touched.
 
-1. Current LOCAL Pack, declared source version, chosen BASE and imported NEW, identities and independent source-signature/provenance readings.
-2. Read-only overview: exact changed/unchanged/new/removed Requirements; local-only edits and conflicts; counts for potentially affected Claims.
-3. Drilldown: three-way old/local/new per Requirement/field, with existing Compare visual controls and explicit Keep local / Take upstream / Resolve conflict, including add/remove decisions.
-4. Pre-apply result and **Review affected Claims** list recalculated as choices change; show `match/stale/missing` separately from 'Review suggested' and Check outcome.
-5. Explicit Confirm Apply, Cancel; a new local copy and clear return links to Requirement editor, Claims Review/Rebind, Discovery and Check/Review.
-6. No update polling, no update status database, no implicit trust/approval or auto-run Checks.
-7. Current Git status of the open product repository, as **clean**, **uncommitted changes**, or **unavailable** when that status cannot be read. The reading is information about the repository now. It is a different fact from Git status recorded on an earlier Check run, and the view must not present the two as the same fact. Uncommitted changes, and unavailable status, do not block version selection, preview, Confirm Apply, or the links onward. Update does not commit, stash, branch, or push. The customer keeps their own Git process.
+**Implementation note:** Preserve `curbpack.json` and Packs v2. The page shows the open repository's Git status now, from `git_snapshot`. The `commit` and `worktree` stored on an earlier Check run stay on that run. The page does not commit, stash, branch, or push. It does not poll for updates, and it does not store an update status. Whether the page is Python, like the requirement editor, or TypeScript is the open question. This story does not start a new page technology on its own.
 
-Screen text must never label the 'unaffected Claims count' as legal proof, nor imply that an unreviewed stale Claim is a current binding. Failure/errors must preserve entered selections, originals and context. On small screens the list remains usable; accessibility includes keyboard controls and readable long law-text differences.
+### UP7-R01 — The page is not in the product
 
-## Acceptance — Given / When / Then
+**Already.** Pack Sources, the requirement editor, `/requirements/compare`, and the Extract again form are the pack pages. None of them is an Update page. None of them shows the three packs, the three-way fields, and the affected Claims together. Pack pages do not commit, stash, branch, or push.
 
-### GWT-01 — Realistic fixture and measured impact
-**Given** a signed upstream RISE 1.0, a locally owned A copy with local changes and Claims, and upstream RISE 1.1 with a mix of normative edits, hints-only changes, additions, removals and conflict  
-**When** the user opens Update and selects changes  
-**Then** the preview matches a hand-authored expected delta/impact oracle and the worklist contains only relevant Claim identities.
+**Still.**
 
-### GWT-02 — Whole interactive flow
-**Given** the above fixture in an open product repository  
-**When** the user selects version, resolves a conflict, applies, inspects a Claim, deliberately rebinds and runs Checks  
-**Then** the correct working copy and Run Result are shown in existing Review; original source and prior signed reports remain unchanged.
+**Given** the open repository, a local pack with Claims, and a newer pack
+**When** the person opens Update, resolves a conflict, applies, opens a Claim, rebinds, and runs Check
+**Then** the local pack holds the accepted result
+**And** Review shows that run with the existing Review page
+**And** the origin version, the newer pack, and earlier signed reports are unchanged
+**And** a Claim whose requirement digest is unchanged stays byte for byte as it was and is absent from the action list
+**And** `stale` and `match` follow the digests.
 
-### GWT-03 — Cancel, errors and stale input
-**Given** any preview with user selections  
-**When** Cancel, missing BASE, malicious path, conflicting namespace or stale-on-disk changes occurs  
-**Then** error/exit is clear, no partial copy is selected, and prior files remain intact.
+**Given** a preview
+**When** the person cancels, the origin version is missing, the path is unsafe, the namespace does not match, or the files changed after the preview
+**Then** the page says what stopped it
+**And** the loaded pack is unchanged
+**And** the choices the person had entered are still there when the page stays open.
 
-### GWT-04 — No automatic rework
-**Given** a Pack update changes only 2 of 20 Requirements with Claims  
-**When** the update is accepted  
-**Then** Claims for the other 18 Requirements remain byte-identical and absent from the required-action subset; exact `stale`/`match` outcomes are accurate.
+**Given** origin, a missing source, or a signature that does not verify
+**When** Update shows the origin check
+**Then** the page shows the stored origin and the signature reading as two facts.
 
-### GWT-05 — Trust/abuse scenario
-**Given** a purportedly RISE-derived Pack with altered `origin`, missing source or invalid source signature  
-**When** Update displays origin checks  
-**Then** the UI displays asserted vs authenticated facts without treating a signed derivative as a verified upstream lineage.
+### UP7-R02 — Git status of the open repository
 
-### GWT-06 — Platform and regression
-**Given** completed implementation  
-**When** focused backend, HTTP/browser integration and full `make test` run, followed by pilot package smoke tests where supported  
-**Then** verified outcomes are recorded; existing Extract/Import/Compare/Take Ownership/Claims/Discovery/Curbcheck/Review and packaging remain functional.
+**Already.** A Check run stores `commit` and `worktree` when `git_snapshot` succeeds. `worktree` is `clean` or `dirty`. When `git_snapshot` fails, the run result omits both keys. Review can show the stored worktree. Technical details show unavailable when the stored value is neither `clean` nor `dirty`. That is the run that was stored. The Check result row does not show the commit. No pack page shows the repository's Git status now.
 
-### GWT-07 — Current product Git status
-**Given** an open product repository that is clean, has uncommitted changes, or whose Git status cannot be read  
-**And** zero or more earlier Check runs recorded their own Git status for that repository  
-**When** the user opens Update  
-**Then** the view shows the current status as clean, uncommitted changes, or unavailable  
-**And** that reading is identified as the open product repository now, not as the Git status recorded on a Check run.
+**Still.**
 
-### GWT-08 — Git status does not gate Update
-**Given** the open product repository has uncommitted changes, or its Git status is unavailable  
-**When** the user selects versions, previews, and confirms Apply  
-**Then** those steps stay available  
+**Given** an open product repository that is clean, has uncommitted changes, or whose Git status cannot be read
+**And** zero or more earlier Check runs stored their own Git status
+**When** the person opens Update
+**Then** the page shows the current status as clean, uncommitted changes, or unavailable
+**And** that line is the open repository now
+**And** it is separate from the Git status stored on a Check run.
+
+**Given** the open repository has uncommitted changes, or its Git status is unavailable
+**When** the person selects versions, previews, and confirms Apply
+**Then** those steps stay available
 **And** Update does not commit, stash, branch, or push.
 
-**Done when:** A real user can complete RISE 1.0→1.1 update with an A-local copy, understand the exact consequences and process only the affected Claims without hidden artifact mutation. Uncommitted product changes are reported and do not block that path.
+**No longer relevant.** A thin TypeScript Update page tied to an unfinished EP-02 HTTP adapter. The hand-authored RISE 1.0 and 1.1 counts are an example in the epic. They are not a fixture in the tree, and this story does not require those counts.

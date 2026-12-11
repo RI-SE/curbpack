@@ -1,6 +1,6 @@
 # EP-04 — Studio documentation truth
 
-**Status:** DOC-01, DOC-02, and DOC-03 are finished. [DOC-06](stories/DOC-06-published-reader-docs.md) remains draft.
+**Status:** DOC-01, DOC-02, and DOC-03 are finished. [DOC-06](stories/done/DOC-06-published-reader-docs.md) remains the open page edits.
 
 **Goal:** `daniel/ny_sdd/` ends as the Studio account of the moved baseline.
 

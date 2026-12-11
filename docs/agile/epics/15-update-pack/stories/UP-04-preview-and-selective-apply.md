@@ -1,47 +1,59 @@
 # UP-04 — Preview and selectively adopt upstream changes
 
-**Epic:** [EP-15 — Update Pack](../EPIC.md)  
-**Status:** Draft  
-**Starts when:** UP-02, UP-03 and VL-01/VL-03 accepted.
+**Status:** Updated 2026-12-11 against `apply_transfer`, `save_working_requirement`, and the Extract again form. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Using the Extract again form as this Apply is no longer relevant.
 
-**As the owner of a locally adapted Pack**, I want to apply chosen upstream fields to the single active copy, so that no second active copy is created.
+Apply would write the accepted fields into the local pack. The origin version and the newer pack stay as they were. Which directory is that local pack is the open question on [UP-01](UP-01-select-and-identify-versions.md). The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md).
 
-## Behavior
+**Epic:** [EP-15 — Update Pack](../EPIC.md)
 
-Reuse existing form Compare/Apply and workspace copy operations; selections are per Requirement and editable field, with explicit decisions for additions, removals and conflicts. The preview identifies exact source and destination version digests, local namespace and chosen fields. APPLY updates the single active copy for that `(namespace, pack_id)` after explicit confirmation and does not create a second active copy. BASE and NEW remain unchanged. Do not rewrite `origin` blindly: after accepting NEW, record a coherent upstream reference to the version actually accepted, while retaining source/local evidence needed for later comparison under the approved existing schema. If the existing `origin` cannot express partial per-Requirement acceptance without misrepresenting lineage, **stop for PO contract decision** rather than stamp all Requirements as updated.
+**As the owner of a locally adapted Pack**, I want to keep some local fields and take some publisher fields, so that the repository still has one pack to load.
 
-Use atomic staging/rename, fail-safe cleanup, path confinement, and stale-input checks (recheck each chosen source/destination digest before commit). A cancelled/failed Apply leaves no partially selected live working copy. Previous Pack/Requirement signatures never carry over onto changed payloads; unchanged payload bytes are preserved when possible. No Claim, Check Run Result or Review Report is modified. Make removals an explicit approval with visible affected Claims; default to keeping local Requirements.
+**Implementation note:** Preserve Packs v2. Do not add an origin field. Do not change `origin` until the question of a partial accept is answered. Do not add a second version directory under the pack id. A changed payload drops `signed`, which `apply_edits` already does. Do not write Claims, run results, or review reports.
 
-## Acceptance — Given / When / Then
+### UP4-R01 — A preview that writes on Apply
 
-### GWT-01 — Selective field adoption
-**Given** a local field conflicts with NEW and the user selects LOCAL  
-**When** Apply completes  
-**Then** the field retains LOCAL's value and unrelated accepted upstream changes are applied.
+**Already.** The Extract again form shows old and new and writes a field only when it is chosen new. That form compares an extraction with the pack. `apply_transfer` writes one named field into a workspace working copy after the source digest and the destination digest still match. It refuses a published destination. It drops `signed` when the payload changes. It does not change `origin`. It does not write Claims, run results, or review reports. `save_working_requirement` refuses a digest that changed since it was read. No current write reads `origin.version` against a newer publisher pack.
 
-### GWT-02 — No silent deletion
-**Given** NEW removes a Requirement with existing Claims  
-**When** preview opens  
-**Then** default is Keep; removal requires an explicit action and shows affected Claims.
+**Still.**
 
-### GWT-03 — Single active copy
-**Given** a valid confirmed preview  
-**When** Apply succeeds  
-**Then** the single active copy for that `(namespace, pack_id)` contains the accepted result, no second active copy is created, and BASE and NEW files remain byte-identical.
+**Given** a local field conflicts with the newer pack and the person keeps the local value
+**When** Apply finishes
+**Then** that field is the local value
+**And** another field the person accepted is taken from the newer pack
+**And** the origin version and the newer pack are byte for byte as they were.
 
-### GWT-04 — Changed inputs
-**Given** source or local bytes changed after preview  
-**When** Apply is requested  
-**Then** it is rejected and must be re-previewed, without altering existing artifacts.
+**Given** the newer pack omits a requirement that has Claims
+**When** the preview opens
+**Then** the requirement stays
+**And** removing it takes an explicit action
+**And** the preview names the Claims
+**And** the Claim files stay as they are.
 
-### GWT-05 — Signing and origin integrity
-**Given** one or more Requirement payloads change  
-**When** Apply updates the active copy  
-**Then** invalid former signatures are not retained; identity/status/origin are correct under approved contracts, and provenance is never falsely asserted for unaccepted upstream edits.
+### UP4-R02 — One loaded copy, or no write
 
-### GWT-06 — Atomic rollback
-**Given** disk/rename error or Cancel  
-**When** Apply aborts  
-**Then** no partial live update or overwritten prior copy exists.
+**Already.** `_pack_version_dir` loads one version directory. A second version directory is an error. `take_ownership` and zip import write a new workspace copy through a temporary directory, and remove that directory when the write fails. Those writes are ownership and import.
 
-**Done when:** Users can make a selective, atomic update of the single active copy with unambiguous old/new values and no forged provenance or signature inheritance.
+**Still.**
+
+**Given** a confirmed preview
+**When** Apply succeeds
+**Then** the local pack holds the accepted result
+**And** the origin version and the newer pack are unchanged.
+
+**Given** the source bytes or the local bytes changed after the preview
+**When** Apply is requested
+**Then** Apply is refused
+**And** the files stay as they are
+**And** the person can preview again.
+
+**Given** a requirement payload changes
+**When** Apply writes it
+**Then** the previous signature is not kept on the new bytes
+**And** an unchanged payload keeps its bytes.
+
+**Given** the person cancels, or the write fails
+**When** Apply stops
+**Then** the loaded pack is the pack from before Apply
+**And** a partial pack is not left as the loaded version.
+
+**No longer relevant.** Treating Extract again, New, Updates, and Apply as this story.

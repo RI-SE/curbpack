@@ -1,47 +1,58 @@
-# UP-02 — Three-way upstream/local Requirement comparison
+# UP-02 — Three-way upstream and local comparison
 
-**Epic:** [EP-15 — Update Pack](../EPIC.md)  
-**Status:** Draft  
-**Starts when:** UP-01 and VL-03 accepted.
+**Status:** Updated 2026-12-11 against `compare_copies` and the Extract again form. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Nothing in the comparison itself is no longer relevant.
 
-**As a local Pack maintainer**, I want to distinguish what RISE changed from what I changed, so that incoming upstream changes do not overwrite local interpretation or hints.
+The open repository loads one pack version, as [UP-01](UP-01-select-and-identify-versions.md) says. `compare_copies` reads two directories. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md). This story is the third snapshot: the published version named by `origin`, the local requirement, and the newer pack.
 
-## Behavior
+**Epic:** [EP-15 — Update Pack](../EPIC.md)
 
-Implement a **headless, read-only** three-way comparison per unambiguously mapped Requirement: BASE→LOCAL, BASE→NEW, and resulting conflict analysis. Reuse the existing field-level Compare and stable `version_digest`; do not build a second generic diff engine. Match normal Requirements only through source-qualified IDs and accepted origin relationships; renames, split/merge and reused IDs that lack a unique mapping become **ambiguous, manual review**. Distinguish unchanged, upstream-only edit, local-only edit, same-value edit, divergent edit (conflict), upstream addition, upstream removal, local-only addition and uncertain restructure. Show changes at field level; array/object subfield merge is not automatic unless already supported by Compare and unambiguous.
+**As a local Pack maintainer**, I want to see what the publisher changed and what I changed, so that an incoming pack does not overwrite the local text.
 
-`origin`, `namespace`, `status` and `signed` are provenance/approval metadata, not naive merge targets. A copy taken into a new namespace is not itself an upstream change to `law_text`. No file writes and no implicit version bump.
+**Implementation note:** Preserve Packs v2. Match a requirement by namespace, pack id, and requirement id. Do not add a diff store. Do not pair requirements by similar law text. Field choices are whole editable fields. Subfield blending stays on the Extract again form.
 
-## Acceptance — Given / When / Then
+### UP2-R01 — Two directories, by requirement id
 
-### GWT-01 — Upstream-only edit
-**Given** BASE and LOCAL agree on a field while NEW changes it  
-**When** comparison runs  
-**Then** that field is an upstream-only proposal, not a local conflict.
+**Already.** `compare_copies` reads two directories and writes nothing. It matches requirement ids. It returns unchanged ids, changed field names, ids only on the left, ids only on the right, possible split, possible consolidation, and ambiguous. A split or consolidation edge needs the same source identifier and the same locator. More than one candidate is ambiguous. `/requirements/compare` shows that result for two workspace copies of one pack id. The same inputs return the same result. The Extract again form shows the old value and the new value for one requirement.
 
-### GWT-02 — Local-only edit
-**Given** LOCAL differs from BASE and NEW equals BASE  
-**When** comparison runs  
-**Then** LOCAL is preserved as the default and shown as local-only.
+**Still.** Nothing for that two-directory reading. The three packs are UP2-R02.
 
-### GWT-03 — Divergent conflict
-**Given** LOCAL and NEW differ from BASE and from each other on the same field  
-**When** comparison runs  
-**Then** a conflict is shown and no default silently overwrites LOCAL.
+### UP2-R02 — Publisher change, local change, and conflict
 
-### GWT-04 — Same-value concurrent change
-**Given** LOCAL and NEW independently have the identical new value  
-**When** comparison runs  
-**Then** the field needs no conflict resolution; namespace/origin provenance remains distinct.
+**Already.** The two-directory reading has no third snapshot, so it does not name a field as publisher-only, local-only, or a conflict.
 
-### GWT-05 — Added, removed and ambiguous
-**Given** upstream adds or removes a Requirement, or changes IDs in a way that could represent a split/merge  
-**When** comparison runs  
-**Then** categories are explicit, with split/merge/manual mapping never guessed from similar text alone.
+**Still.**
 
-### GWT-06 — Determinism and safety
-**Given** the same three snapshots  
-**When** comparison runs twice  
-**Then** identical categorized output is returned; all files and signatures are byte-identical before and after.
+**Given** the origin version and the local requirement agree on a field, and the newer pack changes it
+**When** the comparison runs
+**Then** that field is a publisher change
+**And** the local requirement is left as it is.
 
-**Done when:** A developer can call the three-way operation without HTTP/UI and demonstrate all conflict and ambiguity categories with fixtures.
+**Given** the local requirement differs from the origin version, and the newer pack equals the origin version
+**When** the comparison runs
+**Then** the field is shown as a local change
+**And** the local value stays the one that is kept.
+
+**Given** the local requirement and the newer pack both differ from the origin version, and they differ from each other
+**When** the comparison runs
+**Then** the field is shown as a conflict
+**And** the local value is left as it is.
+
+**Given** the local requirement and the newer pack carry the same new value
+**When** the comparison runs
+**Then** the field is not a conflict
+**And** namespace and origin stay as they are on each requirement.
+
+### UP2-R03 — Added, removed, and ambiguous ids
+
+**Already.** `compare_copies` lists ids that are only on one side. Leftover ids can be a possible split or a possible consolidation when the source identifier and the locator match. More than one candidate is ambiguous. The Extract again list keeps a requirement that is only in the pack, and that cell is PE-08.
+
+**Still.**
+
+**Given** the newer pack adds a requirement, or the origin version has a requirement the newer pack does not
+**When** the comparison runs
+**Then** the page names the id as added or removed
+**And** an id change that could be a split or a merge stays ambiguous
+**And** similar law text is not used as a match
+**And** the files are unchanged.
+
+**No longer relevant.** None.

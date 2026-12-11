@@ -1,18 +1,19 @@
-# TL-01 — Use Pack and Requirements operations from CLI
+# TL-01 — Use Pack and Requirements operations from a command
 
-**Status:** Draft; after relevant EP-02 Pack migration.
-**Epic:** [EP-09](../EPIC.md)
+**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
 
-**As a Pack maintainer**, I want a headless CLI for supported Pack/Requirements operations, so that I can use them in scripts without running Studio's GUI.
+Pack Editor is a page in the one Studio app. `make start` starts that app. There is no Pack or Requirements command.
 
-## Acceptance — Given / When / Then
+**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 
-**Given** a Pack operation is implemented in `studio/pack/impl/` **when** called from its CLI **then** the CLI invokes that same backend operation as the Pack REST router; no second extractor, editor, signer or exporter is created.
+**As a Pack maintainer**, I want Pack and Requirements operations without the Studio pages, so that a script can call the same functions the pages call.
 
-**Given** valid and invalid inputs **when** the CLI runs **then** results, validation failures, and file side effects match the backend contract, with usable messages and exit codes.
+### TL1-R01 — The command
 
-**Given** a headless installation **when** the CLI starts **then** it does not import Studio UI pages or depend on a running FastAPI server.
+**Already.** `scripts/bin` contains `curbcheck` only. There is no `python -m` entry for requirements or for `studio.pack`. The Makefile has no requirements target and no pack target. The cover link Pack Editor opens `/requirements`. Those routes stay in `app/server.py` and call `studio/pack`. `studio/app.py` and `studio/pack/router.py` are not in the tree.
 
-**Given** an operation planned for VL-01–VL-03 but not yet implemented **when** this story is accepted **then** no placeholder implementation is added for that future feature.
+**Still.** Nothing.
 
-Preserve established CLI compatibility; decide any new entry-point spelling against the actual migrated packaging. Studio retains its single integrated GUI.
+**Question.** Which command name, and which Pack and Requirements operations, should a headless command expose?
+
+A Pack REST router is no longer relevant. The HTTP server is `app/server.py`. Placeholders for VL-01, VL-02, and VL-03 are no longer relevant. Those stories are done. This story does not add a second Pack editor.

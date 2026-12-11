@@ -1,6 +1,6 @@
 # EP-13 — Developer guides
 
-**Status:** Draft. Not authorization to implement.
+**Status:** FINISHED 2026-12-11. [DOC-05](stories/DOC-05-document-regulation-adapter.md) is DONE. The guide is `docs/development/regulation-adapter.md`. Three leftover sentences are DOC-06 row DOC6-23.
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-02.
 
@@ -18,15 +18,15 @@ Further how-tos of this kind are new stories here. They are not new epics, and t
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [DOC-05](stories/DOC-05-document-regulation-adapter.md) | One current guide for adding a regulation adapter | — |
+| [DOC-05](stories/DOC-05-document-regulation-adapter.md) | One current guide, `docs/development/regulation-adapter.md`. DONE. | — |
 
-Draft stories are not permission to implement.
+DOC-05 is DONE. A further how-to is a new story. It is not authorization to write that page.
 
 ## Epic acceptance
 
 - A developer can open one guide and see where an adapter lives, how it is listed, which fields the loader requires, and how a text fixture differs from a Formex package.
 - The guide's examples are the adapters already under `requirements/extract/adapters/`.
-- `requirements/ARCHITECTURE.md` no longer describes the current NIS2 adapter as an empty stub, and it no longer points at `adapter.yml` for the adapters that are `adapter.json`.
+- §4.1 already matches `load_adapter`. It does not describe NIS2 as an empty `adapter.yml` stub. The guide sentence that says it does is DOC6-23.
 - No new adapter directory is added. Packs v2 files are unchanged.
 
 ## Out of scope

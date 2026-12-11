@@ -1,21 +1,50 @@
 # ARCH-02 — Shared contract implementation
 
-**Status:** Draft  
-**Epic:** [EP-02](../EPIC.md)  
-**Stage:** 4, after mechanical extraction/moves and headless logic separation.
+**Status:** Specified. Updated 2026-12-11 against the tree. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+
+**Epic:** [EP-02](../EPIC.md)
 
 **As a developer**, I want shared Pydantic contracts that faithfully implement the approved Packs v2 specification, so that the later FastAPI boundary can validate without changing persisted data.
 
-## Work
+`docs/reference/packs2.md` stays the persistent contract. This story does not add a field.
 
-- `docs/reference/packs2.md` is the human/PO-approved norm. Implement shared public models in `models/pydantic/`; generate JSON Schema from those models only when needed. Keep private types local unless genuinely shared.
-- Include accepted VR-00 and VL-00 schema/verification changes only after their own stories and normative documents are approved. Never improvise namespace, signature or lifecycle fields within EP-02.
-- Reuse validated domain operations from stage 3. Pydantic belongs at public boundaries; FastAPI types and request objects do not enter implementation logic.
-- Add fixture-based compatibility tests **before** replacing current validation paths. Introduce one model/use-site at a time and test after each replacement.
+### ARCH2-R01 — Shared models
 
-## Acceptance (Given / When / Then)
+**Already.** There is no `models/pydantic/` package. Persistent checks stay the hand-written functions in `common/validate.py`, including `validate_requirement`, `validate_pack`, `validate_claim`, `validate_run_result`, and `validate_curbpack_config`. VR-00 and VL-00 are DONE under EP-11. Their contracts are already the approved ones. This story has not turned them into Pydantic models.
 
-1. **Given** representative existing Pack, Requirement, Claim, Run Result and Review Report fixtures, **when** they pass through approved Pydantic serialization, **then** their persistent data, signing/digest semantics and intended defaults are preserved.
-2. **Given** invalid payloads and path/reference errors, **when** validated through the new boundary, **then** they are rejected correctly without weakening existing checks.
-3. **Given** a difference between a proposed model and `packs2.md`, **when** encountered, **then** it is reported for explicit contract resolution, not silently accepted as a new norm.
-4. **Given** one migrated use-site, **when** tests pass, **then** the next use-site may be converted; an OpenAPI document alone is not proof of compatibility.
+**Still.**
+
+**Given** an approved Pack, Requirement, Claim, Run Result, or Review Report fixture
+**When** one public model in `models/pydantic/` replaces one validation use-site
+**Then** the fixture round-trips with the same persistent data, signing and digest behavior, and intended defaults
+**And** the next use-site waits until that one has been checked
+**And** a difference from `packs2.md` is reported
+**And** this story does not store that difference as a new field.
+
+### ARCH2-R02 — Invalid payloads
+
+**Already.** The hand-written validators still reject the cases they already reject.
+
+**Still.**
+
+**Given** an invalid payload or a bad path or reference
+**When** it is validated through the new model
+**Then** it is rejected
+**And** the existing checks stay in force.
+
+### ARCH2-R03 — JSON Schema
+
+**Already.** JSON Schema is not generated from Pydantic. No Pydantic models exist to generate it from.
+
+**Still.**
+
+**Given** a caller that needs JSON Schema
+**When** the schema is produced
+**Then** it is generated from the shared Pydantic models
+**And** an OpenAPI document is not the compatibility check.
+
+Private types stay local unless they are shared. FastAPI request objects stay out of `impl/`.
+
+### No longer relevant
+
+Waiting for VR-00 and VL-00 to be approved. Both are DONE. This story still follows those contracts.
