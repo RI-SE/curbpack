@@ -11,7 +11,7 @@
 ## Read
 
 - `../cyberready-test-product/external_test/curbpack-studio`
-- Read-only: `external_test/curbpack` and `external_test/ctam` in that repository
+- Read-only: `external_test/curbpack` in that repository
 - `docs/reference/test-packs/` in the Studio repository
 - `docs/testing/` and `impl/TST-01.md` as TST-01 left them
 

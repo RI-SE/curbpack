@@ -1,6 +1,6 @@
 # Studio: säkerhetstester från verkliga tillitsgränser
 
-**Underlag:** `curbpack-review.zip`, `ctam-review.zip`, `curbpack-studio-review(2).zip` (äldre Studio-arkiv, **inte dagens HEAD**). Skripten är nyskrivna mot Studios verkliga Python-API:er; inga gamla Curbpack-bashskript har kopierats. Ingen produktkod ändras.
+**Underlag:** `curbpack-review.zip`, `curbpack-studio-review(2).zip` (äldre Studio-arkiv, **inte dagens HEAD**). Skripten är nyskrivna mot Studios verkliga Python-API:er; inga gamla Curbpack-bashskript har kopierats. Ingen produktkod ändras.
 
 ## Installera och köra
 

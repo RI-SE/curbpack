@@ -12,7 +12,7 @@ The Executable rows live in `tests/check/suites/`. There are 32 of them. Each on
 
 `scripts/start-verification-run.sh` clones `git@github.com:RI-SE/cyberready-test-product.git` into `tmp/cyberready-test-product`. The pin in `tests/cyberready-test-product.pin` is `2b0c3f30bda411917ca0cd5b5f545e04de11cd25`, and that commit is `origin/main`. The local product checkout is five commits ahead of that pin and is not what a clone returns. `external_test/curbpack-studio/` is untracked there, so a clone does not contain it.
 
-The pin already has `external_test/curbpack/setup.sh` and `states/R1.sh` through `states/R7.sh`. `setup.sh` allows `SUT=curbpack` or `SUT=ctam` and runs `external_test/$SUT/states/<ID>.sh`. It refuses a dirty tree and a HEAD that is not `REFERENCE_PRODUCT_COMMIT`. `--commit` records a local `test_*` branch and does not push.
+The pin already has `external_test/curbpack/setup.sh` and `states/R1.sh` through `states/R7.sh`. `setup.sh` runs `external_test/curbpack/states/<ID>.sh`. It refuses a dirty tree and a HEAD that is not `REFERENCE_PRODUCT_COMMIT`. `--commit` records a local `test_*` branch and does not push.
 
 The filled `tmp/verification-run.sh` in Curbpack exports `CURBPACK_PACKS_DIR` and requires a built `tmp/curbpack`. Those two behaviors belong to `curbpack check`. This epic does not copy them. The stimulus here is `python3 -m checks` with `--repo`, `--packs`, and `--out`. The built `curbcheck-<host>` file takes the same arguments when it is present. The make target does not require that file.
 

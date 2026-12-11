@@ -44,7 +44,7 @@ vuln ..................... [FAIL]
 Summary: 3 PASS, 1 FAIL
 ```
 
-`make test`, and `make ci-tests ONLY=<check>`, print every case in that check so the failure can be found. The detail, the colors, and the reason come from CTAM's `test` runner:
+`make test`, and `make ci-tests ONLY=<check>`, print every case in that check so the failure can be found. The detail, the colors, and the reason are printed for each case:
 
 ```text
 test_claim_binding ............... [PASS]

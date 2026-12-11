@@ -8,7 +8,6 @@ This repository is Curbpack Studio. The checkout directory is `curbpack`. That d
 
 `git rev-parse --show-toplevel` is this repository. There is no git superproject. Paths in tracked files are relative to that toplevel. A path that starts with `../` is one directory above the toplevel, not relative to the file that mentions it:
 
-- `../ctam`
 - `../cyberready-test-product`
 
 Do not write an absolute path to the directory that contains these checkouts. The program name `curbpack-studio`, the frozen workspace `~/curbpack-studio/workspace`, and a product fixture `external_test/curbpack` or `external_test/curbpack-studio` are names inside a product tree.

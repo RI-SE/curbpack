@@ -2,7 +2,7 @@
 
 **Status:** Superseded proposal — NOT an activation instruction. The agreed target is [`docs/arch/ARCHITECTURE.md`](../arch/ARCHITECTURE.md) with details in [EP-02 `CURBPACK_ARCHITECTURE.md`](epics/02-modularize-studio/CURBPACK_ARCHITECTURE.md). Do not promote this historical proposal into `policies/architecture.md` merely because EP-01 is accepted.
 
-**Applies to:** Curbpack Studio after the pilot. CTAM and Curbpack are sources to copy from. Do not change those repositories from this policy.
+**Applies to:** Curbpack Studio after the pilot. Do not change another repository from this policy.
 
 This historical proposal contains design ideas, not a competing directory layout, authority hierarchy or code-migration task. Where it differs from the approved EP-02 target, the approved target governs.
 

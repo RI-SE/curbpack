@@ -10,14 +10,9 @@
 
 The ready CRA extracts are Annex I and Annex VII on `requirements/extract/adapters/cra/`, and Annex VII on `requirements/extract/adapters/cra-xml/`. Annex V is listed on both adapters and is not ready.
 
-The poc has a text cut and an atomize oracle. It has no accepted Requirement package for this annex. The cut is outside the Studio tree. `atomize` already matches that oracle when it is given the poc cut.
+The locus list in this story is the oracle. The pinned Formex package is `requirements/extract/data/official_xml/cra/L_202402847EN.007301.fmx.xml`. This story has no accepted Requirement package for this annex.
 
-### Source files
-
-- `ctam/poc/components/transform/adapters/cra/fixtures/annexes/V.txt`
-- `ctam/poc/components/transform/work/cra/V/01_atomize.yml`
-
-The oracle has 8 loci, `1`–`8`. The test compares against the oracle file.
+The oracle has 8 loci, `1`–`8`. The test compares against that list.
 
 ### Requirements (Given / When / Then)
 
@@ -30,24 +25,24 @@ The oracle has 8 loci, `1`–`8`. The test compares against the oracle file.
 **Given** the Studio `cra` adapter
 **When** its `adapter.json` is read
 **Then** section `V` is `in_scope` and `ready`
-**And** its `fixture` is the poc annex cut, byte for byte, stored under the Studio adapter
+**And** its `fixture` is the Annex V text stored under the Studio adapter
 **And** this story leaves every other section's ready flag as it is now.
 
 #### AD2-R02 — Provisions match the oracle
 
-**Already.** `atomize` on the poc Annex V cut returns loci `1`–`8` and the same `law_text` as `01_atomize.yml`. Studio has no test that reads that file. The cut is not a `cra` fixture.
+**Already.** A direct extract on the pinned Formex package returns loci `1`–`8`. Studio has no Annex V fixture yet, and no test reads one.
 
 **Still.**
 
-**Given** the Annex V fixture and the poc `01_atomize.yml`
+**Given** the Annex V fixture stored under the Studio adapter
 **When** the Studio text atomizer runs on that fixture
-**Then** the loci and `law_text` match the oracle.
+**Then** the loci and `law_text` match the 8 loci named in this story.
 
-**No longer relevant.** A new cutting rule for Annex V. `atomize` of the poc cut already matches the oracle.
+**No longer relevant.** A new cutting rule for Annex V. The locus list in this story is the oracle.
 
 ### Do not copy
 
-Claim prompts, hunt maps, and any `02`/`03`/`04` run. The poc does not have an accepted one for Annex V. The `cra` adapter directory does not contain those files.
+Claim prompts, hunt maps, and an unaccepted claim package. The `cra` adapter directory does not contain those files.
 
 ### Out of scope
 
@@ -57,4 +52,4 @@ Claim prompts, hunt maps, and any `02`/`03`/`04` run. The poc does not have an a
 
 ### Stop if
 
-`atomize` no longer matches the oracle. Record the mismatch. Leave the cutting rules as they are.
+`atomize` no longer matches the locus list in this story. Record the mismatch. Leave the cutting rules as they are.
