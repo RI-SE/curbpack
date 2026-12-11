@@ -71,6 +71,7 @@ def _discover_model(ws: Workspace, query: dict, *, product: bool = False) -> dic
         "claims_dir_value": fields.get("claims_dir_value") or "",
         "results_dir_value": fields.get("results_dir_value") or "",
         "reports_dir_value": fields.get("reports_dir_value") or "",
+        "file_absent": bool(fields.get("file_absent")),
     }
 
 

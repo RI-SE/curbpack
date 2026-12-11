@@ -505,6 +505,14 @@ def repo_config_panel(
     )
 
 
+_DIRECTORY_INPUTS = {
+    "packs": "packs_dir",
+    "claims": "claims_dir",
+    "results": "results_dir",
+    "reports": "reports_dir",
+}
+
+
 def _path_inputs(model: dict, wanted: set[str], *, blanks: bool) -> list[str]:
     fields = []
     for key, label, source in _PATH_FIELDS:
@@ -513,25 +521,45 @@ def _path_inputs(model: dict, wanted: set[str], *, blanks: bool) -> list[str]:
         value = str(model.get(source) or "")
         if not value and not blanks:
             continue
-        fields.append(
-            f"<label>{html.escape(label)} "
-            f'<input type="text" readonly value="{html.escape(value)}"></label>'
-        )
+        name = _DIRECTORY_INPUTS.get(key)
+        if name:
+            fields.append(
+                f"<label>{html.escape(label)} "
+                f'<input type="text" name="{name}" value="{html.escape(value)}" autocomplete="off"></label>'
+            )
+        else:
+            fields.append(
+                f"<label>{html.escape(label)} "
+                f'<input type="text" readonly value="{html.escape(value)}"></label>'
+            )
     return fields
 
 
 def _config_all_dialog(model: dict) -> str:
-    """Full path panel. The project name (id config-all-open) opens it."""
+    """Full path panel. The project name (id config-all-open) opens it.
+
+    The four directories are editable and post to /project. Save is hidden until
+    one of them changes, unless curbpack.json does not exist yet.
+    """
     fields = _path_inputs(
         model,
         {key for key, _label, _source in _PATH_FIELDS},
         blanks=True,
     )
+    absent = bool(model.get("file_absent"))
+    action = "create" if absent else "save"
+    hidden = "" if absent else " hidden"
+    repo_id = html.escape(str(model.get("repo_id") or ""))
     return (
         '<dialog id="config-all" class="config-all">'
         '<div class="head"><h2>Current Project</h2>'
         '<button type="button" id="config-all-close">Close</button></div>'
-        f'<div class="body"><div class="config-panel">{"".join(fields)}</div></div>'
+        '<div class="body"><form method="post" action="/project" id="config-all-form">'
+        f'<input type="hidden" name="action" value="{action}">'
+        f'<input type="hidden" name="repo_id" value="{repo_id}">'
+        f'<div class="config-panel">{"".join(fields)}</div>'
+        f'<p class="actions"><button type="submit" id="config-all-save"{hidden}>Save</button></p>'
+        "</form></div>"
         "</dialog>"
         "<script>"
         '(function(){var open=document.getElementById("config-all-open");'
@@ -539,6 +567,14 @@ def _config_all_dialog(model: dict) -> str:
         'if(!open||!dialog)return;'
         'open.addEventListener("click",function(){dialog.showModal();});'
         'document.getElementById("config-all-close").addEventListener("click",function(){dialog.close();});'
+        'var save=document.getElementById("config-all-save");'
+        'var names=["packs_dir","claims_dir","results_dir","reports_dir"];'
+        'names.forEach(function(name){'
+        'var input=dialog.querySelector(\'input[name="\'+name+\'"]\');'
+        'if(!input)return;'
+        'var show=function(){save.removeAttribute("hidden");};'
+        'input.addEventListener("input",show);input.addEventListener("change",show);'
+        '});'
         "})();"
         "</script>"
     )

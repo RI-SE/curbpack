@@ -146,6 +146,7 @@ def _claims_model(ws: Workspace, query: dict) -> dict:
         "claims_dir_value": door.get("claims_dir_value") or "",
         "results_dir_value": door.get("results_dir_value") or "",
         "reports_dir_value": door.get("reports_dir_value") or "",
+        "file_absent": bool(door.get("file_absent")),
         "source_id": _query_value(query, "source_id"),
         "timestamp": _query_value(query, "timestamp"),
         "return_to": _query_value(query, "return_to"),

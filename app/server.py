@@ -1178,6 +1178,20 @@ def _home_chrome(ws: Workspace) -> dict:
     return chrome
 
 
+def _created_directory_values() -> dict:
+    """The created-file defaults, shown for a missing curbpack.json. Nothing is written."""
+    from discovery.door import created_curbpack
+
+    defaults = created_curbpack()
+    return {
+        "file_absent": True,
+        "packs_dir_value": str(defaults["packs_dir"]),
+        "claims_dir_value": str(defaults["claims_dir"]),
+        "results_dir_value": str(defaults["results_dir"]),
+        "reports_dir_value": str(defaults["reports_dir"]),
+    }
+
+
 def _raw_config_fields(ws: Workspace, repo_id: str) -> dict:
     try:
         repo = _registered_repo_path(ws, repo_id)
@@ -1190,8 +1204,10 @@ def _raw_config_fields(ws: Workspace, repo_id: str) -> dict:
         "claims_dir_value": "",
         "results_dir_value": "",
         "reports_dir_value": "",
+        "file_absent": False,
     }
     if not config_path.is_file():
+        fields.update(_created_directory_values())
         return fields
     fields["curbpack_file"] = str(config_path.resolve())
     try:
@@ -1221,7 +1237,10 @@ def _door_path_fields(ws: Workspace, repo_id: str) -> dict:
         "claims_dir_value": "",
         "results_dir_value": "",
         "reports_dir_value": "",
+        "file_absent": False,
     }
+    if not config_path.is_file():
+        fields.update(_created_directory_values())
     opened = open_paths(ws.root)
     if not opened:
         return fields
