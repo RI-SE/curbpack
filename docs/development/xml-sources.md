@@ -1,10 +1,10 @@
 # Official XML sources for Requirements extract
 
-Descriptive engineer procedure. Packs v2 and `requirements/ARCHITECTURE.md` remain normative.
+Descriptive engineer procedure. Packs v2 and `requirements/ARCHITECTURE.md` remain normative. Where an adapter lives is [Adding a regulation adapter](regulation-adapter.md).
 
 ## What is pinned
 
-Under `poc2/requirements/extract/data/official_xml/`:
+Under `requirements/extract/data/official_xml/`:
 
 | Directory | Act | CELEX | Edition |
 | --- | --- | --- | --- |
@@ -36,8 +36,7 @@ Unzip into `official_xml/cra` or `official_xml/nis2`, keep the DOC entry file, u
 ## Verify
 
 ```bash
-cd poc2
-.venv/bin/python -m unittest tests.test_formex_package tests.test_formex_no_number_leak -v
+python3 -m unittest tests.test_formex_package tests.test_formex_no_number_leak -v
 ```
 
 ## Extract
@@ -55,8 +54,7 @@ Adapters:
 Python:
 
 ```bash
-cd poc2
-.venv/bin/python - <<'PY'
+python3 - <<'PY'
 from requirements.extract.adapter import ADAPTERS, load_adapter, stage00, section_provisions
 
 adapter = load_adapter(ADAPTERS / 'nis' / 'adapter.json')
@@ -70,8 +68,7 @@ UI: open Requirements, choose source (`cra` / `cra-xml` / `nis`; `medtech` remai
 ## Compare CRA text vs XML
 
 ```bash
-cd poc2
-.venv/bin/python -m unittest tests.test_cra_vii_compare -v
+python3 -m unittest tests.test_cra_vii_compare -v
 ```
 
 Artifacts: `requirements/extract/data/official_xml/compare/cra_annex_vii_text_vs_xml.json` and `.md`.

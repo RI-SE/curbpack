@@ -58,4 +58,4 @@ A Claim's accepted binding will carry fully qualified Requirement identity (`nam
 
 ## Current-to-target migration
 
-Legacy `checks/`, `checks/bin/`, old `python3 -m checks` and `app/server.py` are implementation and test inputs. Preserve supported CLI compatibility where required by existing acceptance. EP-02's `MIGRATION_COVERAGE.md` records each program, call path, Check id and test. The published user-facing commands must be maintained or explicitly changed through an accepted story. The historical PoC1 Scan and old HTML Check page are not architecture authorities.
+`curbcheck/api.py` re-exports `checks.run`. `scripts/bin/curbcheck` still starts `python3 -m checks`, and `checks/` is where that module lives. Legacy `checks/bin/` and `app/server.py` are implementation and test inputs. Preserve supported CLI compatibility where required by existing acceptance. EP-02's `MIGRATION_COVERAGE.md` records each program, call path, Check id and test. The published user-facing commands must be maintained or explicitly changed through an accepted story. The historical PoC1 Scan and old HTML Check page are not architecture authorities.

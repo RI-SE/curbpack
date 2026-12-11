@@ -6,12 +6,13 @@ This page owns the run-result and review-report JSON structures and their interp
 
 | Artifact | Path relative to the product repository | Producer |
 | --- | --- | --- |
-| Run result | `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>.json` | Check page, or `curbcheck -j` / `--json` |
+| Run result | `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>.json` | `curbcheck -j` / `--json` |
+| Studio Check | `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>/` | Check page |
 | Explicit run result | The path passed to `-o` / `--out` | `curbcheck` |
 | Review report | `<reports_dir>/review-report_<YYYYMMDDTHHMMSSZ>.json` | Compile on `/review` |
 | Review PDF | Explicit `--out` path | `compile-pdf.py` from a saved review report |
 
-`results_dir` and `reports_dir` come from the product's `curbpack.json`. Created-file defaults are `.curbpack` and `curbpack/reports`. A run-result JSON file is written by the CLI only when `-j` or `-o` is requested. Without those flags the CLI prints a text summary. The Check page writes a new dated run-result file. Compile writes a new dated review-report file.
+`results_dir` and `reports_dir` come from the product's `curbpack.json`. Created-file defaults are `.curbpack` and `curbpack/reports`. A flat run-result JSON file is written by `curbcheck -j` or `-o`. Without those flags the CLI prints a text summary. The Check page writes the directory `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>/`. Compile writes a new dated review-report file.
 
 ## Run result
 

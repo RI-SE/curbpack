@@ -48,13 +48,11 @@ A product repository selects Packs by writing `curbpack.json`:
 
 Check reads these paths relative to the product repository. Packs live at `<packs_dir>/<pack-id>/<pack-version>/pack.json`, with the Requirement JSON files beside `pack.json`. Claims live directly in `claims_dir`. Two ids in `packs` select both Packs. Use `requirements` to select specific Requirement ids, or `exclude_requirements` to leave some out; those two fields are mutually exclusive.
 
-In Studio, choose the product repository with **Repo**. Check, Discovery, Compile, and Review use that repository's `curbpack.json`. Studio's `--workspace` selects its own working area; the product data paths come from the chosen repository's configuration. See [Workspace configuration](../reference/workspace.md) for all fields and the separate `curbpack-studio.json`.
-
-**Prepare sample workspace** is the cover's demo helper. It does not select a Pack for your repository.
+In Studio, choose the product repository with **Change-Project**. The project name opens **Current Project**. Check, Discovery, Compile, and Review use that repository's `curbpack.json`. Studio's `--workspace` selects its own working area; the product data paths come from the chosen repository's configuration. See [Workspace configuration](../reference/workspace.md) for all fields and the separate `curbpack-studio.json`.
 
 ## 3. Run the first Check
 
-In Curbpack Studio, open **Verification-Workflow** in the menu (`/check`). The page is headed **Check**. Choose the product under **Repo**, and click **Check**.
+In Curbpack Studio, open **Verification-Workflow** in the menu (`/check`). The page is headed **Check**. Choose the product with **Change-Project**, and click **Check**.
 
 From a terminal:
 
@@ -62,7 +60,7 @@ From a terminal:
 curbcheck --repo /path/to/your/product-repo
 ```
 
-That reads the repository's `curbpack.json`, loads Packs from `packs_dir` and Claims from `claims_dir`, and prints a text summary. To save JSON as well, add `-j` for `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>.json`, or `-o /tmp/run.json` for an explicit output file. Studio's Check saves a dated run result in `results_dir` automatically.
+That reads the repository's `curbpack.json`, loads Packs from `packs_dir` and Claims from `claims_dir`, and prints a text summary. To save JSON as well, add `-j` for `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>.json`, or `-o /tmp/run.json` for an explicit output file. Studio's Check writes the directory `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>/`. Section 6 names the files in that directory.
 
 For debugging, `--packs` and `--requirements` take comma-separated id lists that select what this run checks:
 

@@ -1,6 +1,6 @@
 # DOC-06 — Update the published documents to this repository
 
-**Status:** Updated 2026-12-10 against the repository. The rows marked Already already describe current behavior. The rows marked Still are the remaining edits. The rows marked No longer relevant are not an edit.
+**Status:** Updated 2026-12-11. Nästa klick edited every former Still row. The rows marked Already already described current behavior. The rows marked Checked name what was checked. The rows marked No longer relevant are not an edit.
 
 **Epic:** [EP-04 Studio documentation truth](../../EPIC.md)
 
@@ -22,9 +22,9 @@ A page is adapted when every command, path, button, and file it presents as some
 
 ## How to walk
 
-One **Still** row at a time, in the order below. Skip **Already** and **No longer relevant**. The current row is the first **Still** row.
+Sprint **Nästa klick** is every **Still** row, in the order below: DOC6-06, DOC6-14, DOC6-16, DOC6-18, DOC6-21, DOC6-23, DOC6-32, DOC6-34, DOC6-35, and DOC6-36. Skip **Already** and **No longer relevant**.
 
-When the maintainer asks for the next document, read that file against the rule above, propose the edit, and stop. Do not open the following row in the same turn.
+When that sprint is asked for, edit every one of those rows in the same run. Do not stop between them, and do not wait to be asked for the next page. The inherited requirement ids in DOC6-32 stay. The edit on that row is the closing sentence.
 
 ## A. Front door
 
@@ -50,7 +50,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-06 — `docs/user-guides/developers.md`
 
-**Still.** The longer procedure uses `packs_dir`, `claims_dir`, Verification-Workflow, and the Check directory under `results_dir`. Two sentences name a control the cover does not have. The project is chosen with **Change-Project**. The project name opens **Current Project**. The cover does not show **Prepare sample workspace**.
+**Checked.** `docs/user-guides/developers.md` chooses the project with **Change-Project**, and the project name opens **Current Project**. The cover does not show **Prepare sample workspace**. The longer procedure uses `packs_dir`, `claims_dir`, Verification-Workflow, and the Check directory under `results_dir`.
 
 ### DOC6-07 — `docs/user-guides/ci-cd.md`
 
@@ -86,7 +86,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-14 — `docs/concepts/evidence.md`
 
-**Still.** The page names curbcheck and a missing file as `fail`. The Check table says this build does not run `dep_ban`. The CLI runs `dep_ban` through `curbcheck-node`. The review paragraphs still describe a replace-report checkbox and Retire as a review decision. Review decisions are Not assessed, Accept, and Must be fixed. Retire is the remediation action in [Reviewing](../../../../../../user-guides/reviewers.md).
+**Checked.** `docs/concepts/evidence.md` names curbcheck and a missing file as `fail`. The Check table says the CLI runs `dep_ban` through `curbcheck-node`. Review decisions are Not assessed, Accept, and Must be fixed. A new Claim is written from Discovery & Claims. Retire on the review page is the remediation action in [Reviewing](../../../../../../user-guides/reviewers.md).
 
 ### DOC6-15 — `docs/concepts/end-to-end-scenario.md`
 
@@ -94,7 +94,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-16 — `docs/reference/configuration.md`
 
-**Still.** The four path fields are here, and the page already says there is no single `curbpack` directory key. Workspace also accepts `format_version` as that integer. This page's accepted-key table omits it, so a present `1` would read as an unknown key. The channel table still says to align the CLI later. [curbcheck](../../../../../../reference/curbcheck-cli.md) is that command. The path table still shows only the flat run-result file and a review report under `reports_dir`. Workspace also records a Studio Check as a directory under `results_dir`.
+**Checked.** `docs/reference/configuration.md` lists the four path fields and has no single `curbpack` directory key. The accepted-key table includes optional integer `format_version`, absent as version 0 and present only as `1`. The channel table names [curbcheck](../../../../../../reference/curbcheck-cli.md). The path table records a Studio Check as a directory under `results_dir`, beside the flat run-result file and the review report under `reports_dir`.
 
 ### DOC6-17 — `docs/reference/curbcheck-cli.md`
 
@@ -102,7 +102,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-18 — `docs/reference/outputs.md`
 
-**Still.** The field lists match the current report, including integer `format_version`. The opening artifact table says the Check page writes `<results_dir>/run-result_<stamp>.json`. Workspace says a Studio Check is the directory `<results_dir>/run-result_<stamp>/`, and a flat file is what `curbcheck -j` writes. The later production table already draws that split. The opening table is the sentence to fix. Do not drop a report field.
+**Checked.** The field lists in `docs/reference/outputs.md` still match the current report, including integer `format_version`. The opening artifact table says a Studio Check is the directory `<results_dir>/run-result_<stamp>/`, and a flat file is what `curbcheck -j` writes. No report field was dropped.
 
 ### DOC6-19 — `docs/reference/stable-contracts.md`
 
@@ -116,7 +116,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-21 — `docs/development/README.md`
 
-**Still.** `make test` and `make test-curbcheck` are separate, and the cycle names `python3 -m app` and `scripts/bin/curbcheck`. One sentence says the cover shows Check and Review. The cover shows Pack Editor, Discovery & Claims, and Verification Workflow. The developer routes it names are still unlinked from that cover.
+**Checked.** `docs/development/README.md` keeps `make test` and `make test-curbcheck` separate, and the cycle names `python3 -m app` and `scripts/bin/curbcheck`. The cover shows Pack Editor, Discovery & Claims, and Verification Workflow. `/claims`, `/scaffold`, and `/requirement` stay unlinked from that cover and open on GET. `/prepare` is a POST.
 
 ### DOC6-22 — `docs/development/ci.md`
 
@@ -124,7 +124,7 @@ When the maintainer asks for the next document, read that file against the rule 
 
 ### DOC6-23 — `docs/development/xml-sources.md`
 
-**Still.** The pinned XML is `requirements/extract/data/official_xml/`. The page tells the reader to `cd poc2` and to read `poc2/requirements/extract/data/official_xml/`. This repository has no `poc2` directory. The commands run in this checkout. The page points at [Adding a regulation adapter](../../../../../../development/regulation-adapter.md). Moved here from DOC-05: that guide drops the sentence that §4.1 describes NIS2 as an empty `adapter.yml` stub, and it drops the sentence that this page still says `cd poc2`. §4.1 stays as written.
+**Checked.** `docs/development/xml-sources.md` pins the XML at `requirements/extract/data/official_xml/` and runs its commands in this checkout. It points at [Adding a regulation adapter](../../../../../../development/regulation-adapter.md). That guide no longer says §4.1 describes NIS2 as an empty `adapter.yml` stub, and it no longer says this page says `cd poc2`. §4.1 stays as written.
 
 ### DOC6-24 — `docs/development/cli.md`
 
@@ -164,7 +164,7 @@ These files are contracts. Replace a path that does not exist. Do not move code,
 
 ### DOC6-32 — `docs/arch/SYSTEM_REQUIREMENTS.md`
 
-**Still.** The inherited ids stay, including MUST-01 and MUST-02. The closing sentence says the primary path is the six tools. This repository runs Curbpack Studio and curbcheck. That sentence is the edit.
+**Checked.** The inherited ids in `docs/arch/SYSTEM_REQUIREMENTS.md` stay, including MUST-01 and MUST-02. The closing sentence says this repository runs Curbpack Studio and curbcheck.
 
 ### DOC6-33 — `requirements/ARCHITECTURE.md`
 
@@ -172,15 +172,15 @@ These files are contracts. Replace a path that does not exist. Do not move code,
 
 ### DOC6-34 — `claims/ARCHITECTURE.md`
 
-**Still.** The opening says `poc2/` paths are migration references. A current-limitation sentence still calls the discovery walk PoC2, and a residual says PoC2 may keep `claims/`. The claim directory in this tree is `claims_dir`. The edit names this tree's walk and that field. It does not add a `curbpack` key or a workspace `product/claims` path, and it does not redraw `studio/claim/` into a tree the code does not have.
+**Checked.** `claims/ARCHITECTURE.md` still treats `poc2/` paths as migration references. The current-limitation sentence names this tree's markdown walk, `iter_markdown` in `studio/claim/impl/search.py`. The residual names `claims_dir` on the product's `curbpack.json`. The `studio/claim/` sketch is unchanged.
 
 ### DOC6-35 — `checks/ARCHITECTURE.md`
 
-**Still.** The page is the target contract, and `curbcheck/api.py` re-exports `checks.run`. The migration sentence calls `python3 -m checks` old. `scripts/bin/curbcheck` still starts that module, and `checks/` is where it lives. The edit says that. It does not replace the target sketch with a directory layout this repository does not have.
+**Checked.** `checks/ARCHITECTURE.md` stays the target contract. The migration sentence says `curbcheck/api.py` re-exports `checks.run`, `scripts/bin/curbcheck` still starts `python3 -m checks`, and `checks/` is where that module lives. The target sketch is unchanged.
 
 ### DOC6-36 — `review/ARCHITECTURE.md`
 
-**Still.** The page flow matches Reviewing, and the historical PoC2 notes already say they are not the current page. Acceptance item 9 points at `poc2/tests/Review_ACCEPTANCE_SCENARIOS.md`. The file in this tree is `tests/Review_ACCEPTANCE_SCENARIOS.md`.
+**Checked.** The page flow in `review/ARCHITECTURE.md` matches Reviewing, and the historical PoC2 notes still say they are not the current page. Acceptance item 9 points at `tests/Review_ACCEPTANCE_SCENARIOS.md`.
 
 ## E. Not on the reader path
 
