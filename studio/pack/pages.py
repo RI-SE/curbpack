@@ -85,7 +85,7 @@ def documents_page(model: dict) -> bytes:
             repo_id,
             namespace_base=str((model.get("curbpack_fields") or {}).get("namespace_base") or ""),
         )
-        if add
+        if add and any(not item.get("missing") for item in model.get("documents") or [])
         else ""
     )
     config_dialog = _curbpack_dialog(model) if repo_id else ""
@@ -250,6 +250,14 @@ def _document_row(document: dict) -> str:
     adapter_id = str(document.get("adapter_id") or "")
     url = str(document.get("url") or "")
     pack_dir = str(document.get("pack_dir") or "")
+    if document.get("missing"):
+        return (
+            f'<tr data-document="{html.escape(doc_id)}">'
+            f"<td><code>{html.escape(doc_id)}</code></td>"
+            '<td class="muted"></td><td></td>'
+            '<td><span class="muted">missing</span></td>'
+            '<td class="actions"></td></tr>'
+        )
     if url:
         link = (
             f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{html.escape(url)}</a>'
