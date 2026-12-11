@@ -10,8 +10,6 @@ That script copies `external_test/curbpack/pf-fixtures/<PF-id>/` onto the checko
 
 The Studio runner does not read `CURBPACK_PACKS_DIR` or `.curbpack.json`. For PF-01 it loads pack ids from the `packs` array in `curbpack.json` and the pack files under that file's `packs_dir` (the clone fixture, or Studio `docs/reference/test-packs` copied into a product-relative versioned `packs_dir`).
 
-PF-18 and PF-19 are not in this file. Their product effects stay in `../ctam/docs/testing/procedures.md`. Both ids are in [outside.md](../outside.md).
-
 ## PF-01
 
 Pack ids `house-policy`, `cra-baseline`, and `medtech-iec62304`.

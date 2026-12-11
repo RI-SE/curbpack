@@ -16,8 +16,6 @@ A passing check is not a legal conformity determination.
 
 [PF-01](procedures/1_pack_template_instantiation.md) is pack ids `cra-baseline`, `house-policy`, and `medtech-iec62304` from `external_test/curbpack/packs`. PF-02 through PF-17 keep the product effects in that file. This suite does not run them.
 
-R8, R9, PF-18, and PF-19 stay defined in `../ctam/docs/testing/procedures.md`. They are listed in [outside.md](outside.md). This suite does not run them.
-
 State scripts under the reference product are not edited and are not replaced.
 
 ## Carried cases
@@ -26,7 +24,7 @@ The carried cases are the seven ids in [procedures/cases.md](procedures/cases.md
 
 ## Outside
 
-[outside.md](outside.md) lists every id this suite does not carry: the two claims that cannot pass, the four CTAM ids, and every `MUST-*` from [docs/arch/SYSTEM_REQUIREMENTS.md](../arch/SYSTEM_REQUIREMENTS.md). No carried case names a `MUST-*` id. A row in that file is not a pass.
+[outside.md](outside.md) lists every `MUST-*` from [docs/arch/SYSTEM_REQUIREMENTS.md](../arch/SYSTEM_REQUIREMENTS.md). No carried case names one. A row in that file is not a pass.
 
 ## Results
 

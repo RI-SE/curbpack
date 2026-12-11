@@ -234,12 +234,6 @@ PY
 
 install_house_secret_paths() {
 	install_claim HOUSE-SECRET-PATHS '{"packs":["house-policy"]}'
-	# Packs v2 contents fails on absent paths; create empty stand-ins so the
-	# pattern probe on SECURITY.md is what fails (legacy text_forbid skipped absent).
-	_product=${REFERENCE_PRODUCT_ROOT:?}
-	for _p in .env .env.local credentials.json service-account.json id_rsa; do
-		printf '\n' >"$_product/$_p"
-	done
 }
 
 # PF-01 is already committed on the pin. A clean tree needs no extra commit.

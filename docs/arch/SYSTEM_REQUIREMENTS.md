@@ -1,6 +1,6 @@
 # System requirements
 
-These are the inherited requirement sentences. The ids are stable because the carried test suites cite them. The sentences are not rewritten here.
+These are the inherited requirement sentences. The ids stay in `docs/testing/outside.md` and in the traceability matrix. No carried case names one. The sentences are not rewritten here.
 
 The word MUST is the word in the source. It does not mean Studio implements the sentence, and it is not a passing curbcheck case. [Outside](../testing/outside.md) is that rule.
 

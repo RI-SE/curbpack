@@ -50,9 +50,6 @@ The files in that directory have distinct purposes:
 - `states.md` is the product-side script registry. It must not redefine
   what an R-id means; this document remains normative.
 
-CTAM-owned states live in the product `external_test/ctam/` tree and are
-defined in CTAM `docs/testing/procedures.md`. Do not add those ids here.
-
 This document and those files must be updated together. A test case refers to
 an R-id instead of repeating the repository mutation. The case consumes and
 verifies the prepared state. It does not reproduce the internal operations of
@@ -126,7 +123,7 @@ R4 and R5 use this same path and the same `setup.sh` invocation. See
 
 | ID | State | Used by |
 |---|---|---|
-| **R1** | Starting Glucose Log product content — no extra mutation | Curbpack, CTAM |
+| **R1** | Starting Glucose Log product content — no extra mutation | Curbpack |
 | **R2** | R1 with `SECURITY.md` removed (absent, not empty) | Curbpack |
 | **R3** | R1 with heading `## Classification Rationale` removed | Curbpack |
 | **R4** | demo-app content; token-only honesty-eval `SECURITY.md`; `package.json` identifying `acme-widget` | Curbpack |
@@ -175,7 +172,7 @@ starting ref. Keep that printed text in sync with this section. The
 testcase verifies that this prepared state is present. It does not repeat
 those script checks as a way of constructing R1.
 
-Used by: Curbpack, CTAM
+Used by: Curbpack
 
 <a id="r2"></a>
 
