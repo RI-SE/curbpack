@@ -149,7 +149,7 @@ def _performed_table(editor: dict) -> str:
         body.append(
             "<tr>"
             f'<td class="remove">{remove}</td>'
-            f"<td>{label}<br>{html.escape(_outcome(run))}</td>"
+            f"<td>{label}<br>{html.escape(_outcome(run))}{_commit_text(run)}</td>"
             f"<td>{review}</td>"
             f"<td>{remedy_cell}</td>"
             f'<td class="report">{report}</td>'
@@ -211,6 +211,15 @@ def _linked(label: str, href: str) -> str:
     if not href or label in {"", "—"}:
         return text
     return f'<a href="{html.escape(href)}">{text}</a>'
+
+
+def _commit_text(run: dict) -> str:
+    commit = str(run.get("commit") or "")
+    if not commit:
+        return ""
+    worktree = str(run.get("worktree") or "")
+    suffix = f" ({worktree})" if worktree in ("dirty", "clean") else ""
+    return f"<br>{html.escape(commit)}{html.escape(suffix)}"
 
 
 def _outcome(run: dict) -> str:
