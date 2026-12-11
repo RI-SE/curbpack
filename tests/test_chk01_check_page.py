@@ -295,3 +295,91 @@ class CheckPackCardTest(unittest.TestCase):
             finally:
                 httpd.shutdown()
                 httpd.server_close()
+
+
+DIRTY_COMMIT = "d1" * 20
+CLEAN_COMMIT = "c1" * 20
+
+
+def _run_result(status: str, *, commit: str | None = None, worktree: str | None = None) -> dict:
+    check = {"index": 0, "check": "present", "args": {}, "status": status}
+    if status != "pass":
+        check["detail"] = "noted"
+    document = {
+        "format_version": 1,
+        "tool": "curbpack",
+        "tool_version": "0",
+        "packs": [],
+        "claims": [
+            {
+                "id": "claim-1",
+                "digest": "abc",
+                "status": status,
+                "checks": [check],
+            }
+        ],
+    }
+    if commit is not None:
+        document["commit"] = commit
+        document["worktree"] = worktree
+    return document
+
+
+def _result_cell(page: str, when: str) -> str:
+    start = page.find("<h2>Checks performed")
+    if start < 0:
+        raise AssertionError("Check page has no Checks performed table")
+    rows = re.findall(r"<tr>.*?</tr>", page[start:], re.S)
+    matches = [row for row in rows if when in row]
+    if len(matches) != 1:
+        raise AssertionError(f"expected one Checks performed row for {when}, found {len(matches)}")
+    cells = re.findall(r"<td\b[^>]*>.*?</td>", matches[0], re.S)
+    if len(cells) < 2:
+        raise AssertionError(f"Checks performed row for {when} has no result cell")
+    return re.sub(r"<[^>]+>", "", cells[1])
+
+
+class ChecksPerformedCommitTest(unittest.TestCase):
+    """CHK1-R06. The Checks performed row shows the commit beside the outcome.
+
+    A dirty tree is not labeled clean. A result with no commit does not gain one.
+    """
+
+    def test_the_row_shows_the_commit_and_a_dirty_tree_is_not_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ws"
+            root.mkdir()
+            repo = Path(tmp) / "widget"
+            repo.mkdir()
+            results = repo / ".curbpack"
+            results.mkdir()
+            write_json(
+                results / "run-result_20260102T000000Z.json",
+                _run_result("fail", commit=DIRTY_COMMIT, worktree="dirty"),
+            )
+            write_json(
+                results / "run-result_20260103T000000Z.json",
+                _run_result("pass", commit=CLEAN_COMMIT, worktree="clean"),
+            )
+            write_json(results / "run-result_20260104T000000Z.json", _run_result("skipped"))
+            write_json(repo / "curbpack.json", created_curbpack())
+            save_repos(root, add_repo(root, load_repos(root), name="Widget", path=str(repo)))
+            httpd, base = _serve(root)
+            try:
+                page = _get(base + "/check?repo=widget")
+                dirty = _result_cell(page, "2026-01-02 00:00:00 UTC")
+                clean = _result_cell(page, "2026-01-03 00:00:00 UTC")
+                plain = _result_cell(page, "2026-01-04 00:00:00 UTC")
+                self.assertIn(DIRTY_COMMIT, dirty)
+                self.assertIn("dirty", dirty)
+                self.assertIn("1 fail", dirty)
+                self.assertNotIn("clean", dirty)
+                self.assertIn(CLEAN_COMMIT, clean)
+                self.assertIn("1 pass", clean)
+                self.assertIn("1 skipped", plain)
+                self.assertNotIn("dirty", plain)
+                self.assertNotIn("clean", plain)
+                self.assertIsNone(re.search(r"[0-9a-f]{40}", plain))
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
