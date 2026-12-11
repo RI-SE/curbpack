@@ -23,6 +23,7 @@ from common.errors import ModelError
 from common.jsonio import read_json, write_json
 from common.store import save_pack, save_requirement
 from common.validate import validate_curbpack_config, validate_requirement
+from tests.config_dialog import button_has_hidden, config_all_markup, directory_input, save_button
 from discovery.door import created_curbpack, open_paths, open_repo_id, save_directory_fields, set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack
@@ -555,7 +556,12 @@ class DoorUiTest(unittest.TestCase):
                 self.assertIn("Claims directory", dialog)
                 self.assertNotIn("Baselines", saved)
                 self.assertIn('class="config-panel"', saved)
-                self.assertIn('readonly', saved)
+                saved_dialog = config_all_markup(saved)
+                for directory_name in ("packs_dir", "claims_dir", "results_dir", "reports_dir"):
+                    field = directory_input(saved_dialog, directory_name)
+                    self.assertTrue(field, f"Current Project dialog has no {directory_name} input")
+                    self.assertNotRegex(field, r"(?:^|\s)readonly(?:\s|=|>|/)")
+                self.assertTrue(button_has_hidden(save_button(saved_dialog)))
                 self.assertNotIn("Edit configuration", saved)
                 self.assertNotIn(">Change</a>", saved)
                 self.assertIn('id="curbpack-dialog"', saved)
@@ -691,7 +697,8 @@ class CheckIoTest(unittest.TestCase):
                 self.assertNotIn("Start empty", check_page)
                 self.assertNotIn("hidden-pack", check_page)
                 self.assertIn('name="packs_dir"', project)
-                self.assertNotIn('name="packs_dir"', check_page)
+                self.assertIn('name="packs_dir"', config_all_markup(check_page))
+                self.assertEqual(check_page.count('name="packs_dir"'), 1)
                 saved_paths = _post(
                     base + "/project",
                     {
