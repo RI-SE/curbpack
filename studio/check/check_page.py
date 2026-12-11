@@ -65,19 +65,33 @@ def _pack_card(editor: dict) -> str:
         rows.append(
             "<tr>"
             f"<td>{label}</td>"
+            f'<td>{html.escape(str(pack.get("version") or ""))}</td>'
             f'<td class="num">{int(pack.get("claims") or 0)}</td>'
             "</tr>"
         )
     if not rows:
-        rows.append('<tr><td colspan="2" class="muted">No packs named in curbpack.json.</td></tr>')
+        rows.append('<tr><td colspan="3" class="muted">No packs named in curbpack.json.</td></tr>')
     table = (
-        "<table><thead><tr><th>Pack</th><th class=\"num\">Claims</th></tr></thead><tbody>"
+        "<table><thead><tr><th>Pack</th><th>Version</th><th class=\"num\">Claims</th></tr></thead><tbody>"
         + "".join(rows)
         + "</tbody></table>"
+    )
+    selection = str(editor.get("selection") or "")
+    chosen = (
+        f'<p class="muted">Requirements: {html.escape(selection)}</p>' if selection else ""
+    )
+    claim_files = [str(name) for name in (editor.get("claim_files") or []) if str(name)]
+    claims = (
+        "<ul>" + "".join(f"<li><code>{html.escape(name)}</code></li>" for name in claim_files) + "</ul>"
+        if claim_files
+        else '<p class="muted">No Claim files in claims_dir.</p>'
     )
     return f"""
 <div class="card discover-wrap check-run">
 {table}
+{chosen}
+<p>Claim files</p>
+{claims}
 <form method="post" action="/check">
 <input type="hidden" name="repo_id" value="{html.escape(repo_id)}">
 <p class="actions">
