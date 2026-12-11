@@ -207,18 +207,18 @@ These responses have no Claim id, digest, index, or copied arguments. The runner
 
 The shipped tool wrapper exits 0 after writing either response; argument-parser errors exit 2. The runner accepts a pass only with both `status: pass` and process exit 0. A failed response with a non-empty `detail` is preserved. An unavailable command, invalid JSON, or other unusable response becomes a failed Check. The implementation is `checks/toolmain.py` and `checks/dispatch.py`. Repository-level exit codes are defined in the CLI reference.
 
-## Pack export and publication
+## Pack export
 
 These outputs contain Pack and Requirement objects defined in Packs v2; they do not introduce another JSON schema.
 
 | Action | Current output | Meaning |
 | --- | --- | --- |
 | Export Pack | `<destination>/<pack-id>/pack.json` and the working copy's other top-level `*.json` files | Copies the file bytes unchanged. Does not publish a release or require all Requirements to be signed. The destination directory must already exist. |
-| Publish release | `<workspace>/published/<pack-id>/<version>/pack.json` and the working copy's other top-level `*.json` files | Requires verifiable Requirement signatures and Pack seal, and refuses an existing release version. |
+| Export ZIP | One archive of the selected working copy's files | The bytes of the Pack directory as they stand. A missing or invalid signature does not block export. Import installs the archive as a new working copy. |
 
-Export refuses an existing `<destination>/<pack-id>` unless overwrite is explicitly selected. Overwrite replaces that directory rather than merging files. Subdirectories are not copied by these operations. The implementation is `requirements/workspace.py` (`export_pack` and `publish_pack`).
+Export refuses an existing `<destination>/<pack-id>` unless overwrite is explicitly selected. Overwrite replaces that directory rather than merging files. Subdirectories are not copied by Export Pack. The implementation of Export Pack is `export_pack` in `studio/pack/impl/workspace.py`, re-exported by `requirements/workspace.py`. The implementation of Export ZIP and its import is `export_pack_zip` and `import_pack_zip` in `studio/pack/pack_exchange.py`. There is no Publish release output; Studio does not publish a Pack to `published/`.
 
-The export directory currently has no version segment. The product Pack-tree contract is `<packs_dir>/<pack-id>/<pack-version>/` (Workspace §2); Export does not itself install the directory into that layout. Neither operation creates a run result or review report.
+The export directory currently has no version segment. The product Pack-tree contract is `<packs_dir>/<pack-id>/<pack-version>/` (Workspace §2); Export does not itself install the directory into that layout. None of these operations creates a run result or review report.
 
 ## Production and review
 
