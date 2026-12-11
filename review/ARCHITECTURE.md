@@ -180,7 +180,7 @@ PoC1 review is `poc/components/review/ui.py` on port 8767, fed by `scan.json`. T
 6. A dirty run's report has `worktree` `dirty` and no `git_note` key. The review page's HTML contains the sentence that this is not verification of that commit's content.
 7. After a new run result is written, `same_run` is false and the report file is still present. Compile then writes an unsigned report whose `run_result` equals the new result.
 8. A handler test posts a decision and asserts `record_decision` received that text and that the handler did not call `run_and_write`.
-9. UI integration tests demonstrate failed Claim context retained behind the Discovery popup; candidates are greyed only on verified matching passing Check rows for the same Requirement/repo; Add creates one or more new Claims; original Claim requires explicit retire; cancellation changes nothing; later Check/Claim-sign and final Review-sign remain separate. See `poc2/tests/Review_ACCEPTANCE_SCENARIOS.md`.
+9. UI integration tests demonstrate failed Claim context retained behind the Discovery popup; candidates are greyed only on verified matching passing Check rows for the same Requirement/repo; Add creates one or more new Claims; original Claim requires explicit retire; cancellation changes nothing; later Check/Claim-sign and final Review-sign remain separate. See `tests/Review_ACCEPTANCE_SCENARIOS.md`.
 
 ## Historical code notes (not a target contract)
 

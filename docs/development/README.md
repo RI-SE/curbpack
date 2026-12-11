@@ -30,7 +30,7 @@ python3 -m app --workspace /absolute/path/to/disposable-workspace
 
 Product data paths come from the chosen product repository's `curbpack.json`. See [Workspace configuration](../reference/workspace.md).
 
-The cover shows Pack Editor, Discovery & Claims, Check, and Review. Developer routes (`/claims`, `/scaffold`, `/requirement`, `/prepare`) are not linked from the cover; they remain reachable by URL. Prepare builds a small demo workspace and does not select the Pack for a product repository.
+The cover shows Pack Editor, Discovery & Claims, and Verification Workflow. `/claims`, `/scaffold`, and `/requirement` are not linked from that cover. A GET opens each of those pages. POST `/prepare` builds a sample workspace and does not select the Pack for a product repository. A GET of `/prepare` is Unknown page.
 
 ## Run curbcheck from source
 

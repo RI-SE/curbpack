@@ -170,4 +170,4 @@ The table above is the curbcheck disposition. A curbcheck row quotes the require
 
 ## 10. Communication, including operation without writing code
 
-The primary path is the six tools. The limit on what the product may claim is MUST-01. A local check result is not a human review.
+This repository runs Curbpack Studio and curbcheck. The limit on what the product may claim is MUST-01. A local check result is not a human review.

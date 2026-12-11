@@ -18,7 +18,7 @@
 
 Missing file: Studio asks whether to create one; `curbcheck` stops.
 
-A created file lists every key below with concrete values. Readers use the file as written. A missing required key is rejected, and so is an unknown key, before a run file is written. The key `hunt` is not accepted. Accepted keys are only the fields in the table.
+A created file lists every required key below with concrete values. `format_version` is optional, and a created file omits it. A present `1` is that integer and is accepted. Readers use the file as written. A missing required key is rejected, and so is an unknown key, before a run file is written. The key `hunt` is not accepted. Accepted keys are only the fields in the table.
 
 Selection mode is exactly one of: `exclude_requirements`, or `requirements`, or neither (all requirements in `packs`). A file that sets both `requirements` and `exclude_requirements` is rejected.
 
@@ -35,6 +35,7 @@ Selection mode is exactly one of: `exclude_requirements`, or `requirements`, or 
 | `results_dir` | yes | `".curbpack"` | Directory for run-result JSON when JSON output is requested. |
 | `reports_dir` | yes | `"curbpack/reports"` | Directory for review-report JSON from Compile / Review. |
 | `namespace_base` | yes | `"RISE"` | Publisher base namespace. A new Pack namespace is this value, a slash, and the Pack `name`. |
+| `format_version` | no | omitted | Integer contract version of this file. Absent means version 0 and is accepted. The only present value accepted is `1`. It is not a pack release version. |
 
 `packs` lists pack ids. It does not list versions. The version in use is `version` on the local `pack.json` for that id. Keeping that file is what makes the choice reproducible. A newer publication is visible when its `pack.json` has reached `packs_dir`. Nothing fetches one.
 
@@ -117,6 +118,7 @@ With the created file:
 | Claim | `<repo>/curbpack/claims/claim-house-security-md.json` |
 | Run result (JSON requested) | `<repo>/.curbpack/run-result_<YYYYMMDDTHHMMSSZ>.json` |
 | Review report | `<repo>/curbpack/reports/review-report_<YYYYMMDDTHHMMSSZ>.json` |
+| Studio Check | `<results_dir>/run-result_<YYYYMMDDTHHMMSSZ>/` with `run-result.json`, `review_items.json`, `review-report_<YYYYMMDDTHHMMSSZ>.json`, and `remedy-report_<YYYYMMDDTHHMMSSZ>.json` |
 
 `"results_dir": "artifacts/check"` writes the run under `<repo>/artifacts/check/…`. Same contract.
 
@@ -126,7 +128,7 @@ For each id in `packs`, load `<packs_dir>/<pack-id>/<pack-version>/pack.json` an
 
 Claims are `<claims_dir>/<claim-id>.json`. Run-result and review-report paths are the table above. Object shape of the run result: [Outputs — Run result](outputs.md#run-result). Output channels: [Workspace](workspace.md) §3. The command as shipped: [curbcheck](curbcheck-cli.md).
 
-| Channel | Behaviour (design; align `curbcheck-cli` later) |
+| Channel | Behaviour of [curbcheck](curbcheck-cli.md) |
 |---------|--------------------------------------------------|
 | stdout | Human-readable summary (claim/check pass\|fail\|skipped, `detail` when present). |
 | `-j` / `--json` | Also write `{results_dir}/run-result_<UTC>.json`. New file per run. |

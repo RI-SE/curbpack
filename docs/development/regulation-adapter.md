@@ -2,7 +2,7 @@
 
 An adapter is the files for one regulation. It names the source and the sections, and the existing cutter turns a ready section into provisions. A provision is `locus` and `law_text`. It is not a Requirement.
 
-The loader is `load_adapter` in `requirements/extract/adapter.py`. This guide follows that function. `requirements/ARCHITECTURE.md` §4.1 still describes NIS2 as an empty `adapter.yml` stub. The NIS2 adapter in this tree is the Formex adapter below.
+The loader is `load_adapter` in `requirements/extract/adapter.py`. This guide follows that function. The NIS2 adapter in this tree is the Formex adapter below.
 
 There is no registry. `list_adapters()` lists every `requirements/extract/adapters/*/adapter.json`.
 
@@ -72,7 +72,7 @@ A ready Formex section has no `fixture`. The section id has to be one the packag
 
 `load_adapter` does not check that a ready section id exists in the package. `section_provisions` does, when that section is requested.
 
-Pinned packages and their hashes live under `requirements/extract/data/official_xml/`. Fetching and checking those bytes is [Official XML sources](xml-sources.md). Run the commands in this checkout. That page still tells you to `cd poc2`; this repository has no `poc2` directory.
+Pinned packages and their hashes live under `requirements/extract/data/official_xml/`. Fetching and checking those bytes is [Official XML sources](xml-sources.md). Run the commands in this checkout.
 
 ## Sections
 

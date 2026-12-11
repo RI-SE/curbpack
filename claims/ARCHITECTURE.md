@@ -149,7 +149,7 @@ read_source_text(repo, locator) → str
 
 **When source selection is implemented:** unsupported source IDs must fail or signal unsupported explicitly. They must not look like “searched, found nothing.”
 
-**Current limitation (not product intent):** PoC2’s markdown working-tree walk does not yet honour `source` / `args`. That fused walk is a stopgap for access+retrieval, not the finished split.
+**Current limitation (not product intent):** This tree's markdown working-tree walk, `iter_markdown` in `studio/claim/impl/search.py`, does not yet honour `source` / `args`. That fused walk is a stopgap for access+retrieval, not the finished split.
 
 ### 6.2 Candidate retrieval
 
@@ -450,7 +450,7 @@ The former `poc2/app/` and Python-rendered `claims/ui/` structure and endpoint d
 
 Not architecture blockers:
 
-1. **Default claims directory name** (`CLAIMS/` vs `claims/`) — packaging default; PoC2 may keep `claims/`.
+1. **Claim directory** — Claim files in this tree live at `<claims_dir>/<claim-id>.json`. `claims_dir` is the field on the product repository's `curbpack.json`.
 2. **Claim `id` suggestion in UI** — UX only; manual ids satisfy the model.
 3. **Which concrete `source` ids the first non-stopgap reach implements** — decide when implementing source selection; until then the markdown walk remains an explicit limitation, and unsupported IDs must not silently look like empty success once selection is on. A Candidate `path` does not record the `{source, args}` entry that produced it. `read_source_text` takes the locator alone. Which reach applies when more than one source can emit the same locator is part of this decision. Do not add a field to Candidate for it here.
 
