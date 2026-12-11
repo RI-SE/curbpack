@@ -580,11 +580,16 @@ class DoorUiTest(unittest.TestCase):
                     },
                 )
                 self.assertEqual((repo_b / "curbpack.json").read_bytes(), before_b)
+                self.assertEqual(
+                    read_json(repo_a / "curbpack.json")["packs"],
+                    ["present-pack", "ghost-pack"],
+                )
                 self.assertIn("ghost-pack", listed_missing)
-                self.assertIn("Manual Content", listed_missing)
-                self.assertIn(">Edit Pack Source</button>", listed_missing)
-                self.assertIn(">Edit Sections</button>", listed_missing)
                 self.assertIn("present-pack", listed_missing)
+                self.assertIn("missing", listed_missing)
+                self.assertNotIn("Manual Content", listed_missing)
+                self.assertNotIn(">Edit Pack Source</button>", listed_missing)
+                self.assertNotIn(">Edit Sections</button>", listed_missing)
                 with self.assertRaises(urllib.error.HTTPError) as rejected:
                     _post(
                         base + "/requirements/documents",
