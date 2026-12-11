@@ -276,6 +276,4 @@ def _select_working_copy(ws: Workspace, form: dict) -> str:
     nxt = (form.get("next") or [""])[0].strip()
     if nxt == "edit":
         return "/requirements/copy"
-    if nxt == "publish":
-        return "/requirements/publish"
     return "/requirements?selected=1"
