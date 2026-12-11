@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against the pack pages, Check's stored Git snapshot, and Review. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. A thin TypeScript page for an unfinished EP-02 adapter is no longer relevant. Pack pages are Python in `studio/pack/pages.py`.
 
-There is no Update page. The walk below is that page, using UP-01 through UP-06. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md).
+There is no Update page. The walk below is that page, using UP-01 through UP-06. The Extract again form is [PE-08](../../01-pack-editor/stories/done/PE-08-re-extract-and-compare.md).
 
 **Epic:** [EP-15 — Update Pack](../EPIC.md)
 

@@ -1,6 +1,6 @@
 # PE-08 — Extract again and compare
 
-**Status:** Updated 2026-12-11. The compare form is in the code. A requirement that is only in the Pack is still an empty Changes cell. That cell is the rest of this story. The 28 October Save popup is no longer relevant.
+**Status:** DONE, 2026-12-11. Evidence and completed plan: `impl/PE-08.md`. Every row below is Already. Nothing is left. The `retired?` button was clicked on the restarted Studio against `cyberready-test-product`, section VII of `cra-baseline`, on 2026-12-11. The 28 October Save popup is no longer relevant.
 
 Extract on a pack section writes the repository extract directory, `.curbpack/extract/<pack>/<section>` by default. The requirement files beside `pack.json` stay until Apply. A later Extract of that section replaces the slot. The same list and form also compare a proposal timestamp with a destination timestamp.
 
@@ -8,7 +8,7 @@ Decided 2026-12-11. Extract takes one section. The operation is `extract_section
 
 A requirement that is in the Pack and absent from the extract stays on the list. Decided 2026-12-11: the Changes cell is a button labeled `retired?`. The button opens a dialog that says the requirement can no longer be found in the legal text. The requirement file stays beside `pack.json`.
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
 **As a Pack author**, I want to run extraction again and compare it with the Requirements already in the Pack, so that I can keep an old value or take the new one.
 
@@ -20,18 +20,9 @@ A requirement that is in the Pack and absent from the extract stays on the list.
 
 ### PE8-R02 — The list names New and Updates
 
-**Already.** While an extract is present, the list has a Changes column. A requirement that is only in the extract is New, and its id opens the compare form. A requirement whose supported fields differ is Updates, and that link opens the same form. A requirement that is the same in both has an empty Changes cell. A requirement that is only in the Pack stays on the list. Its Changes cell is empty. `extraction_review` names that id under `kept`.
+**Already.** While an extract is present, the list has a Changes column. A requirement that is only in the extract is New, and its id opens the compare form. A requirement whose supported fields differ is Updates, and that link opens the same form. A requirement that is the same in both has an empty Changes cell. A requirement that is in the Pack and absent from that extract stays on the list. Its `extraction_review` entry names that id under `kept`, and its Changes cell is a button labeled `retired?`. The button opens a dialog that says the requirement can no longer be found in the legal text. Close closes the dialog and writes nothing. The button does not open the compare form. The requirement file stays beside `pack.json`. In `cyberready-test-product`, `CRA-ANNEX-VII-MANUAL`, `CRA-ANNEX-VII-RISK`, and `CRA-ANNEX-VII-SUPPORT` show `retired?` against the latest extraction of section VII.
 
-**Still.**
-
-**Given** an extract for the section
-**When** a requirement is in the Pack and absent from that extract
-**Then** the Changes cell is a button labeled `retired?`
-**And** the button opens a dialog
-**And** the dialog says the requirement can no longer be found in the legal text
-**And** Close closes the dialog and writes nothing
-**And** the button does not open the compare form
-**And** the requirement file stays beside `pack.json`.
+**Still.** Nothing.
 
 ### PE8-R03 — The compare form chooses old or new
 

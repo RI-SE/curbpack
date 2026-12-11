@@ -8,7 +8,7 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 
 ## Do
 
-1. **CHK-01.** On the Check page that already exists:
+1. **CHK-01.** DONE 2026-12-11, `impl/CHK-01.md`. On the Check page that already exists:
    - The Current Project dialog edits the four directories. Save appears after a change. A missing `curbpack.json` opens the same dialog filled with the created defaults, and Save is shown because a missing file is a change. The project page does not keep a second form for those fields.
    - Each pack row names the version that would be used. A row that cannot resolve one keeps `missing` and names no version.
    - The pack card shows `requirements`, or `exclude_requirements`, or that neither key is set. Check does not edit those lists.
@@ -16,9 +16,9 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
    - The Checks performed row shows the commit next to the outcome. A dirty tree is not labeled clean.
 2. **SYS-01.** Daniel sits with `../cyberready-test-product`. One run with one passing Claim, one Claim whose file is absent, and one Claim skipped with a reason (`curbcheck -j --skip claim-id=reason`). Then Sign that run and leave the signed report with it. Write down the setup, what was expected, what happened, and any failure. The story is not authorization to add product behavior.
 3. **Nästa klick (DOC-06).** One run edits every Still row and does not stop between them: DOC6-06, DOC6-14, DOC6-16, DOC6-18, DOC6-21, DOC6-23, DOC6-32, DOC6-34, DOC6-35, DOC6-36. The inherited requirement ids stay. DOC6-22, DOC6-24, and DOC6-25 are not pages in this tree. Do not add them.
-4. **PE-08.** On the Requirements list, a requirement that is in the Pack and absent from the latest extract shows a `retired?` button in the Changes cell. The button opens a dialog: the requirement can no longer be found in the legal text. Close writes nothing. The button does not open the compare form. The file beside `pack.json` stays.
-5. **PE-02.** On Pack Sources, an id in `packs` that cannot resolve to one version shows that id and `missing`. The row does not say `manual` and has no Edit Sections, Edit Pack Source, or Export. The id stays in `curbpack.json`.
-6. **PE-12.** Remove the legacy Publish page, POST `/requirements/seal`, POST `/requirements/publish`, `publish_pack`, and `list_publication_blockers`. The copy page does not link there. ZIP export and import stay. Signing a Requirement stays. `seal_pack_directory` stays for a caller that seals a directory. Reading an existing `published/` directory stays.
+4. **PE-08.** DONE 2026-12-11, `impl/PE-08.md`. On the Requirements list, a requirement that is in the Pack and absent from the latest extract shows a `retired?` button in the Changes cell. The button opens a dialog: the requirement can no longer be found in the legal text. Close writes nothing. The button does not open the compare form. The file beside `pack.json` stays.
+5. **PE-02.** DONE 2026-12-11, `impl/PE-02.md`. On Pack Sources, an id in `packs` that cannot resolve to one version shows that id and `missing`. The row does not say `manual` and has no Edit Sections, Edit Pack Source, or Export. The id stays in `curbpack.json`.
+6. **PE-12.** DONE 2026-12-11, `impl/PE-12.md`. Remove the legacy Publish page, POST `/requirements/seal`, POST `/requirements/publish`, `publish_pack`, and `list_publication_blockers`. The copy page does not link there. ZIP export and import stay. Signing a Requirement stays. `seal_pack_directory` stays for a caller that seals a directory. Reading an existing `published/` directory stays.
 7. **Status only.** Mark done, no new behavior:
    - **SYS-05.** Moved to `epics/01-pack-editor/stories/done/`. The installer is published, including on `2026-12-10-Pilot`. The manual install-guide walk was not run. Closed 2026-12-10.
    - **SYS-03.** Moved to `epics/01-pack-editor/stories/done/`. Extract writes `.curbpack/extract/<pack>/<section>`. Accept writes the Requirement beside `pack.json`. Drop removes only the slot. Evidence: `test_extract_of_a_repo_pack_is_accepted_into_that_pack`, Ran 1 test, OK.
@@ -35,6 +35,7 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 - **EP-16.** Check configuration, three steps: CC-01 formats, CC-02 read the extra files, CC-03 the Git checker. Specified. Not on the Do list. CHK-05 keeps the Git behavior contract.
 - **DOC-04.** Draft. It is not authorization to generate a second contract.
 - **PE-05.** Still draft, not approved. The Sections page meaning is [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md). PE-07 is closed as covered by PE-08 and PE-09.
+- **Export Pack on an open repository.** A Pack Sources row sends the pack id as `document`, and `/requirements/export` reads the workspace catalog, so the page answers `catalog: field document: expected a known document, not cra-baseline`. It did so at `3a2859c`. It is not part of PE-12 and has no story. ZIP export through a catalog document id is covered by tests.
 - **SYS-02.** Decided. `tests/cs/` stays as the cybersecurity suite. Not a release blocker.
 
 ## Not this Christmas

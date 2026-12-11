@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against `select_working_copy` and `select_published_pack`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
 
-The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. Decided 2026-12-11: a symlink is not a further check. A write the user may not make is rejected by the operating system. `publish_pack` is not part of this story. Exchange is the VL-02 ZIP. Signature bytes travel with the files, and a missing or invalid signature does not block export or import. The old Publish page, its seal gate, and `publish_pack` are deleted by [PE-12](../../01-pack-editor/stories/PE-12-remove-legacy-publish.md).
+The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. Decided 2026-12-11: a symlink is not a further check. A write the user may not make is rejected by the operating system. `publish_pack` is not part of this story. Exchange is the VL-02 ZIP. Signature bytes travel with the files, and a missing or invalid signature does not block export or import. The old Publish page, its seal gate, and `publish_pack` are deleted by [PE-12](../../01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
 
 **Epic:** [EP-03 SSDF security baseline and evidence](../EPIC.md)
 

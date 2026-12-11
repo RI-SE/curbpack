@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against `compare_copies` and the Extract again form. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Nothing in the comparison itself is no longer relevant.
 
-The open repository loads one pack version, as [UP-01](UP-01-select-and-identify-versions.md) says. `compare_copies` reads two directories. The Extract again form is [PE-08](../../01-pack-editor/stories/PE-08-re-extract-and-compare.md). This story is the third snapshot: the published version named by `origin`, the local requirement, and the newer pack.
+The open repository loads one pack version, as [UP-01](UP-01-select-and-identify-versions.md) says. `compare_copies` reads two directories. The Extract again form is [PE-08](../../01-pack-editor/stories/done/PE-08-re-extract-and-compare.md). This story is the third snapshot: the published version named by `origin`, the local requirement, and the newer pack.
 
 **Epic:** [EP-15 — Update Pack](../EPIC.md)
 
