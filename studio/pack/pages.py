@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 
 from app.pages import page, repo_config_panel
 
@@ -934,6 +935,18 @@ def copy_page(model: dict) -> bytes:
             if href:
                 label = "New" if item.get("changes_only") else "Updates"
                 link = f'<a href="{html.escape(href)}">{label}</a>'
+            elif item.get("retired"):
+                dialog_id = "retired-" + re.sub(r"[^A-Za-z0-9_-]", "-", requirement_id)
+                link = (
+                    f'<button type="button" commandfor="{dialog_id}" command="show-modal">'
+                    "retired?</button>"
+                    f'<dialog id="{dialog_id}">'
+                    f"<p><code>{html.escape(requirement_id)}</code> can no longer be found "
+                    "in the legal text.</p>"
+                    f'<button type="button" commandfor="{dialog_id}" command="close">'
+                    "Close</button>"
+                    "</dialog>"
+                )
             else:
                 link = ""
             new_cell = f"<td>{link}</td>"
