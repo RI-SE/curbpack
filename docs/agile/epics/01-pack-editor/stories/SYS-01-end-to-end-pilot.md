@@ -32,6 +32,12 @@ The repository is the one [SYS-03](done/SYS-03-one-repo-door.md) opened. Paths s
 
 ### Still
 
-Daniel sits with `../cyberready-test-product`.
+The sitting below is the record. It is not authorization to add product behavior.
 
-One run that contains one passing Claim, one Claim whose file is absent, and one Claim skipped with a reason. The skip is `curbcheck -j --skip claim-id=reason`, so the file lands on Checks performed. Then open that run, Sign it, and leave the signed report with that run. Write down the setup, what was expected, what happened, and any failure. Opening the pages is not the sitting.
+### Sitting 2026-12-11
+
+Setup: `../cyberready-test-product` was already the open project. `SECURITY.md` was moved aside for the run and put back immediately after. The command was `scripts/bin/curbcheck -j --repo ../cyberready-test-product --skip HOUSE-ANTI-PLACEHOLDER=SYS-01 sitting`.
+
+Expected: one passing Claim, one Claim whose file is absent, one skipped Claim with that reason, exit 1, the file on Checks performed, then Sign, and the signed report kept with that run. For a `-j` file the report belongs under `reports_dir`.
+
+What happened: the command wrote `external_test/curbpack/run_results/run-result_20261211T140836Z.json`, printed `claims 13 exit 1`, and said the worktree was dirty. `HOUSE-SECURITY-TXT` passed. `HOUSE-SECURITY-MD` failed `exist` and `contents` with `SECURITY.md is absent`. `HOUSE-ANTI-PLACEHOLDER` was skipped with the detail `SYS-01 sitting`. `HOUSE-SECRET-PATHS` also failed `contents` with `SECURITY.md is absent`, because that Claim reads the same file. Checks performed showed `3 fail · 15 pass · 1 skipped`. The time opened Review. Sign, with the name `SYS-01 sitting`, wrote `external_test/curbpack/reports/review-report_20261211T141154Z.json` at `2026-12-11T14:11:54Z`. The row then said View, and also Start. `SECURITY.md` was present again after the run.
