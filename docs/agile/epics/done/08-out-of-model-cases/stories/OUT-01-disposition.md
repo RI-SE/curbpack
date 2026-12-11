@@ -2,9 +2,9 @@
 
 **Status:** Updated 2026-12-11 against the code. Each `MUST-*` id in `docs/testing/outside.md` has one disposition in `docs/arch/SYSTEM_REQUIREMENTS.md`. Nothing is left on those rows. `HOUSE-DEP-AXIOS-PIN` is no longer an outside id. The `daniel/ny_sdd` paths are no longer relevant.
 
-`docs/testing/outside.md` lists 60 ids. An id in that file is not a pass. The disposition of a `MUST-*` id is the column in `docs/arch/SYSTEM_REQUIREMENTS.md`. `docs/testing/outside-disposition.md` is not in this tree. `docs/testing/README.md` does not link it.
+`docs/testing/outside.md` lists the 55 `MUST-*` ids. An id in that file is not a pass. The disposition of a `MUST-*` id is the column in `docs/arch/SYSTEM_REQUIREMENTS.md`. Decided 2026-12-11: `docs/testing/outside-disposition.md` is withdrawn. It is not in this tree. `docs/testing/README.md` does not link it.
 
-This story does not assign a status to `HOUSE-SECRET-PATHS`, `R8`, `R9`, `PF-18`, or `PF-19`. It does not add a Packs v2 field.
+This story does not add a Packs v2 field. Decided 2026-12-11: `R8`, `R9`, `PF-18`, and `PF-19` are withdrawn from Curbpack. They have no disposition row. The reference product is not edited. Decided 2026-12-11: `HOUSE-SECRET-PATHS` is not in `outside.md`. The suite runs the claim in the pinned product.
 
 **Epic:** [EP-08 Cases outside the Studio way](../EPIC.md)
 
@@ -18,9 +18,7 @@ This story does not assign a status to `HOUSE-SECRET-PATHS`, `R8`, `R9`, `PF-18`
 
 ### OUT1-R02 — The ids with no disposition row
 
-**Already.** `HOUSE-SECRET-PATHS`, `R8`, `R9`, `PF-18`, and `PF-19` are in `outside.md`. They have no row in the disposition table. `R8`, `R9`, `PF-18`, and `PF-19` stay defined in `../ctam/docs/testing/procedures.md`. The suite does not run them. `R8` changes the reviewed bytes of `src/app.py`. `R9` removes that file. `PF-18` is a context pack whose `pack_versions` differ. `PF-19` is an unanswered buyer question. Each of those four says used by CTAM.
-
-The pin claim `HOUSE-SECRET-PATHS` lists `README.md`, `SECURITY.md`, and `.well-known/security.txt`. That claim is one of the 13 the pin run expects to pass. `contents` fails when a listed path is absent. The claim under `docs/reference/test-packs/claims/` still lists `.env`, `.env.local`, `credentials.json`, `service-account.json`, and `id_rsa`. `docs/testing/procedures/cases.md` still marks the id outside.
+**Already.** `HOUSE-SECRET-PATHS` is not in `outside.md`. The pin claim lists `README.md`, `SECURITY.md`, and `.well-known/security.txt`, and it is one of the 13 the pin run expects to pass. The claim under `docs/reference/test-packs/claims/` lists those three paths. `docs/reference/packs2.md` keeps the longer list as its historical example. `R8`, `R9`, `PF-18`, and `PF-19` are not in `outside.md` and are not cited by the live suite documents.
 
 **Still.** Nothing.
 

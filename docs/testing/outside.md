@@ -4,11 +4,6 @@ An id in this table is not a pass. Disposition is OUT-01, not this suite.
 
 | id |
 | --- |
-| HOUSE-SECRET-PATHS |
-| R8 |
-| R9 |
-| PF-18 |
-| PF-19 |
 | MUST-01 |
 | MUST-02 |
 | MUST-03 |

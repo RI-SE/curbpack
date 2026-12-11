@@ -33,7 +33,7 @@ Plan revision: 2026-10-24.1. Maintainer: Maintainer, 2026-10-24.
 | TST-R03 | TST-01 | Each carried case id in `docs/testing/procedures/cases.md` has expected status `pass`, and the same `checks[].check` and `checks[].args` as `docs/reference/test-packs/claims/<id>.json`. | APPROVED |
 | TST-R04 | TST-01 | `docs/testing/outside.md` has one `id` column and the outside ids in this plan. A row there is not a pass. | APPROVED |
 | TST-R05 | TST-01 | `docs/testing/procedures/0_controlled_repo_setup.md` and `1_pack_template_instantiation.md` keep R1–R7 and PF-01–PF-17 with the product effects copied below. They name `external_test/curbpack/states/<id>.sh` and `mutate_pack.sh`. They do not replace those scripts. | APPROVED |
-| TST-R06 | TST-01 | R8, R9, PF-18, and PF-19 stay the ids in `../ctam/docs/testing/procedures.md`. They are outside. No reference-product script is edited. | APPROVED |
+| TST-R06 | TST-01 | R8, R9, PF-18, and PF-19 are withdrawn from Curbpack. No reference-product script is edited. | APPROVED |
 | TST-R07 | TST-01 | Work log records the argv, the date, pass count 7, fail count 0, and the outside ids. Exit 0 is recorded only for that result. | APPROVED |
 
 ## Source files
@@ -79,15 +79,11 @@ Claims that cannot be carried:
 - `HOUSE-DEP-AXIOS-PIN` — `dep_ban` fails because `curbcheck-dep-ban` is not installed. Application code is out of scope.
 - `HOUSE-SECRET-PATHS` — Packs v2 §4: `contents` fails when a listed path is absent. On R1 the five paths `.env`, `.env.local`, `credentials.json`, `service-account.json`, and `id_rsa` are absent. A pass on that absence needs another registered Check. This story does not add one, and it does not edit an R script to create those files.
 
-CTAM ids, not run:
-
-- `R8`, `R9`, `PF-18`, `PF-19`
-
 Every `MUST-*` from `daniel/ny_sdd/docs/REQUIREMENTS.md` (the 55 matrix ids). No carried case names one:
 
 `MUST-01` `MUST-02` `MUST-03` `MUST-04` `MUST-10` `MUST-11` `MUST-12` `MUST-13` `MUST-14` `MUST-20` `MUST-21` `MUST-22` `MUST-23` `MUST-24` `MUST-25` `MUST-30` `MUST-31` `MUST-32` `MUST-33` `MUST-34` `MUST-35` `MUST-40` `MUST-41` `MUST-42` `MUST-43` `MUST-44` `MUST-45` `MUST-46` `MUST-47` `MUST-48` `MUST-50` `MUST-51` `MUST-52` `MUST-53` `MUST-60` `MUST-61` `MUST-62` `MUST-63` `MUST-70` `MUST-71` `MUST-72` `MUST-73` `MUST-74` `MUST-80` `MUST-81` `MUST-82` `MUST-83` `MUST-84` `MUST-90` `MUST-91` `MUST-92` `MUST-93` `MUST-94` `MUST-95` `MUST-96`
 
-Outside count: 2 + 4 + 55 = 61. An id in that file is not a pass. Disposition is OUT-01.
+Outside count: 2 + 55 = 57. An id in that file is not a pass. Disposition is OUT-01. `R8`, `R9`, `PF-18`, and `PF-19` are withdrawn.
 
 ## Product effects kept
 
@@ -125,13 +121,11 @@ PF-01–PF-17, from `docs/testing/procedures/1_pack_template_instantiation.md`. 
 | PF-16 | Conflicting `HOUSE-SECURITY-MD` definitions, original then `docs/pk003-absent.md`. |
 | PF-17 | Same conflicting definitions as PF-16, order reversed. |
 
-R8 is R1 with `src/app.py` present and `does not calculate insulin` replaced once by `does not calculate insulin (edited)`. R9 is R1 with `src/app.py` absent, not empty. PF-18 copies `external_test/ctam/pf-fixtures/PF-18/context-pack.json` onto `external_test/ctam/context-pack.json`. PF-19 copies `buyer-questions.json` and `context-pack.json` from `external_test/ctam/pf-fixtures/PF-19/` onto `external_test/ctam/`. Those four are outside. The sentences stay in `../ctam/docs/testing/procedures.md`.
-
 ## Tasks
 
 ### Task 0 — derive and approve requirements and plan
 
-**Inputs / contracts:** the nine source files, `../ctam/docs/testing/procedures.md`, `daniel/ny_sdd/docs/REQUIREMENTS.md`, `docs/reference/test-packs/claims/`, `docs/reference/packs2.md`
+**Inputs / contracts:** the nine source files, `daniel/ny_sdd/docs/REQUIREMENTS.md`, `docs/reference/test-packs/claims/`, `docs/reference/packs2.md`
 **Change files:** `plan/TST-01.md`
 **Acceptance / stop:** plan review reports no blocking issue; then set Plan status to APPROVED. Stop if a blocking issue remains after one re-review.
 

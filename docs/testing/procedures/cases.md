@@ -270,37 +270,3 @@ Expected status: pass
   }
 ]
 ```
-
-# Outside claims
-
-These ids are named here so the check arguments match the claim file. Each id is in [outside.md](../outside.md). Neither is a pass. Neither has expected status `pass`.
-
-## HOUSE-SECRET-PATHS
-
-Outside. Not a pass.
-
-```json
-[
-  {
-    "check": "contents",
-    "args": {
-      "paths": [
-        "README.md",
-        "SECURITY.md",
-        ".well-known/security.txt",
-        ".env",
-        ".env.local",
-        "credentials.json",
-        "service-account.json",
-        "id_rsa"
-      ],
-      "probes": [
-        {
-          "kind": "pattern",
-          "pattern": "(?i)(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |OPENSSH )?PRIVATE KEY-----|api[_-]?key\\s*[:=]\\s*['\\\"]?[a-zA-Z0-9]{20,})"
-        }
-      ]
-    }
-  }
-]
-```
