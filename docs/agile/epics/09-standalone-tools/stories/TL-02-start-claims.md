@@ -1,18 +1,19 @@
-# TL-02 — Use Claims and Discovery operations from CLI
+# TL-02 — Use Claims and Discovery operations from a command
 
-**Status:** Draft; after relevant EP-02 Claims migration.
-**Epic:** [EP-09](../EPIC.md)
+**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
 
-**As an engineer**, I want to invoke supported Claims and Discovery operations headlessly, so that I can automate or test them without a browser.
+Discovery and Claims are pages in the one Studio app. There is no Claims command.
 
-## Acceptance — Given / When / Then
+**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 
-**Given** an implemented `studio/claim/impl/` operation **when** called by the CLI **then** the CLI uses that operation, as does the owning REST router; there is no duplicate search, Claim-binding or signing logic.
+**As an engineer**, I want Claims and Discovery operations without the Studio pages, so that a script can call the same functions the pages call.
 
-**Given** Discovery output **when** presented by CLI **then** candidates remain proposals and no Claim is written without an explicit binding operation.
+### TL2-R01 — The command
 
-**Given** a Claim edit **when** persisted through CLI **then** the same validation, signature invalidation and preservation rules as the backend apply.
+**Already.** `scripts/bin` contains `curbcheck` only. There is no `python -m` entry for claims or for `studio.claim`. The Makefile has no claims target. The cover link Discovery & Claims opens `/discover`. The claims editor is `/claims`. Search is `studio/claim/impl/search.py`. It does not call `save_claim`. A Claim file is written by `write_claim` in `studio/claim/impl/bind.py`.
 
-**Given** a headless environment **when** this CLI runs **then** it does not require FastAPI, TypeScript pages or the Studio server.
+**Still.** Nothing.
 
-New namespace/digest binding behavior comes from VL-04 after its acceptance. No standalone Claims GUI process is required.
+**Question.** Which command name, and which Claims and Discovery operations, should a headless command expose?
+
+A separate Claims process is no longer relevant. Waiting on VL-04 is no longer relevant. Binding is already `record_binding` and `write_claim` in `studio/claim/impl/bind.py`. This story does not add a second binder.

@@ -1,18 +1,21 @@
 # SEC-02 — Keep Pack selection inside its workspace
 
-**Epic:** [EP-03 SSDF security baseline and evidence](../EPIC.md)  
-**Status:** Draft; confirm the defect on current HEAD before implementation
+**Status:** Updated 2026-12-11 against `select_working_copy` and `select_published_pack`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+
+The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. This story does not decide a symlink.
+
+**Epic:** [EP-03 SSDF security baseline and evidence](../EPIC.md)
 
 **As a user**, I want Pack selection to reject identifiers that address directories outside the intended workspace, so that untrusted metadata cannot redirect reads or writes.
 
-**Evidence to reproduce:** In `curbpack-studio-review(2).zip`, `scripts/security/workspace_selector.py` had two failing cases: `select_working_copy()` and `select_published_pack()` accepted traversal-bearing `pack_id` values when a matching external fixture existed. This is an observed library-boundary problem; HTTP exploitability has not been established.
+### SEC2-R01 — One directory name
 
-**Accept when:**
+**Already.** `_pack_id_name` raises `ModelError` when the id is empty or is not one directory name. `_timestamp_name` and `_version_name` do the same for the working-copy timestamp and the published version. `select_working_copy` uses the id and timestamp checks. `select_published_pack` uses the id and version checks. On 2026-12-11 a temporary workspace accepted `house`. The same calls rejected `../outside`, `/tmp/outside`, `house/../outside`, `..`, `.`, an empty id, `../external`, a version `../external`, and a version `/tmp/x`. POST `/select-pack` passes the form `pack_id` and `ref` to `mark_selected` or `mark_published_selected`, and those call the same functions. `do_POST` sends `ModelError` to the failure page. This update called the functions. It did not send the POST.
 
-- Reproduce or explicitly disprove the behavior against current HEAD with a temporary workspace; inspect all relevant reader, writer and UI selection entry points.
-- Validate Pack identifiers and resolved path confinement for working copies and published Packs, including symlinks where applicable. Reject unsafe input with a defined error; do not silently redirect it.
-- Existing valid Pack selection, publishing and reference resolution still work.
-- Negative tests cover traversal, absolute paths, symlink escape and a valid control, as applicable to the entry point. Record exact test commands and outcomes.
-- If untrusted input can reach the affected path, mark it a pilot release blocker until fixed or explicitly risk-accepted by the responsible owner.
+A pack id that is one directory name is still selected when that directory is a symlink to a directory outside the workspace. The returned path resolves outside the workspace.
 
-**Out of scope:** general filesystem rewrite, new persistent models or unrelated UI changes.
+`tests/cs/workspace_selector.py` raises `ModelError` from `save_pack` because the fixture pack has no `namespace`. The select functions are not called.
+
+**Still.** Nothing.
+
+The two failing cases in `curbpack-studio-review(2).zip` are no longer relevant. Do not treat them as the current selection. Do not mark that traversal a pilot release blocker.

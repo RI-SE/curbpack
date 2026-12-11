@@ -1,18 +1,17 @@
-# TL-04 — Keep Curbcheck independently executable
+# TL-04 — Keep curbcheck independently executable
 
-**Status:** Draft; EP-02 preserves this capability, EP-09 verifies its CLI interface.
-**Epic:** [EP-09](../EPIC.md)
+**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. Nothing is left in this story. This story is not authorization to change the command.
 
-**As a CI operator**, I want to run Curbcheck without Studio, so that checks produce a Run Result and usable exit status in automation.
+curbcheck runs without the Studio server. The Check page uses the same run.
 
-## Acceptance — Given / When / Then
+**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 
-**Given** a configured product repository **when** the existing `python3 -m checks` (and any packaged `curbcheck` executable) runs **then** it calls the same Curbcheck backend as `curbcheck/api.py`, without Studio server or GUI imports.
+**As a CI operator**, I want to run curbcheck without Studio, so that a run writes a result and returns an exit code.
 
-**Given** configured Claims **when** Checks execute **then** the Run Result, per-Check status and documented CLI exit behavior match the existing verified baseline; the CLI does not implement its own Check runner.
+### TL4-R01 — The command
 
-**Given** valid and invalid paths/configuration **when** executed **then** existing confinement, validation and error behavior remains covered by tests.
+**Already.** `scripts/bin/curbcheck` starts `python3 -m checks`. The flags are `--defaults`, `--repo`, `--packs`, `--requirements`, `-j` / `--json`, `-o` / `--out`, and `--skip`. The CLI calls `run_repository` in `checks/run.py`. `curbcheck/api.py` re-exports `run_and_write`, and `run_and_write` calls that same function. The Check page calls `run_and_write`. The CLI imports `checks` and `common`. It does not import `app` or `studio`. The process exit code is `process_exit_code`. A bad `--packs`, `--requirements`, or `--skip` value returns 2. A dirty worktree is printed as not verification of that commit. A Claim binding of `match`, `stale`, or `missing` is printed, and the Checks still run. `make package-curbcheck` builds the packaged binary. `make test-curbcheck` runs `tests/check/run.sh`. This story adds no Make target and no second server.
 
-**Given** a future VL-04 stale or missing Requirement binding **when** the VL-04 contract is implemented **then** Curbcheck reports that separately and still runs configured Checks, as VL-04 requires.
+**Still.** Nothing.
 
-This story adds neither a second HTTP server nor a new Make target. Do not change existing exit codes or Checks by assumption; changes require an accepted contract.
+Waiting on VL-04 is no longer relevant. The binding lines are already printed. A second Check HTTP server is no longer relevant. A new Make target is no longer relevant.

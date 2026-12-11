@@ -22,7 +22,7 @@ python -m app
 
 `make start` runs `python3 -m app`, or `python -m app` on Windows. Open the URL printed at startup, usually `http://127.0.0.1:8770`. `make stop` stops the process listening on port 8770.
 
-A checkout uses `data/workspace` inside the repository. For a disposable Studio workspace:
+A checkout and a frozen app both use `~/curbpack-studio/workspace`. For a disposable Studio workspace:
 
 ```sh
 python3 -m app --workspace /absolute/path/to/disposable-workspace

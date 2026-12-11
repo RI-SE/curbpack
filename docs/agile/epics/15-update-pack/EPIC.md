@@ -1,6 +1,6 @@
 # EP-15 — Update Pack with minimal Claim rework
 
-**Status:** Draft. Product feature after Pilot 2; no implementation authorization from this epic alone.
+**Status:** Updated 2026-12-11 against the code. The stories name what is already implemented. Their Still rows are not authorization to implement the rest. This remains a product feature after the pilot. The Extract again form is PE-08 and is not this epic. The story goals below are unchanged.
 
 ## Goal
 

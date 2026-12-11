@@ -1,39 +1,46 @@
 # PE-08 — Extract again and compare
 
-**Status:** Open deviation, 2026-10-28, danielfl. Not accepted.
+**Status:** Updated 2026-12-11. The compare form is in the code. A requirement that is only in the Pack is still an empty Changes cell. That cell is the rest of this story. The 28 October Save popup is no longer relevant.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+Extract on a pack section writes the repository extract directory, `.curbpack/extract/<pack>/<section>` by default. The requirement files beside `pack.json` stay until Apply. A later Extract of that section replaces the slot. The same list and form also compare a proposal timestamp with a destination timestamp.
 
-**As a Pack author**, I want to run extraction again and compare it with my existing Requirements, for example after changing the model, prompt, adapter or legal text.
+A requirement that is in the Pack and absent from the extract stays on the list. Decided 2026-12-11: the Changes cell is a button labeled `retired?`. The button opens a dialog that says the requirement can no longer be found in the legal text. The requirement file stays beside `pack.json`.
 
-**Accept when:** A new extraction never silently replaces existing work; the Review extraction view shows the old and new values; I can keep the old value or use the new one for each supported difference; unchanged or unselected data remain unchanged; I explicitly apply the result or discard it; cancelling changes nothing; modified signed content needs a new signature. The comparison must also make newly added or missing Requirements visible rather than silently deleting them.
+**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
 
-The apply and cancel controls below are the 2026-10-28 review by danielfl. They replace the button **Use the new definitions you chose** and the link **Leave the working copy unchanged**.
+**As a Pack author**, I want to run extraction again and compare it with the Requirements already in the Pack, so that I can keep an old value or take the new one.
 
-### PE8-R01 — Save with nothing chosen asks, then returns to the Pack
+### PE8-R01 — Extract again leaves the Pack
 
-**Given** Review extraction for a Pack, and no new definition was chosen  
-**When** the person presses **Save**  
-**Then** a popup says that nothing was changed  
-**And** the popup offers **OK** and **Cancel**  
-**And** the working copy is unchanged  
-**And** the page does not only show the banner `Nothing was brought in. The working copy is unchanged.`
+**Already.** Extract writes the section slot and leaves the pack version directory unchanged. A later Extract of the same section replaces that slot. Requirements already saved beside `pack.json` stay. When the run finishes, the Requirements list opens for that pack, repository, and section. Drop Extracted Data removes only the slot. The saved requirements stay.
 
-**Given** that popup  
-**When** the person presses **OK**  
-**Then** the Sections page of the Pack just edited is shown  
-**And** the Pack list is not shown.
+**Still.** Nothing.
 
-**Given** that popup  
-**When** the person presses **Cancel**  
-**Then** Review extraction stays open  
-**And** the working copy is unchanged.
+### PE8-R02 — The list names New and Updates
 
-### PE8-R02 — Cancel returns to the same Pack
+**Already.** While an extract is present, the list has a Changes column. A requirement that is only in the extract is New, and its id opens the compare form. A requirement whose supported fields differ is Updates, and that link opens the same form. A requirement that is the same in both has an empty Changes cell. A requirement that is only in the Pack stays on the list. Its Changes cell is empty. `extraction_review` names that id under `kept`.
 
-**Given** Review extraction for a Pack  
-**When** the person presses **Cancel**  
-**Then** that control is a button  
-**And** the Sections page of the Pack just edited is shown  
-**And** the Pack list is not shown  
-**And** there is no link **Leave the working copy unchanged** to `/requirements`.
+**Still.**
+
+**Given** an extract for the section
+**When** a requirement is in the Pack and absent from that extract
+**Then** the Changes cell is a button labeled `retired?`
+**And** the button opens a dialog
+**And** the dialog says the requirement can no longer be found in the legal text
+**And** Close closes the dialog and writes nothing
+**And** the button does not open the compare form
+**And** the requirement file stays beside `pack.json`.
+
+### PE8-R03 — The compare form chooses old or new
+
+**Already.** The form reads the current requirement and the extract and writes nothing while it is open. Each changed field shows the old value and the new value. The choice starts on old. Select all old and Select all new set every choice. An unchanged field is text and is not a choice. The fields are references, note, remediation hint, strength, responsible, applicability, exceptions, scope, and the leaves of source and discovery hints. A New requirement is one choice, old or new, for the whole requirement. The Review extraction address opens this list.
+
+**Still.** Nothing.
+
+### PE8-R04 — Apply writes the chosen new values
+
+**Already.** Apply writes a field only when it is chosen new, then opens the editor. A field left old stays, including a source or discovery-hints sibling that was not chosen new. Choosing old for a New requirement returns to the list and does not add a file. Choosing new writes that requirement beside `pack.json` and opens the editor. A written change drops `signed`. The editor shows unsigned and offers Sign. An added requirement is written without `signed`. A Pack outside the target namespace shows Take ownership of this Pack? and writes nothing until that is confirmed. Cancel is a button. It returns to the same Requirements list and writes nothing.
+
+**Still.** Nothing.
+
+The 28 October review is no longer relevant. It asked for a Save popup when nothing was chosen, and for OK and Cancel to return to the Sections page. The compare form is the review. Do not restore that popup.

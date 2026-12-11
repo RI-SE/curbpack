@@ -59,6 +59,13 @@ class FrozenWorkspaceTest(unittest.TestCase):
             self.assertFalse(str(workspace).startswith("/tmp/curbpack-bundle"))
             self.assertEqual(workspace, Path.home() / "curbpack-studio" / "workspace")
 
+    def test_source_workspace_matches_the_frozen_default(self):
+        with patch.object(paths.sys, "frozen", False, create=True):
+            self.assertEqual(
+                paths.default_workspace(),
+                Path.home() / "curbpack-studio" / "workspace",
+            )
+
 
 class CicdTargetTest(unittest.TestCase):
     commands = [

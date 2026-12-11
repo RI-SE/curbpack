@@ -428,19 +428,19 @@ After those seven, the next single slices are handler/view-model extractions, st
 
 ## Decided ownership
 
-Decided 2026-11-08. These four decisions are also named from [EP-02](EPIC.md). They do not authorize a new story, a package directory, or a behavior change in the current extract. None of them blocks the one-handler migration.
+Decided 2026-11-08, except item 5, which was decided 2026-12-11. These decisions are also named from [EP-02](EPIC.md). They do not authorize a new story, a package directory, or a behavior change in the current extract. None of them blocks the one-handler migration.
 
 1. **Scaffold.** Its own Studio component, with its own page, created as late as possible. EP-02 preserves the current stub: `app/scaffold_page.py`, `app/scaffold_write.py`, `scaffold/stub.py`, and the `/scaffold` routes. MIG-29 extracts the existing POST. It does not create the component directory, agents, or Repair. EP-02 does not build a later agent or repair architecture. That later work may justify a separate repository. The component directory is created in that late slice, not before.
 2. **Try-discovery.** Owned by `studio/claim/` Discovery. The requirement editor only makes an API call. The current button, file view, and job stay where they are until their own slice. Do not fold the search into `studio/pack/`.
 3. **Authentication.** `studio/authentication/` and `studio/authorization/`, as in the target architecture. This tree still has no login beyond the open-project redirect. Adding those packages is not part of a behavior-preserving extract of an existing page.
 4. **Compare and consolidate apply.** Owned by `studio/pack/`. One shared Requirements backend. The business logic does not live in the router or the UI. The missing HTTP posts were a recorded test gap, not an ownership gap. The compare post later moved in MIG-55. The consolidate post later moved in MIG-56.
+5. **Project selection and Studio settings.** A small shell module registered by `studio/app.py`. Not inside `studio/app.py`, and not a Pack, Claim, Check, Compile, or Review component. `open-repo.json` and `product_repos.json` stay children of the Studio workspace. A checkout and a frozen app both use `~/curbpack-studio/workspace`. `--workspace` still selects another directory. This decision does not create the module.
 
 ## Open questions
 
-1. **Project selection vs `studio/app.py`.** The target shell must not contain feature logic, and project selection is not a Pack, Claim, Check, Compile, or Review rule. Proposal: a small shell-adjacent module registered by `studio/app.py`, not an eighth product engine. Not decided.
-2. **Unused `review/view_html.py`.** Proposal: do not migrate it. Confirm it is dead before any later deletion. Deletion is not part of MIG-00.
-3. **Demo routes** `/requirement`, `/publish`, `/seal-pack`, `/prepare`. They are reachable and partly untested over HTTP. Proposal: preserve them as historical behavior under `studio/pack/` when their pages are extracted, and do not treat them as the Pack editor. Not a decision to remove them.
-4. **`tests/cs/` not collected by `make test`.** Whether they should be added to the suite is a test-policy decision, not a migration step.
+1. **Unused `review/view_html.py`.** Proposal: do not migrate it. Confirm it is dead before any later deletion. Deletion is not part of MIG-00.
+2. **Demo routes** `/requirement`, `/publish`, `/seal-pack`, `/prepare`. They are reachable and partly untested over HTTP. Proposal: preserve them as historical behavior under `studio/pack/` when their pages are extracted, and do not treat them as the Pack editor. Not a decision to remove them.
+3. **`tests/cs/` not collected by `make test`.** Whether they should be added to the suite is a test-policy decision, not a migration step.
 
 ## Area rollup
 

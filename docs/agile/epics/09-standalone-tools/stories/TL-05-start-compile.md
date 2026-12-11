@@ -1,16 +1,19 @@
-# TL-05 — Compile reports from CLI
+# TL-05 — Compile a report from a command
 
-**Status:** Draft; after EP-02 Compile migration.
-**Epic:** [EP-09](../EPIC.md)
+**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
 
-**As a report preparer**, I want a headless CLI for existing Compile operations, so that I can build reports from recorded results without opening Studio.
+The PDF command exists. The JSON review report is written by the Review page.
 
-## Acceptance — Given / When / Then
+**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 
-**Given** an existing valid Run Result **when** a supported Compile CLI operation runs **then** it calls `studio/compile/` backend operations also used by its REST router and produces the same output.
+**As a report preparer**, I want to build a report from a recorded result without the Studio pages, so that the same compile function runs from a command.
 
-**Given** existing JSON/PDF rendering commands **when** migration completes **then** their supported arguments, output content and overwrite/error behavior continue to work.
+### TL5-R01 — The PDF command
 
-**Given** compilation **when** invoked **then** it neither executes Checks nor records a human Review decision or signature.
+**Already.** The command is `python3 compile-pdf.py --report <report.json> --out <report.pdf>`. It is not in `scripts/bin`. There is no `compile/__main__.py`. The Makefile has no compile target. `compile-pdf.py` calls `compile.cli`, which calls `studio.compile.cli`, which calls `compile_pdf` in `studio/compile/impl/pdf.py`. `--report` and `--out` are required. An existing PDF is left in place. The JSON file is not modified. The command does not run Checks, does not record a Review decision, and does not start `app.server`.
 
-**Given** a headless environment **when** started **then** no Studio server, browser or Review UI is required. No duplicate report formatter is introduced.
+**Still.** Nothing.
+
+**Question.** Should a command also write the review-report JSON, or is `compile-pdf.py` the Compile command?
+
+A Compile REST router is no longer relevant. There is no `studio/compile/router.py`. The Review page writes the JSON report through `compile_report` and `write_report` in `studio/compile/impl/report.py`, called from `app/review_model.py`. This story does not add a second PDF renderer.

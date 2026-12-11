@@ -1,6 +1,6 @@
 # EP-08 — Cases outside the Studio way
 
-**Status:** Draft. Starts when DOC-03 and TST-01 are accepted. Does not block EP-07. Does not edit `cyberready-test-product`.
+**Status:** Updated 2026-12-11. The `MUST-*` dispositions are the column in `docs/arch/SYSTEM_REQUIREMENTS.md`. Does not block EP-07. Does not edit `cyberready-test-product`.
 
 **Goal:** Every id in `docs/testing/outside.md` has one row in `docs/testing/outside-disposition.md`. No row is a pass.
 

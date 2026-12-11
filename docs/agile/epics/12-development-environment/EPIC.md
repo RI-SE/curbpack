@@ -1,6 +1,6 @@
 # EP-12 — Development environment
 
-**Status:** Draft. Not authorization to implement.
+**Status:** Draft. Updated 2026-12-11. There is no container in this tree. Whether DEV-01 still requires one is open. Not authorization to implement.
 **Type:** Maintainer epic. The user is a person building or running Studio, including CI.
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-02 or EP-09.
 
@@ -43,7 +43,7 @@ Draft stories are not permission to implement. Further stories (a production ima
 ## Open until this epic is accepted
 
 - **Make target names.** Proposed resolution: `make docker-dev` calls `scripts/build/docker-dev.sh`, and `make run-docker-dev` calls `scripts/run/docker-dev.sh`. Those script paths and the run target are the names in `docs/agile/future_cicd.md`. The build target is the extra user-facing entry point that policy allows. DEV-01 uses these names. Status OPEN.
-- **Workspace inside the container.** Proposed resolution: the start script mounts a workspace directory and does not bake `data/workspace` into the image. DEV-01 does not require data to survive `docker rm`. Status OPEN.
+- **Workspace inside the container.** Proposed resolution: the start script mounts a workspace directory and does not bake `~/curbpack-studio/workspace` into the image. DEV-01 does not require data to survive `docker rm`. Status OPEN.
 
 ## Relation to other epics
 

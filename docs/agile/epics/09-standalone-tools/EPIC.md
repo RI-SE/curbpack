@@ -1,6 +1,6 @@
 # EP-09 — Headless CLI interfaces
 
-**Status:** Draft; implementation after EP-02 establishes the component boundaries. Individual stories require acceptance.
+**Status:** Updated 2026-12-11 against the code. Not authorization to implement the remaining work. The story table matches the stories. TL-08 does not change Check discovery.
 **Authority:** [EP-02 target architecture](../02-modularize-studio/CURBPACK_ARCHITECTURE.md) and [system architecture](../../../arch/ARCHITECTURE.md).
 
 ## Goal
@@ -17,14 +17,14 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 | ID | Deliverable | Disposition |
 | --- | --- | --- |
-| [TL-01](stories/TL-01-start-requirements.md) | Pack/Requirements CLI | Retargeted to `studio/pack/` backend |
-| [TL-02](stories/TL-02-start-claims.md) | Claims/Discovery CLI | Retargeted to `studio/claim/` backend |
-| [TL-03](stories/TL-03-start-scaffold.md) | Scaffold command if useful | No standalone GUI; preserve safe stub behavior |
-| [TL-04](stories/TL-04-start-curbcheck.md) | Independent Curbcheck CLI | Retain existing command and behavior |
-| [TL-05](stories/TL-05-start-compile.md) | Report compilation CLI | Reuse `studio/compile/` backend |
-| [TL-06](stories/TL-06-start-review.md) | Optional headless Review commands | No standalone Review server |
-| [TL-07](stories/TL-07-start-pilot-app.md) | Keep integrated Studio start/cover | No `pilot_app` product or extra process |
-| [TL-08](stories/TL-08-check-module-discovery.md) | Proposed Check module discovery | Not the extra-Check design. That is [EP-16](../16-check-config/EPIC.md). |
+| [TL-01](stories/TL-01-start-requirements.md) | Pack and Requirements command | No command. Pack Editor is the Studio page. A question replaces Still. |
+| [TL-02](stories/TL-02-start-claims.md) | Claims and Discovery command | No command. Discovery and Claims are Studio pages. A question replaces Still. |
+| [TL-03](stories/TL-03-start-scaffold.md) | Scaffold command | No command. `/scaffold` calls `write_stub`. A question replaces Still. |
+| [TL-04](stories/TL-04-start-curbcheck.md) | curbcheck command | `scripts/bin/curbcheck` starts `python3 -m checks`. Still: nothing. |
+| [TL-05](stories/TL-05-start-compile.md) | Compile command | `python3 compile-pdf.py`. A question replaces Still. |
+| [TL-06](stories/TL-06-start-review.md) | Review command | No command. Review is a Studio page. A question replaces Still. |
+| [TL-07](stories/TL-07-start-pilot-app.md) | One Studio application | `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
+| [TL-08](stories/TL-08-check-module-discovery.md) | Check module discovery | Superseded. Still: nothing. Extra Check files are [EP-16](../16-check-config/EPIC.md). Not that design. |
 
 ## Acceptance
 
@@ -37,4 +37,4 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 ## Scope boundary
 
-EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 changes Check discovery/registry semantics and requires its own explicit approval against the authoritative Packs v2 Check contract; it is not an implicit part of CLI migration.
+EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 does not change Check discovery. Extra Check files are [EP-16](../16-check-config/EPIC.md).

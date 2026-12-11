@@ -1,49 +1,54 @@
-# UP-06 — Check declared origin against a nominated trusted source
+# UP-06 — Check declared origin against a nominated source
 
-**Epic:** [EP-15 — Update Pack](../EPIC.md)  
-**Status:** Draft  
-**Starts when:** UP-01 and VR-00 accepted.
+**Status:** Updated 2026-12-11 against the requirement page and `read_digest`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to build them. Nothing in this story is no longer relevant.
 
-**As a recipient of a third-party Pack**, I want to nominate a claimed predecessor and test its authenticity and declared relationship, so that `origin` is not mistaken for independently verified history.
+`origin` records the published pack and version that were copied. A signature verifies the bytes it covers. The two readings stay separate. `origin` has no digest. This story does not add one.
 
-## Behavior
+**Epic:** [EP-15 — Update Pack](../EPIC.md)
 
-Provide a simple read-only **Check origin** action (also callable from Update). The user points to a local/unpacked or imported candidate predecessor snapshot. Read the derivative's declared origin; match asserted namespace, pack id and version (and requirement id per Requirement); verify the candidate predecessor's Pack/Requirement signature **using existing VR-00 verification and locally configured trusted material**. Show separately: identity match; predecessor cryptographic authenticity status; byte/content fingerprint of predecessor; detectable changes against derivative; and whether there is a cryptographically pinned predecessor digest in an approved contract. Today `origin` lacks such an obligatory pin, so output must not claim 'verified derivation' or 'verified complete chain'.
+**As a recipient of a third-party Pack**, I want to point at the pack a requirement says it came from, so that the stored origin is not read as proved history.
 
-An attacker can create a derivative and type `origin = RISE`, then sign their own Pack. Their signature authenticates the claim, not its truth. Another attack is omitting A from RISE→A→B. Provide clear 'asserted predecessor / source snapshot authenticated / relationship not cryptographically bound' language. No online search, CA service, new signing method, origin rewriting or silent contract extension. Authenticity of the nominated source depends on the receiver's trusted keys; an unknown key is not a success.
+**Implementation note:** Preserve Packs v2. Use `read_digest` and the keys already configured locally. Do not fetch a certificate. Do not rewrite `origin`. Do not add a predecessor digest. A partial accept that would change `origin.version` on only some requirements waits on the open question. Until that answer, this story does not change `origin`.
 
-If Product Owner requires a strong chained proof, propose a separate contract decision (immutable predecessor digest/attestation and preservation rules) in `packs2.md` before building it; do not imply simple comparing of derivative bytes proves the original derivation event.
+### UP6-R01 — Origin and signature, as stored
 
-## Acceptance — Given / When / Then
+**Already.** The requirement page shows the origin keys that are set, and signature status as valid, invalid, or unsigned. `read_digest` reports unsigned when there is no signed block. It reports not verifiable when the named key is absent. It reports invalid when the bytes are not the signed digest. `publish_requirement` refuses a requirement that has `origin`. `approve_working_copy` requires `origin` and signs that local payload. A publisher signature does not verify the local payload, because `origin` is part of the digest. The page does not say the derivation was verified. There is no action that takes a nominated predecessor directory and compares it with `origin`.
 
-### GWT-01 — Authentic predecessor
-**Given** a derivative claims RISE/CRA 1.0 and the user supplies an authentic signed RISE/CRA 1.0 plus trusted key  
-**When** Check origin runs  
-**Then** identity and signature are reported as verified, a read-only diff is available, and the provenance relationship is described as asserted rather than cryptographically proven.
+**Still.**
 
-### GWT-02 — Fabricated origin
-**Given** the derivative declares `KalleKula/CRA` but the nominated source is RISE/CRA  
-**When** Check origin runs  
-**Then** the mismatch is explicit and no verified-origin label appears.
+**Given** a requirement whose origin names a pack, a version, and a requirement id, and the person supplies that signed pack plus a trusted key
+**When** Check origin runs
+**Then** the page reports whether the namespace, pack id, version, and requirement id match
+**And** it reports the predecessor signature from `read_digest`
+**And** it shows a read-only difference against the local requirement
+**And** the origin relationship is described as what the requirement asserts
+**And** the files are unchanged.
 
-### GWT-03 — Missing/untrusted predecessor
-**Given** a missing candidate or a valid signature under an unknown key  
-**When** Check origin runs  
-**Then** result is missing/untrusted respectively, never silently 'verified'.
+**Given** origin names one namespace and pack, and the supplied pack is another
+**When** Check origin runs
+**Then** the mismatch is shown
+**And** the page does not say the origin was verified.
 
-### GWT-04 — Tampered source
-**Given** a signed predecessor whose content changed  
-**When** verification runs  
-**Then** verification fails distinctly from 'no signature'.
+**Given** the person supplies no pack, or a signature whose key is not in the local trust
+**When** Check origin runs
+**Then** a missing pack is reported as missing
+**And** an unknown key is reported as not verifiable
+**And** neither result is shown as verified.
 
-### GWT-05 — Trust laundering
-**Given** B claims direct origin RISE while an intermediate A version exists  
-**When** the user checks B against RISE  
-**Then** the tool does not assert that A never existed or that B derived directly; it shows only the verified facts about the supplied source and the claimed link.
+**Given** a signed predecessor whose bytes no longer match the signature
+**When** Check origin runs
+**Then** the result is invalid
+**And** that result is distinct from unsigned.
 
-### GWT-06 — No mutation
-**Given** any verification outcome  
-**When** Check origin completes  
-**Then** source, derivative, signature and Claims remain byte-identical.
+**Given** a requirement whose origin names a publisher, and an intermediate copy also exists
+**When** the person checks the requirement against that publisher pack
+**Then** the page reports the supplied pack and the stored origin
+**And** it does not say the intermediate copy never existed.
 
-**Done when:** The UI and API clearly distinguish authenticated predecessor material from unverified derivation and cannot turn an arbitrary `origin` string into trusted provenance.
+### UP6-R02 — The check writes nothing
+
+**Already.** `read_digest` and the requirement page do not write the pack, the signature, or the Claims.
+
+**Still.** Nothing, once UP6-R01 leaves the source, the local requirement, the signature, and the Claims unchanged.
+
+**No longer relevant.** None.

@@ -1,6 +1,6 @@
 # EP-02 — Migrate to the Curbpack target architecture
 
-**Status:** Planned. No code migration is authorized by this epic alone.  
+**Status:** In progress. Updated 2026-12-11 against the code. Stages 0–3 are recorded in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md). Stages 4–7 are not started. This epic is not authorization to implement the remaining work.
 **Type:** Behavior-preserving architecture migration, not a feature epic.  
 **Authority:** [CURBPACK_ARCHITECTURE.md](CURBPACK_ARCHITECTURE.md) and the normative overall architecture in `docs/arch/ARCHITECTURE.md`.
 
@@ -31,17 +31,17 @@ The target architecture remains unchanged: **Curbpack Studio** is a modular mono
 
 | ID | Responsibility in the staged migration |
 | --- | --- |
-| [ARCH-01](stories/ARCH-01-app-http-and-auth.md) | Preserve old HTTP while extracting handlers; then introduce thin FastAPI shell and component routers in stage 5 |
-| [ARCH-02](stories/ARCH-02-shared-pydantic-models.md) | Approved shared models and compatibility verification in stage 4 |
-| [ARCH-03](stories/ARCH-03-subsystem-ownership.md) | Extract Python pages, move one module, then separate backend ownership in stages 1–3 |
-| [ARCH-04](stories/ARCH-04-thin-gui-pages.md) | Convert only already migrated flows to thin TypeScript in stage 6 |
-| [ARCH-05](stories/ARCH-05-headless-subsystem-tests.md) | Establish baseline and verify each stage; final system regression in stage 7 |
+| [ARCH-01](stories/ARCH-01-app-http-and-auth.md) | The old server still dispatches. Moved handlers live under `studio/`. FastAPI and component routers are not started. |
+| [ARCH-02](stories/ARCH-02-shared-pydantic-models.md) | Shared Pydantic models are not started. Packs v2 stays the contract. |
+| [ARCH-03](stories/ARCH-03-subsystem-ownership.md) | Python pages and the named backend operations live under `studio/`. The old modules re-export them. The leftovers in the story are not done. |
+| [ARCH-04](stories/ARCH-04-thin-gui-pages.md) | The Studio pages are still Python. Converting them to thin TypeScript is not started. |
+| [ARCH-05](stories/ARCH-05-headless-subsystem-tests.md) | The baseline and the stage 0–3 gates are recorded in `MIGRATION_COVERAGE.md`. The later gates are not. |
 
 These are **target responsibilities, not five large implementation batches**. [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md) tracks actual migrated pages/routes/operations and their evidence. Do not create a second project-management process.
 
 ## Ownership decisions
 
-Four questions that were open in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md) are decided there under "Decided ownership": Scaffold, try-discovery, authentication, and compare/consolidate apply. No new story records them. They do not block the one-handler extracts. Scaffold keeps its current stub through this epic; its later agent and repair architecture is out of scope. Authentication keeps the packages named by the target architecture and is not added by a page extract. Try-discovery belongs to `studio/claim/` Discovery, and the requirement editor only calls it. Compare and consolidate apply belong to `studio/pack/` through the shared Requirements backend, not through logic in the router or the UI.
+Questions that were open in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md) are decided there under "Decided ownership": Scaffold, try-discovery, authentication, compare/consolidate apply, and, on 2026-12-11, project selection and Studio settings. No new story records them. They do not block the one-handler extracts. The 2026-12-11 decision names a shell module and does not create it. `open-repo.json` and `product_repos.json` stay in `~/curbpack-studio/workspace` for a checkout and a frozen app. Scaffold keeps its current stub through this epic; its later agent and repair architecture is out of scope. Authentication keeps the packages named by the target architecture and is not added by a page extract. Try-discovery belongs to `studio/claim/` Discovery, and the requirement editor only calls it. Compare and consolidate apply belong to `studio/pack/` through the shared Requirements backend, not through logic in the router or the UI.
 
 ## Dependencies and boundaries
 

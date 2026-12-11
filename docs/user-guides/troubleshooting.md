@@ -17,7 +17,7 @@ python3 -m pip install -r requirements.txt
 python3 -m app --workspace /absolute/path
 ```
 
-Check the interpreter, that `cryptography` imported, that port 8770 is free, and that the workspace path is writable. Pass `--port` if 8770 is taken. The process prints the URL. A source checkout defaults to `data/workspace` in the Studio repository. A frozen build defaults to `~/curbpack-studio/workspace`.
+Check the interpreter, that `cryptography` imported, that port 8770 is free, and that the workspace path is writable. Pass `--port` if 8770 is taken. The process prints the URL. A source checkout and a frozen build both default to `~/curbpack-studio/workspace`.
 
 ## Git is missing or the repository cannot be used
 
