@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-11 implementation message covering CHK-01. Second plan review's one issue (Task 1 validation omitted CheckIoTest) is corrected in this plan. No third review. |
-| Current task | Task 1 — Current Project dialog edits the four directories |
-| Last completed task | Task 0 |
-| Last verified tests | `python3 -m unittest tests.test_check_editor tests.test_project_page.ProjectPageTest.test_selecting_a_repo_without_curbpack_opens_the_config_editor tests.test_project_page.ProjectPageTest.test_gate_redirects_to_project_and_select_opens_cover` — Ran 3 tests, OK. `python3 scripts/check_story_plan.py CHK-01 --phase draft` — OK. |
-| Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
-| Test model | n/a |
-| Code model | n/a |
-| Planted fault | n/a |
+| Current task | Task 2 — Pack row version, requirement selection, and Claim files |
+| Last completed task | Task 1 |
+| Last verified tests | `python3 -m unittest tests.test_chk01_check_page tests.test_check_editor tests.test_project_page tests.test_sys03_door.DoorUiTest tests.test_sys03_door.CheckIoTest tests.test_requirements_ui tests.test_discover_layout tests.test_claims_binding_ui tests.test_chk08_studio` — Ran 40 tests, OK. Manual: Check at http://127.0.0.1:8771/check?repo=widget, Save.hidden was true, an input event on packs_dir set Save.hidden false, and curbpack.json stayed packs_dir curbpack/packs, reports_dir signed/reports, packs cra-baseline. |
+| Last checkpoint commit | Task 1 green commit. Resolve with `git log -1 --format=%H`. |
+| RED commit | d0e2720d2b4335753acd494fbc81797b1fffc8b8 |
+| Locked tests | tests/test_chk01_check_page.py tests/config_dialog.py tests/test_check_editor.py tests/test_project_page.py tests/test_sys03_door.py tests/test_requirements_ui.py |
+| Test model | Grok |
+| Code model | Claude |
+| Planted fault | `python3 -m unittest tests.test_chk01_check_page.CurrentProjectDialogTest.test_existing_file_hides_save_until_a_directory_changes` after `hidden = "" if absent else " hidden"` was changed to `hidden = ""` in `app/pages.py`. AssertionError: 'hidden' not found in {'type': 'submit', 'id': 'config-all-save'}. Ran 1 test, FAILED (failures=1). The line was restored. `python3 -m unittest tests.test_chk01_check_page.CurrentProjectDialogTest` — Ran 2 tests, OK. |
 | Requirements | Story CHK1-R01–CHK1-R06 in `docs/agile/epics/01-pack-editor/stories/CHK-01-select-product-and-packs.md`. No new `docs/req/` document. |
 | Packs v2 | `docs/reference/packs2.md` owns Pack, Requirement, Claim, and the statement that `curbpack.json` path fields are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir`. `docs/reference/workspace.md` §2.2–§2.3 owns created-file values. `docs/reference/outputs.md` owns run-result `commit` and `worktree`. This plan edits none of those files. |
 | Blockers | None |
-| Exact next action | Mark IMPL-START for Task 1 and write the red acceptance test in `tests/test_chk01_check_page.py`. |
+| Exact next action | Mark IMPL-START for Task 2 and write the red test for the pack row version, the requirement selection, and the Claim file list. |
 
 ## Requirements and acceptance mapping
 
@@ -58,13 +58,13 @@
 **Validation:** `python3 -m unittest tests.test_chk01_check_page tests.test_check_editor tests.test_project_page tests.test_sys03_door.DoorUiTest tests.test_sys03_door.CheckIoTest tests.test_requirements_ui tests.test_discover_layout tests.test_claims_binding_ui tests.test_chk08_studio`
 **Stop if:** Save would need a new `curbpack.json` key, a second config path, or a new endpoint.
 
-- [ ] RED observed for the intended behavior (or existing PASS demonstrated).
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written by a different model family, with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted (or not applicable).
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior (or existing PASS demonstrated).
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written by a different model family, with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted (or not applicable).
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — Pack row version, requirement selection, and Claim files
 
@@ -104,6 +104,7 @@
 - **2026-12-11 / Task 0 review:** First plan review (`20cea383-8747-4d5d-aa90-78c5ab014ffb`) reported one Issue. `python3 scripts/check_story_plan.py CHK-01 --phase draft` printed `ERROR: Requirements/acceptance mapping lacks a real requirement row` because `CHK1-R01` does not match the checker's row prefix. Mapping rows now use `CHK-R01`–`CHK-R06` and name the story criteria `CHK1-R01`–`CHK1-R06` in the Story column. Task 1 now names `tests/test_sys03_door.py` line 694, the `/project?saved=1` redirect, hidden `repo_id` and `action`, and `_raw_config_fields`. Task 2 states one Claim-file list per card. Each task re-records its own red commit. Re-ran `python3 scripts/check_story_plan.py CHK-01 --phase draft` — OK.
 - **2026-12-11 / Task 0 re-review:** Second plan review (`7ef8867d-f612-479a-85b1-22440f6298a2`) reported one Issue: Task 1 validation named `DoorUiTest` and omitted `CheckIoTest`, which holds line 694. Validation now includes `tests.test_sys03_door.CheckIoTest` plus `tests.test_discover_layout`, `tests.test_claims_binding_ui`, and `tests.test_chk08_studio`. The four directory inputs are the editable ones; the configuration path stays `readonly`. `app/server.py` and `studio/check/check_model.py` are listed as files to change. The Pack Editor create dialog stays and is recorded as out of scope. A manual step covers Save appearing after a field change. No third review.
 - **2026-12-11 / Task 1 IMPL-START:** CHK1-R02. Test model: Grok. Expected files: `tests/test_chk01_check_page.py`, `tests/config_dialog.py`, `tests/test_check_editor.py`, `tests/test_project_page.py`, `tests/test_sys03_door.py`, `tests/test_requirements_ui.py`. Code files later: `app/pages.py`, `app/server.py`, `app/project_selector.py`, `studio/check/check_model.py`. Command: `python3 -m unittest tests.test_chk01_check_page tests.test_check_editor tests.test_project_page.ProjectPageTest.test_selecting_a_repo_without_curbpack_opens_the_config_editor tests.test_sys03_door.DoorUiTest.test_curbpack_dialog_save_and_cancel_and_versioned_add tests.test_sys03_door.CheckIoTest.test_check_runs_the_open_repository_and_keeps_dated_results tests.test_requirements_ui.RepoPackSectionsTest.test_pack_row_shows_url_or_manual_content_and_edit_saves_pack_info` — Ran 7 tests, FAILED (failures=7). The failure is the missing dialog editor: `Current Project dialog should contain one POST /project form, found 0`; `Current Project dialog has no packs_dir input`; Check dialog has no `name="packs_dir"`; project page still contains `Create curbpack.json`. First test review (`651f47cd-667a-4278-a113-a92323f9723a`) Important: the 160-character `hidden` window, and no proof the inputs sit in the `/project` form. Both fixed. Re-review (`913f312f-4c4c-415b-9c5c-c2ff0be9df84`) Important: the script check must require removing `hidden`, and `tests/config_dialog.py` must be in the lock. Both applied. No third test review. Minors left: the project-page Save absence check, a parent-path assertion, and literal defaults versus `created_curbpack()`. The project-page test now requires a Save button.
+- **2026-12-11 / Task 1:** RED commit `d0e2720d2b4335753acd494fbc81797b1fffc8b8`. Code model: Claude. Code writer `b42720fe-9b67-4ad9-8e1a-9cb4b41d3d11` edited `app/pages.py`, `app/server.py`, `app/project_selector.py`, `studio/check/check_model.py`. Locked tests match that commit (`git diff --exit-code d0e2720 --` those test paths, exit 0). `python3 -m unittest tests.test_chk01_check_page tests.test_check_editor tests.test_project_page tests.test_sys03_door.DoorUiTest tests.test_sys03_door.CheckIoTest tests.test_requirements_ui tests.test_discover_layout tests.test_claims_binding_ui tests.test_chk08_studio` — Ran 40 tests, OK. Planted fault: `hidden = ""` instead of `hidden = "" if absent else " hidden"`. Command `python3 -m unittest tests.test_chk01_check_page.CurrentProjectDialogTest.test_existing_file_hides_save_until_a_directory_changes` — AssertionError: 'hidden' not found in {'type': 'submit', 'id': 'config-all-save'}. Ran 1 test, FAILED (failures=1). Line restored. Same class — Ran 2 tests, OK. Review `152b4183-5502-4692-888a-5aaf41fdaf99` Important: Discover and Claims dropped `file_absent`, and the Pack Editor dialog fields were blank when the file was missing. Fix by code writer `c3d3eddd-e214-4a26-b2d7-b922b6a8a498` in `studio/claim/discover_model.py`, `studio/claim/claims_model.py`, `studio/pack/documents_model.py`. Probe of `/check`, `/discover`, `/claims`, `/requirements`, `/project` with no file: action=create, Save not hidden, packs_dir curbpack/packs, file not written. Re-review `1ff3186a-6c25-406f-9d70-691102419ed9`: no Critical or Important. Minors: `action=create` can still overwrite an existing file; `project_model` still builds an unused editor dict. Manual on http://127.0.0.1:8771/check?repo=widget: Save.hidden was true, an input event on packs_dir set it false, and the file stayed packs_dir curbpack/packs, reports_dir signed/reports, packs cra-baseline. Validation after the fix: same 40-test command — Ran 40 tests, OK.
 
 ## Open decisions
 

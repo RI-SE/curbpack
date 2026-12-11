@@ -106,7 +106,6 @@ def project_model(workspace: Path, *, message: str = "", error: str = "") -> dic
 def project_page(model: dict) -> bytes:
     repos = model.get("repos") or []
     repo_id = str(model.get("repo_id") or "")
-    editor = model.get("editor") or {}
     rows = []
     for row in repos:
         if not isinstance(row, dict):
@@ -159,7 +158,6 @@ repository's <code>curbpack.json</code>.</p>
 <p class="actions"><button type="submit">Add</button></p>
 </form>
 </div>
-{_curbpack_card(editor)}
 """
     return page("Project", body, crumbs=[("/project", "Project")])
 
@@ -222,46 +220,6 @@ def handle_project_post(workspace: Path, form: dict) -> str:
     if action == "cancel":
         return "/project"
     raise ModelError("project", "action", "select, add, create, save, or cancel")
-
-
-def _curbpack_card(editor: dict) -> str:
-    repo_id = str(editor.get("repo_id") or "")
-    if not repo_id:
-        return (
-            '<div class="card"><h2>curbpack.json</h2>'
-            '<p class="muted">Select a project to create or edit its curbpack.json.</p></div>'
-        )
-    absent = bool(editor.get("file_absent"))
-    title = "Create curbpack.json" if absent else "Edit curbpack.json"
-    action = "create" if absent else "save"
-    path_line = (
-        f'<p class="muted">Will write <code>{html.escape(str(editor.get("curbpack_file") or ""))}</code></p>'
-        if absent
-        else f'<p class="muted"><code>{html.escape(str(editor.get("curbpack_file") or ""))}</code></p>'
-    )
-    return f"""
-<div class="card">
-<h2>{html.escape(title)}</h2>
-<p>Project <strong>{html.escape(str(editor.get("name") or repo_id))}</strong>
-<code>{html.escape(str(editor.get("path") or ""))}</code></p>
-{path_line}
-<form method="post" action="/project">
-<input type="hidden" name="action" value="{html.escape(action)}">
-<input type="hidden" name="repo_id" value="{html.escape(repo_id)}">
-<label>packs_dir <input type="text" name="packs_dir" value="{html.escape(str(editor.get("packs_dir_value") or ""))}" autocomplete="off"></label>
-<label>claims_dir <input type="text" name="claims_dir" value="{html.escape(str(editor.get("claims_dir_value") or ""))}" autocomplete="off"></label>
-<label>results_dir <input type="text" name="results_dir" value="{html.escape(str(editor.get("results_dir_value") or ""))}" autocomplete="off"></label>
-<label>reports_dir <input type="text" name="reports_dir" value="{html.escape(str(editor.get("reports_dir_value") or ""))}" autocomplete="off"></label>
-<p class="actions">
-<button type="submit" form="project-cancel" class="secondary">Cancel</button>
-<button type="submit">Save</button>
-</p>
-</form>
-<form method="post" action="/project" id="project-cancel">
-<input type="hidden" name="action" value="cancel">
-</form>
-</div>
-"""
 
 
 def _flash(message: str, error: str) -> str:

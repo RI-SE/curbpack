@@ -120,6 +120,7 @@ def _documents_model(ws: Workspace, query: dict) -> dict:
                 "label": f"{pack_id}/pack.json",
             }
         )
+    dialog_defaults = created_curbpack() if file_absent else config
     return {
         "format_prompt": compatibility_forms(
             candidates,
@@ -129,10 +130,10 @@ def _documents_model(ws: Workspace, query: dict) -> dict:
         "repos": repos,
         "repo_id": repo_id,
         "curbpack_file": curbpack_file,
-        "packs_dir_value": str(config.get("packs_dir") or "") if config else "",
-        "claims_dir_value": str(config.get("claims_dir") or "") if config else "",
-        "results_dir_value": str(config.get("results_dir") or "") if config else "",
-        "reports_dir_value": str(config.get("reports_dir") or "") if config else "",
+        "packs_dir_value": str(dialog_defaults.get("packs_dir") or ""),
+        "claims_dir_value": str(dialog_defaults.get("claims_dir") or ""),
+        "results_dir_value": str(dialog_defaults.get("results_dir") or ""),
+        "reports_dir_value": str(dialog_defaults.get("reports_dir") or ""),
         "directory": directory,
         "claims_dir": claims_directory,
         "results_dir": str(results_dir(_registered_repo_path(ws, repo_id), config)) if repo_id and config else "",
