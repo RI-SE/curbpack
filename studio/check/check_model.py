@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from curbcheck.api import _pack_version_dir, packs_dir, reports_dir
+from curbcheck.api import claims_dir
 from common.errors import ModelError
 from common.jsonio import read_json
 from common.store import load_run_result
@@ -82,6 +83,7 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
     fields = _door_path_fields(ws, repo_id) if repo_id else {}
     packs: list[dict] = []
     selection = ""
+    claim_files: list[str] = []
     opened: Path | None = None
     reports_folder: Path | None = None
     values = {key: "" for key in ("packs_dir", "claims_dir", "results_dir", "reports_dir")}
@@ -98,10 +100,15 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
                 values[key] = str(config.get(key) or "")
             packs_root = packs_dir(repo, config)
             claim_counts = _claims_by_pack(repo)
+            claim_files = sorted(
+                path.name for path in claims_dir(repo, config).glob("*.json") if path.is_file()
+            )
             for pack_id in config["packs"]:
+                version = ""
                 try:
                     pack_dir = _pack_version_dir(packs_root, pack_id)
                     present = True
+                    version = _pack_version_text(packs_root, pack_id, pack_dir)
                 except ModelError:
                     pack_dir = packs_root / pack_id
                     present = False
@@ -110,6 +117,7 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
                         "id": pack_id,
                         "name": _pack_name(repo, pack_id),
                         "present": present,
+                        "version": version,
                         "pack_dir": str(pack_dir.resolve()),
                         "claims": claim_counts.get(pack_id, 0),
                     }
@@ -118,6 +126,8 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
                 selection = "exclude_requirements " + ", ".join(config["exclude_requirements"])
             elif "requirements" in config:
                 selection = "requirements " + ", ".join(config["requirements"])
+            else:
+                selection = "neither key is set"
     results_folder = fields.get("results_dir") or ""
     result_path = _confined_run_result_path(results_folder, (query.get("result") or [""])[0])
     return {
@@ -126,6 +136,7 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
         "ask_read": False,
         "packs": packs,
         "selection": selection,
+        "claim_files": claim_files,
         "curbpack_file": fields.get("curbpack_file") or "",
         "directory": fields.get("directory") or "",
         "claims_dir": fields.get("claims_dir") or "",
@@ -144,6 +155,17 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
             repo_id,
         ),
     }
+
+
+def _pack_version_text(packs_root: Path, pack_id: str, pack_dir: Path) -> str:
+    """The version directory name, or pack.json's version when pack.json sits in the pack-id directory."""
+    if pack_dir != packs_root / pack_id:
+        return pack_dir.name
+    try:
+        version = read_json(pack_dir / "pack.json").get("version")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return version if isinstance(version, str) else ""
 
 
 def _pack_name(repo: Path, pack_id: str) -> str:
