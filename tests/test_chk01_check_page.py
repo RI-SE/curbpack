@@ -6,6 +6,7 @@ The project page does not keep a second form for those fields.
 
 from __future__ import annotations
 
+import re
 import tempfile
 import threading
 import unittest
@@ -141,6 +142,156 @@ class CurrentProjectDialogTest(unittest.TestCase):
                 self.assertEqual(written["reports_dir"], "curbpack/reports")
                 self.assertEqual((repo / "curbpack.json").resolve().parent, repo.resolve())
                 self.assertIn("saved=1", saved_url)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+
+def _pack_version(repo: Path, pack_id: str, version: str) -> None:
+    directory = repo / "curbpack" / "packs" / pack_id / version
+    directory.mkdir(parents=True)
+    write_json(
+        directory / "pack.json",
+        {"id": pack_id, "name": pack_id, "version": version, "namespace": f"RISE/{pack_id}"},
+    )
+
+
+def _pack_card(page: str) -> str:
+    start = page.find('class="card discover-wrap check-run"')
+    end = page.find("<h2>Checks performed", start)
+    if start < 0 or end < 0:
+        raise AssertionError("Check page has no pack card")
+    return page[start:end]
+
+
+def _pack_row(card: str, pack_id: str) -> str:
+    rows = re.findall(r"<tr><td>.*?</tr>", card, re.S)
+    matches = [row for row in rows if pack_id in row]
+    if len(matches) != 1:
+        raise AssertionError(f"expected one row for {pack_id}, found {len(matches)}")
+    return matches[0]
+
+
+class CheckPackCardTest(unittest.TestCase):
+    """CHK1-R01, CHK1-R03, CHK1-R04. The pack card shows the version, the selection, and the Claim files."""
+
+    def test_pack_row_names_the_resolved_version_and_missing_names_none(self):
+        """A row names the version directory _pack_version_dir would use.
+
+        A row that cannot resolve one version keeps missing and names no version.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ws"
+            root.mkdir()
+            repo = Path(tmp) / "widget"
+            repo.mkdir()
+            _pack_version(repo, "house-policy", "1.2.3")
+            for version in ("9.9.1", "9.9.2"):
+                _pack_version(repo, "split-pack", version)
+            flat = repo / "curbpack" / "packs" / "flat-pack"
+            flat.mkdir(parents=True)
+            write_json(
+                flat / "pack.json",
+                {"id": "flat-pack", "name": "flat-pack", "version": "4.5.6", "namespace": "RISE/flat-pack"},
+            )
+            write_json(
+                repo / "curbpack.json",
+                created_curbpack(packs=["house-policy", "split-pack", "ghost-pack", "flat-pack"]),
+            )
+            save_repos(root, add_repo(root, load_repos(root), name="Widget", path=str(repo)))
+            httpd, base = _serve(root)
+            try:
+                card = _pack_card(_get(base + "/check?repo=widget"))
+                house = _pack_row(card, "house-policy")
+                split = _pack_row(card, "split-pack")
+                ghost = _pack_row(card, "ghost-pack")
+                flat_row = _pack_row(card, "flat-pack")
+                self.assertIn("1.2.3", house)
+                self.assertNotIn("missing", house)
+                self.assertIn("missing", split)
+                self.assertNotIn("9.9.1", split)
+                self.assertNotIn("9.9.2", split)
+                self.assertIn("missing", ghost)
+                self.assertNotIn("1.2.3", ghost)
+                self.assertIn("4.5.6", flat_row)
+                self.assertNotIn("missing", flat_row)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+    def test_pack_card_shows_the_requirement_selection_and_does_not_edit_it(self):
+        """The card shows requirements, or exclude_requirements, or that neither key is set.
+
+        Check does not edit those lists.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ws"
+            root.mkdir()
+            repo = Path(tmp) / "widget"
+            repo.mkdir()
+            write_json(repo / "curbpack.json", created_curbpack(packs=["house-policy"]))
+            save_repos(root, add_repo(root, load_repos(root), name="Widget", path=str(repo)))
+            httpd, base = _serve(root)
+            try:
+                neither = _pack_card(_get(base + "/check?repo=widget"))
+                self.assertIn("neither key is set", neither)
+                self.assertNotIn('name="requirements"', neither)
+                self.assertNotIn('name="exclude_requirements"', neither)
+                write_json(
+                    repo / "curbpack.json",
+                    created_curbpack(packs=["house-policy"], requirements=["REQ-A", "REQ-B"]),
+                )
+                chosen_page = _get(base + "/check?repo=widget")
+                chosen = _pack_card(chosen_page)
+                self.assertIn("requirements", chosen)
+                self.assertIn("REQ-A", chosen)
+                self.assertIn("REQ-B", chosen)
+                self.assertNotIn("exclude_requirements", chosen)
+                self.assertNotIn("neither key is set", chosen)
+                self.assertNotIn('name="requirements"', chosen_page)
+                write_json(
+                    repo / "curbpack.json",
+                    created_curbpack(packs=["house-policy"], exclude_requirements=["REQ-X"]),
+                )
+                excluded_page = _get(base + "/check?repo=widget")
+                excluded = _pack_card(excluded_page)
+                self.assertIn("exclude_requirements", excluded)
+                self.assertIn("REQ-X", excluded)
+                self.assertNotIn("neither key is set", excluded)
+                self.assertNotIn('name="exclude_requirements"', excluded_page)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+    def test_pack_card_lists_claim_files_in_claims_dir(self):
+        """The same card lists each Claim file in claims_dir, not a workspace product/claims path."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ws"
+            root.mkdir()
+            repo = Path(tmp) / "widget"
+            repo.mkdir()
+            _pack_version(repo, "house-policy", "1.2.3")
+            write_json(
+                repo / "curbpack" / "packs" / "house-policy" / "1.2.3" / "requirement-beside-pack.json",
+                {"id": "REQ-BESIDE"},
+            )
+            claims = repo / "curbpack" / "claims"
+            claims.mkdir(parents=True)
+            write_json(claims / "alpha-claim.json", {"id": "alpha-claim"})
+            write_json(claims / "beta-claim.json", {"id": "beta-claim"})
+            decoy = root / "product" / "claims"
+            decoy.mkdir(parents=True)
+            write_json(decoy / "decoy-claim.json", {"id": "decoy-claim"})
+            write_json(repo / "curbpack.json", created_curbpack(packs=["house-policy"]))
+            save_repos(root, add_repo(root, load_repos(root), name="Widget", path=str(repo)))
+            httpd, base = _serve(root)
+            try:
+                page = _get(base + "/check?repo=widget")
+                card = _pack_card(page)
+                self.assertIn("alpha-claim.json", card)
+                self.assertIn("beta-claim.json", card)
+                self.assertNotIn("decoy-claim.json", page)
+                self.assertNotIn("requirement-beside-pack.json", card)
             finally:
                 httpd.shutdown()
                 httpd.server_close()
