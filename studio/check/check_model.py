@@ -489,7 +489,12 @@ def _performed_checks(results_folder: str) -> list[dict]:
             "match": 0,
         }
         try:
-            row.update(_outcome_counts(load_run_result(path)))
+            result = load_run_result(path)
+            row.update(_outcome_counts(result))
+            for key in ("commit", "worktree"):
+                value = result.get(key)
+                if isinstance(value, str) and value:
+                    row[key] = value
         except (ModelError, OSError, ValueError):
             row["unreadable"] = True
         rows.append(row)
