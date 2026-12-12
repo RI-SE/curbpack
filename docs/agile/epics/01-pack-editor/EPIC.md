@@ -37,7 +37,7 @@ Preserve existing functioning user flows. Document and verify what the imported 
 | [CHK-06](stories/done/CHK-06-curbcheck-program.md) | Ship curbcheck as its own program. DONE. |
 | [CHK-07](stories/done/CHK-07-curbcheck-workspace.md) | `curbcheck` uses `curbpack.json` path fields; owns `--defaults` / created-file shape; id-list flags; update `curbcheck-cli.md` + existing curbcheck tests. DONE. |
 | [CHK-08](stories/done/CHK-08-studio-check-review-curbcheck.md) | Studio Check and Review call the post–CHK-07 curbcheck API. DONE. |
-| REV-01 | Compile a report from a specific Check run |
+| [REV-01](stories/done/REV-01-compile-run-report.md) | Compile a report from a specific Check run. DONE. |
 | REV-02 | Review and sign a report without confusing different runs |
 | [REV-03](stories/done/REV-03-Review-enhancements.md) | Review run results by Requirement. DONE. |
 | [REV-04](stories/done/REV-04-compile-pdf.md) | Readable monochrome review PDF. DONE. |

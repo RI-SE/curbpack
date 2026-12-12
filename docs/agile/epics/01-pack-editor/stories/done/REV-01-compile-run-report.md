@@ -1,10 +1,10 @@
 # REV-01 — Compile a Check report
 
-**Status:** Specified. Updated 2026-12-10 against Review and compile. The rows marked Already are in the code. The rows marked Still are the rest of this story.
+**Status:** DONE, 2026-12-12. Evidence: `impl/REV-01.md`. The rows marked Already are in the code. Every Still row is Nothing. No new behavior was added.
 
-The open repository is the one [SYS-03](done/SYS-03-one-repo-door.md) selected. This story uses that repository's `results_dir`, `claims_dir`, and `packs_dir`. Check writes the run there. Review reads that run and that repository's Claims. The October paths `<repository>/curbpack/run-result.json` and `<repository>/curbpack/reports/review-report.json` are no longer relevant. The October note that Review compiles the workspace `product/` sample is no longer relevant.
+The open repository is the one [SYS-03](SYS-03-one-repo-door.md) selected. This story uses that repository's `results_dir`, `claims_dir`, and `packs_dir`. Check writes the run there. Review reads that run and that repository's Claims. The October paths `<repository>/curbpack/run-result.json` and `<repository>/curbpack/reports/review-report.json` are no longer relevant. The October note that Review compiles the workspace `product/` sample is no longer relevant.
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
 **As a reviewer**, I want to compile a report from a specific Check run, so that I can inspect and share what was actually checked.
 
