@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/SYS-02-one-test-suite.md`
+- **Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-02-one-test-suite.md`
 - **Goal:** Withdrawn 2026-12-10. `tests/cs/` stays as the cybersecurity suite. It is not folded into `tests/test_*.py`.
 - **Scope / exclusions:** No subsystem-folder move, no `tests/ci/`, no scanner scripts, no new Make target, no Packs v2 change, no EP-02, no release work. Not a pilot release blocker. Do not start Task 1 ahead of a runnable pilot.
 - **Baseline:** 2026-10-23, outside the sandbox. `make test` — `Summary: 194 PASS, 0 FAIL`, exit 0. `make ci-tests` — `tests ................... [PASS]` then `Summary: 1 PASS, 0 FAIL`, exit 0. `./tests/cs/run_all.sh` — 16 passes, `[PASS] security boundary suite`, exit 0. `requirements/workspace.py` `_pack_id_name` is already in the working tree and is preserved, not rewritten.
@@ -15,7 +15,7 @@
 | Approved by | Maintainer, 2026-12-10. `tests/cs/` stays. The fold into `tests/test_*.py` is withdrawn. |
 | Current task | None. This plan is closed. |
 | Last completed task | Task 0 draft, then closed without implementation. |
-| Last verified tests | 2026-10-23 baseline in the summary. Not re-run. No product change in this close. |
+| Last verified tests | 2026-12-12: `tests/cs/` still holds the five scripts, `run_all.sh`, `_support.py`, and `README.md`. Discover of `tests` loads 821 tests and `CS_COLLECTED []`. No product change. |
 | Last checkpoint commit | This close. Resolve with `git log -1 --format=%H -- impl/SYS-02.md`. |
 | Requirements | `docs/req/pack-editor.md` — SYS-R01, SYS-R02, SYS-R03 DRAFT |
 | Packs v2 | Not applicable. This story does not change Pack, Requirement, Claim, signature, or result fields. Contract file remains `docs/reference/packs2.md`. |
@@ -72,3 +72,4 @@ Struck 2026-12-10. `tests/cs/` is not deleted.
 - **2026-10-23 / Task 0 review:** First independent review returned Issues Found. Task 2 deleted four assertions that were not duplicates and had no destination: backslash traversal and discovery symlink escape, a blank skip reason, and a mixed pass/fail exit code. Those now have destinations in Task 2. Task 1 now states the published happy path and that SEC-02 stays open.
 - **2026-10-23 / Task 0 re-review:** Second independent review returned Approved, no issues. Advisory notes folded into Task 1 (which file holds which pack-id case; stop if `_pack_id_name` is missing) and Task 2 (assert both claim statuses with the mixed exit code). No third review.
 - **2026-12-10:** Maintainer kept `tests/cs/` so cybersecurity cases stay distinct from unit tests. Tasks 0–2 struck. SYS-R01–SYS-R03 withdrawn. No further step.
+- **2026-12-12 / Task 0:** Card closed. No product code. `tests/cs/` contains `path_boundary.py`, `review_signature.py`, `check_result_integrity.py`, `git_provenance.py`, `workspace_selector.py`, `run_all.sh`, `_support.py`, and `README.md`. Discover of `tests` — 821 tests, `CS_COLLECTED []`. The cases were not folded into `tests/test_*.py` and the directory was not deleted. No further implementation step remains.
