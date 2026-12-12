@@ -49,9 +49,9 @@ It does not mean that every statement in the file is correct, complete, current,
 | Is it long enough, does it contain these headings, a token, a forbidden pattern, or placeholder text? | `contents` probes `size`, `words`, `headers`, `token`, `pattern`, `placeholder` |
 | Is a dependency pin forbidden? | `dep_ban`. `npm_dep_ban` and `manifest_dep_ban` are aliases. The CLI runs `dep_ban` through `curbcheck-node` |
 | How old is the last commit that touched the file? | `git_fresh`, with `path`, `max_age_days`, and `as_of`. This build runs it |
-| Did Git accept a signature on that commit? | `git_signed`. This build does not run it; the row fails as not implemented |
+| Did Git accept a signature on that commit? | `git_signed`, using the SSH allowed-signers file or OpenPGP configuration named in the Check |
 | Who is the recorded author? | `git_author`. This is not a signature. This build runs it |
-| Who is the verified signer? | `git_signer`. This is not the author. This build does not run it; the row fails as not implemented |
+| Does the verified signer match the expected identity? | `git_signer` compares `signer` exactly with the identity Git verified, not the recorded author |
 
 `headers` are literal substrings, not regular expressions. `pattern` fails the Check when the expression matches. `placeholder` fails when the file matches this build's placeholder list in `checks/run.py`.
 
