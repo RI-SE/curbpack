@@ -36,6 +36,7 @@ Selection mode is exactly one of: `exclude_requirements`, or `requirements`, or 
 | `reports_dir` | yes | `"curbpack/reports"` | Directory for review-report JSON from Compile / Review. |
 | `namespace_base` | yes | `"RISE"` | Publisher base namespace. A new Pack namespace is this value, a slash, and the Pack `name`. |
 | `format_version` | no | omitted | Integer contract version of this file. Absent means version 0 and is accepted. The only present value accepted is `1`. It is not a pack release version. |
+| `check_configs` | no | omitted | Array of repository-relative paths to [extra Check descriptions](curbcheck-cli.md#extra-check-descriptions). Absent means no extra files. |
 
 `packs` lists pack ids. It does not list versions. The version in use is `version` on the local `pack.json` for that id. Keeping that file is what makes the choice reproducible. A newer publication is visible when its `pack.json` has reached `packs_dir`. Nothing fetches one.
 
