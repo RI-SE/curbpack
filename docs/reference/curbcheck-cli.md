@@ -360,7 +360,7 @@ The file holds no script, no path to execute, and no URL that curbcheck fetches.
 
 **Which files a repository uses.** `curbpack.json` may contain `check_configs`, an array of repository-relative paths. Each path is one description file. A path is not absolute and has no `..` segment. When the key is absent, there are no extra files. The key does not change `format_version` on `curbpack.json` ([Workspace](workspace.md) §2.2).
 
-**Studio limitation.** `curbcheck` and `python3 -m checks` read `check_configs`. Curbpack Studio pages do not yet pass listed Checks to the Claim loader, so a Claim using a listed id can fail to load with `unknown check type`. Studio saves `curbpack.json` from a fixed list of keys and drops `check_configs`. Preserving it in Studio is a separate change outside this step.
+**Studio limitation.** `curbcheck` and `python3 -m checks` read `check_configs`. Curbpack Studio pages do not yet pass listed Checks to the Claim loader, so a Claim using a listed id can fail to load with `unknown check type`. Studio saves `curbpack.json` from a fixed list of keys and drops `check_configs`. Preserving it in Studio is a separate change outside this step. The product-team steps are [Extra Checks](../user-guides/extra-checks.md). Writing the program is [Write a Check program](../development/write-a-check.md).
 
 **Writer.** `curbcheck --add-check <descriptor.json> --repo <product-repo>` validates the descriptor, writes it to `check_configs/<id>.json`, and re-serialises `curbpack.json` with that relative path in `check_configs`. Both files are written as JSON with sorted keys and two-space indentation. The same id replaces that file and keeps its place in the array. The command does not run Checks, does not write a run-result file, and does not invoke git. An id that is already in the shipped registry is refused, and `curbpack.json` is left unchanged. `python3 -m checks` accepts the same flag.
 
@@ -411,4 +411,6 @@ Once the Claims have loaded, a Check that fails during execution or whose tool i
 | [Packs v2](packs2.md) §4 | The Check argument contract |
 | `checks/ARCHITECTURE.md` | What the runner loads, and which sentences the current code follows |
 | `docs/user-guides/ci-cd.md` | Using this exit status as a job result |
+| [Extra Checks](../user-guides/extra-checks.md) | Add a description and name it on a Claim |
+| [Write a Check program](../development/write-a-check.md) | The executable that description names |
 | `docs/testing/README.md` | `make test-curbcheck` on a prepared clone. That target is the suite, not an extra curbcheck command |

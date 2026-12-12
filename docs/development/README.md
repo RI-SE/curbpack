@@ -90,6 +90,7 @@ make pr
 | Pack, Requirement, Claim, signature, and result fields | [Packs v2](../reference/packs2.md) |
 | Paths, selection, and where files live | [Workspace](../reference/workspace.md) and [Configuration](../reference/configuration.md) |
 | Check command, exit codes, and `pass` beside `binding` | [curbcheck](../reference/curbcheck-cli.md) |
+| A program curbcheck starts for one product | [Write a Check program](write-a-check.md). The product-team steps are [Extra Checks](../user-guides/extra-checks.md). |
 | Stories and open decisions | [Agile](../agile/README.md) and [docs/agile/DECISIONS.md](../agile/DECISIONS.md) |
 | Test evidence | [Testing policy](../../policies/testing.md) and [Testing during development](testing.md) |
 

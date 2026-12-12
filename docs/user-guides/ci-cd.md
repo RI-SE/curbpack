@@ -8,6 +8,8 @@ curbcheck --repo "$PWD" --out ci-artifacts/run-result.json
 
 The product must already contain `curbpack.json`, the Packs under its configured `packs_dir`, and the Claims under its configured `claims_dir`. The checker does not fetch Packs. `--packs` and `--requirements` select comma-separated ids; they do not set directories. JSON is written only with `-j` or `--out`. See [curbcheck](../reference/curbcheck-cli.md) for the CLI and [Outputs](../reference/outputs.md#run-result) for the JSON contract.
 
+An extra Check description is already in the product when this job runs. The job's `PATH` must contain that description's `command`. These examples do not install it. A program that cannot be started fails that Check and copies the description's `remediation_hint`. See [Extra Checks](extra-checks.md).
+
 ## Before using the examples
 
 The examples below use Linux x64, Ubuntu 22.04 or newer with glibc, Git, curl, CA certificates, and GNU `sha256sum`. No Python installation is needed to run the packaged checker. Alpine/musl and Linux ARM64 are not targets of these examples.

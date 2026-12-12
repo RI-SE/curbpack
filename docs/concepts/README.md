@@ -54,7 +54,7 @@ A Claim references exactly one Requirement. One Requirement may have several Cla
 
 `exist` asks whether the paths are files. `contents` asks whether the bytes match the probes. A missing file fails `contents` as well, and the detail says the file is absent. It does not also report a missing header.
 
-This build runs `exist` through `curbcheck-exist`, `contents` through `curbcheck-contents`, and `dep_ban` through `curbcheck-node`. The four Git Checks (`git_fresh`, `git_author`, `git_signed` and `git_signer`) run through `curbcheck-git`, each with its own result. `fresh` and `owned` fail because their commands are not installed. They do not pass. `file_present` and `annex_file` are not in that registry.
+This build runs `exist` through `curbcheck-exist`, `contents` through `curbcheck-contents`, and `dep_ban` through `curbcheck-node`. The four Git Checks (`git_fresh`, `git_author`, `git_signed` and `git_signer`) run through `curbcheck-git`, each with its own result. `fresh` and `owned` fail because their commands are not installed. They do not pass. `file_present` and `annex_file` are not in that registry. An id that is not in the shipped registry is an extra description listed from `curbpack.json` `check_configs`. The steps are [Extra Checks](../user-guides/extra-checks.md).
 
 ### [Evidence](evidence.md)
 
@@ -105,4 +105,5 @@ The pilot is a local single-user application on `127.0.0.1:8770`. Discovery and 
 * [Från första Check till avslutad granskning](check-to-closed-review.md) — Review och Remediation som Studio gör dem
 * [Packs v2](../reference/packs2.md) — Pack, Requirement, Claim, Check, signing, and run-result fields
 * [Workspace](../reference/workspace.md) — `curbpack.json` keys, created-file values, and on-disk paths
+* [Extra Checks](../user-guides/extra-checks.md) — a Check this installation does not ship
 * [Architecture: data and responsibility](../arch/ARCHITECTURE.md)
