@@ -121,7 +121,7 @@ class ToolReentryTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(contents, {"status": "pass"})
 
-    def test_git_fresh_and_git_author_pass_and_signed_checks_are_not_implemented(self):
+    def test_git_fresh_and_git_author_pass_and_signed_checks_fail_with_a_missing_signature(self):
         tmp, repo = _repo_with_file()
         self.addCleanup(tmp.cleanup)
         when = "2026-10-23T12:00:00Z"
@@ -141,20 +141,25 @@ class ToolReentryTest(unittest.TestCase):
             ["curbcheck-git", "git_author", "--repo", str(repo), "--args", json.dumps(author_args)]
         )
         self.assertEqual((code, author), (0, {"status": "pass"}))
-        for check in ("git_signed", "git_signer"):
+        # The trust file exists and the commit that last changed docs/a.md is unsigned, so the
+        # one cause is a missing signature.
+        (repo / ".git-allowed-signers").write_text("anna@example.com ssh-ed25519 AAAA\n", encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-m", "trust file", when=when)
+        for check, signed_args in (
+            ("git_signed", {"path": "docs/a.md", "allowed_signers": ".git-allowed-signers"}),
+            (
+                "git_signer",
+                {"path": "docs/a.md", "signer": "anna@example.com", "allowed_signers": ".git-allowed-signers"},
+            ),
+        ):
             code, result = _invoke(
-                [
-                    "curbcheck-git",
-                    check,
-                    "--repo",
-                    str(repo),
-                    "--args",
-                    json.dumps({"path": "docs/a.md", "allowed_signers": ".git-allowed-signers"}),
-                ]
+                ["curbcheck-git", check, "--repo", str(repo), "--args", json.dumps(signed_args)]
             )
             self.assertEqual(code, 0)
             self.assertEqual(result["status"], "fail")
-            self.assertIn("not implemented", result["detail"])
+            self.assertIn("missing signature", result["detail"].lower())
+            self.assertNotIn("not implemented", result["detail"])
 
     def test_dep_ban_fails_on_banned_pin(self):
         tmp, repo = _repo_with_file()
