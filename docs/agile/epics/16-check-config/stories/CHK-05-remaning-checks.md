@@ -1,7 +1,7 @@
 # CHK-05 – Git provenance Checks
 
 **Epic:** [EP-16 Check configuration](../EPIC.md)
-**Status:** The accepted Git Check behavior (CHK-R06–CHK-R13) is implemented in [CC-03](CC-03-git-checker.md) using the [CC-02](CC-02-read-check-configs.md) reader. Review and closure are pending. OpenPGP signatures remain untested here.
+**Status:** The accepted Git Check behavior (CHK-R06–CHK-R13) is implemented in [CC-03](CC-03-git-checker.md) using the [CC-02](CC-02-read-check-configs.md) reader. OpenPGP signatures remain untested here (`gpg` is not installed). Evidence: `impl/CC-03.md`.
 
 ## User story
 
