@@ -25,7 +25,7 @@ Preserve existing functioning user flows. Document and verify what the imported 
 | ID | User goal |
 | --- | --- |
 | [SYS-03](stories/done/SYS-03-one-repo-door.md) | One repository is the door for Packs, Claims, Check, and Review. DONE. |
-| SYS-04 | Rename the repository key `hunt` to `search_hints`. |
+| [SYS-04](stories/done/SYS-04-search-hints.md) | Rename the repository key `hunt` to `search_hints`. DONE. |
 | [SYS-05](stories/done/SYS-05-simple-installation.md) | Simple Studio installation including curbcheck, a checker-only choice, and a manual alternative. DONE. |
 | PE-01–PE-10 | Choose Packs; extract, review, edit and sign Requirements |
 | [PE-11](stories/done/PE-11-publish-pack.md) | Export the selected Pack. DONE. |
