@@ -1,6 +1,6 @@
 """AD-01: the CRA text adapter extracts Annex II.
 
-Story: docs/agile/epics/14-regulation-adapters/stories/AD-01-cra-annex-ii.md
+Story: docs/agile/epics/14-regulation-adapters/stories/done/AD-01-cra-annex-ii.md
 Criteria: AD1-R01 (Annex II is ready on the text adapter), AD1-R02 (provisions
 match the 14 loci the story names), AD1-R03 (no hunt YAML or claim package).
 

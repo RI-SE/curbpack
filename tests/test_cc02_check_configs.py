@@ -1,6 +1,6 @@
 """CC-02 — curbcheck reads the Check descriptions listed in curbpack.json check_configs.
 
-Story: docs/agile/epics/16-check-config/stories/CC-02-read-check-configs.md.
+Story: docs/agile/epics/done/16-check-config/stories/done/CC-02-read-check-configs.md.
 The format under test is the one CC-01 wrote in docs/reference/curbcheck-cli.md
 ("Extra Check descriptions") and docs/reference/workspace.md §2.2 (`check_configs`).
 
