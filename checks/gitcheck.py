@@ -30,6 +30,7 @@ _GIT_ENV_DROP = frozenset(
 def _git_child_env() -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if key not in _GIT_ENV_DROP}
     env["GIT_LITERAL_PATHSPECS"] = "1"
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
     return env
 
 
@@ -324,3 +325,89 @@ def run_git_author(repo: Path, args: dict) -> dict:
         listed = " and ".join(mismatches)
         return {"status": "fail", "detail": f"{relative} author {listed}; commit {commit}"}
     return {"status": "pass"}
+
+
+def _allowed_signers_file(repo: Path, relative: str) -> Path | None:
+    """Resolve the whole path before Git can read any trust data."""
+    path = Path(relative)
+    if path.anchor or ".." in path.parts:
+        return None
+    try:
+        root = repo.resolve()
+        resolved = (root / path).resolve(strict=True)
+        if root not in resolved.parents or not resolved.is_file():
+            return None
+        # Do not trust worktree-only edits to either a link or its target.
+        target = resolved.relative_to(root)
+        if _prepare_git_path(root, target.as_posix()) is not None:
+            return None
+        if target != path and _prepare_git_path(root, path.as_posix()) is not None:
+            return None
+        return resolved
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _check_signature(repo: Path, args: dict, *, check_signer: bool) -> dict:
+    relative = args["path"]
+    prepared = _prepare_git_path(repo, relative)
+    if prepared is not None:
+        return prepared
+    found = _last_change(repo, relative)
+    if found is None:
+        return {"status": "fail", "detail": f"{relative} has no commit"}
+    commit, _ = found
+
+    def fail(cause: str) -> dict:
+        return {"status": "fail", "detail": f"{cause}; commit {commit}"}
+
+    if "allowed_signers" in args and "openpgp" not in args:
+        trust = _allowed_signers_file(repo, args["allowed_signers"])
+        if trust is None:
+            return fail("missing trust input")
+        config = ("-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={trust}")
+        markers = (b"-----BEGIN SSH SIGNATURE-----",)
+    elif args.get("openpgp") == "repo" and "allowed_signers" not in args:
+        config = ("-c", "gpg.format=openpgp")
+        markers = (b"-----BEGIN PGP SIGNATURE-----", b"-----BEGIN PGP MESSAGE-----")
+    else:
+        return fail("missing trust input")
+
+    # Git auto-detects the signature format even with gpg.format set. A failed
+    # verifier can also report N, so only an absent header means unsigned.
+    raw = _git_run_bytes(repo, "cat-file", "commit", commit)
+    if raw is None:
+        return fail("git is unavailable")
+    if raw.returncode:
+        return fail("rejected signature")
+    header = raw.stdout.partition(b"\n\n")[0]
+    prefix = b"gpgsig-sha256 " if len(commit) == 64 else b"gpgsig "
+    signatures = [line[len(prefix):] for line in header.split(b"\n") if line.startswith(prefix)]
+    if not signatures:
+        return fail("missing signature")
+    if len(signatures) != 1 or signatures[0] not in markers:
+        return fail("rejected signature")
+
+    verified = _git_run_bytes(
+        repo, *config, "log", "-1", "--no-show-signature", "--format=format:%G?%x00%GS", commit, "--",
+    )
+    if verified is None:
+        return fail("git is unavailable")
+    status, separator, identity = verified.stdout.partition(b"\0")
+    if verified.returncode or status != b"G" or not separator:
+        return fail("rejected signature")
+    if check_signer:
+        try:
+            if not identity or identity.decode("utf-8") != args.get("signer"):
+                return fail("signer mismatch")
+        except UnicodeDecodeError:
+            return fail("signer is not UTF-8")
+    return {"status": "pass"}
+
+
+def run_git_signed(repo: Path, args: dict) -> dict:
+    return _check_signature(repo, args, check_signer=False)
+
+
+def run_git_signer(repo: Path, args: dict) -> dict:
+    return _check_signature(repo, args, check_signer=True)

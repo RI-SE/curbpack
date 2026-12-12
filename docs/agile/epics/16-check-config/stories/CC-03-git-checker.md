@@ -1,6 +1,6 @@
 # CC-03 — Implement the Git checker
 
-**Status:** Specified 2026-12-10. Not implemented.
+**Status:** Implemented 2026-12-12; review and closure pending. SSH signature tests pass. OpenPGP signatures were not tested because `gpg` is not installed.
 **Epic:** [EP-16 Check configuration](../EPIC.md)
 **Depends on:** [CC-02](CC-02-read-check-configs.md). The Git Checks use that reader. They do not add another one.
 **Step:** 3 of 3.

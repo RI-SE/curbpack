@@ -184,8 +184,8 @@ Paths in args are relative to `--repo`. An absolute path, or a path that contain
 | `contents` | `curbcheck-contents` | Runs |
 | `git_fresh` | `curbcheck-git` | Runs |
 | `git_author` | `curbcheck-git` | Runs |
-| `git_signed` | `curbcheck-git` | Registered. The tool answers that this id is not implemented. |
-| `git_signer` | `curbcheck-git` | Registered. The tool answers that this id is not implemented. |
+| `git_signed` | `curbcheck-git` | Runs |
+| `git_signer` | `curbcheck-git` | Runs |
 | `dep_ban` | `curbcheck-node` | Node: inspects root `package.json` dependency maps for an exact banned version string. |
 | `npm_dep_ban` | `curbcheck-node` | Registry alias id of `dep_ban`. |
 | `manifest_dep_ban` | `curbcheck-node` | Registry alias id of `dep_ban`. |
@@ -245,7 +245,7 @@ Both ids are subcommands of `curbcheck-git`. Each has its own args and its own r
 
 The path must be a regular file or a symlink, tracked, and the same blob as HEAD. A missing path, an untracked path, or a worktree entry that differs from HEAD fails that Check even when other files are clean. The run-level dirty warning is separate: another dirty file can leave `worktree` as `dirty` while this path still passes.
 
-`git` is taken from `PATH`. If the binary cannot be started, the detail is `git is unavailable`. The child process drops `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_NAMESPACE`, `GIT_GLOB_PATHSPECS`, and `GIT_NOGLOB_PATHSPECS`, and sets `GIT_LITERAL_PATHSPECS=1`, so those variables cannot point the Check at a different repository.
+All four Git Checks use `git` from `PATH`. If the binary is missing, the detail is `git is unavailable`. The child process drops `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_NAMESPACE`, `GIT_GLOB_PATHSPECS`, and `GIT_NOGLOB_PATHSPECS`. It sets `GIT_LITERAL_PATHSPECS=1` to treat paths literally and `GIT_NO_REPLACE_OBJECTS=1` so Git ignores replace refs for all four Checks.
 
 `git_fresh` asks how old that commit is, measured from `as_of`, not from the wall clock.
 
@@ -279,12 +279,30 @@ A mismatch reads `SECURITY.md author name 'Other' and email 'other@example.com';
 
 ### `git_signed` and `git_signer`
 
-Both are registered on `curbcheck-git`. This build's handler answers `not implemented`, the Check is `fail`, and later Checks still run. The argument shapes the registry already accepts are in Packs v2 §4.1:
+Both check the last commit reachable from HEAD that changed `path`, without following renames, just like `git_fresh` and `git_author`. An absent or untracked path or one that differs from HEAD fails before signature verification. Each Check has its own result. Neither reads the Claim's `signed` block.
 
 | Check id | Args |
 | --- | --- |
 | `git_signed` | `path`, plus exactly one of `allowed_signers` (a relative path) or `openpgp` with the value `repo` |
 | `git_signer` | `path`, `signer`, plus that same one trust input |
+
+The environment the child process gets, and the use of `git` from `PATH`, are the ones described above for all four Git Checks. `git_signed` passes only when Git reports a good signature (`%G?` = `G`) in the requested format. `git_signer` also requires `signer` to match Git's verified identity (`%GS`) exactly, including case and whitespace. This is the one principal Git reports for SSH, never the author or committer.
+
+- `allowed_signers` selects SSH and requires Git 2.34 or later and `ssh-keygen`. Supply a repository-relative path with no `..` segment. It must resolve to a regular file inside the repository. The checker passes the resolved path as `gpg.ssh.allowedSignersFile` with `gpg.format=ssh`. It rejects escaping symlinks without reading or displaying the outside file. Packs v2 does not specify untracked or dirty trust files. This build requires a tracked file that matches HEAD. For a symlink, both the link and its target must be tracked and clean. A directory symlink in the supplied path fails the Check.
+- `"openpgp": "repo"` selects the repository's OpenPGP Git configuration. An SSH signature cannot pass under this setting, even if the repository trusts the SSH key. Verification of actual OpenPGP signatures was not tested here because `gpg` is not installed.
+
+**Trust the Git configuration before running these Checks.** Git reads its usual system, global and repository settings and inherits `GIT_CONFIG_*` overrides. The repository can choose the verifier Git runs through `gpg.ssh.program`, `gpg.program` or `gpg.openpgp.program`. Claim arguments do not select an executable. The checker adds no trust store and does not request keys itself, but it cannot prevent an OpenPGP verifier from fetching keys.
+
+The checker does not sandbox the verifier or impose a subprocess timeout. [System requirements](../arch/SYSTEM_REQUIREMENTS.md) lists MUST-41 (untrusted command arguments), MUST-44 (resource limits) and MUST-45 (repository configuration that can run commands) as not implemented.
+
+A `pass` has no `detail`. A `fail` names the commit id when found and distinguishes these causes:
+
+- `missing signature`: the commit has no signature header.
+- `rejected signature`: the signature format does not match, or Git cannot confirm a good signature, including a key not listed in the SSH trust file.
+- `missing trust input`: the SSH file is absent, not a regular file, outside the repository or otherwise unusable as a clean tracked file; or the args do not name exactly one valid trust input. The args schema normally stops the second case before the tool runs.
+- `git is unavailable`: the `git` binary is missing.
+- `signer mismatch`: `git_signer` received an empty identity or one different from `signer`.
+- `signer is not UTF-8`: `git_signer` could not decode the identity Git returned.
 
 ### `dep_ban`, `fresh`, and `owned`
 
