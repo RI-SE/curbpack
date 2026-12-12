@@ -1,6 +1,6 @@
 # CC-02 — Read the extra Check configuration files
 
-**Status:** Specified 2026-12-10. Not implemented.
+**Status:** Done 2026-12-12. Evidence: `impl/CC-02.md`. Tests: `tests/test_cc02_check_configs.py`.
 **Epic:** [EP-16 Check configuration](../EPIC.md)
 **Depends on:** [CC-01](CC-01-check-config-format.md). The formats in the two documents are the ones these tests use.
 **Step:** 2 of 3.

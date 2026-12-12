@@ -1,6 +1,6 @@
 # EP-16 — Check configuration
 
-**Status:** Specified 2026-12-10. Not implemented. Not part of the Christmas pilot.
+**Status:** Specified 2026-12-10. CC-01 and CC-02 done 2026-12-12 (`impl/CC-01.md`, `impl/CC-02.md`). CC-03 not implemented. Not part of the Christmas pilot.
 
 **Starts when:** CC-01 is the first step. CC-02 waits for CC-01. CC-03 waits for CC-02.
 
