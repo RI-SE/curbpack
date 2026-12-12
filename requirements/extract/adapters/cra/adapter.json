@@ -40,7 +40,8 @@
       "id": "V",
       "title": "EU declaration of conformity",
       "in_scope": true,
-      "ready": false
+      "ready": true,
+      "fixture": "../../data/annex_v.txt"
     },
     {
       "id": "VI",
