@@ -413,6 +413,7 @@ class IndependentPackageTest(unittest.TestCase):
                 binary.write_bytes(filename.encode())
                 return binary
 
+            sys.path.insert(0, str(ROOT / "scripts" / "release"))
             with patch.dict(sys.modules, {"PyInstaller": object()}), patch(
                 "package_common._build", side_effect=build
             ) as builder, patch("smoke.smoke", return_value=0) as studio_smoke, patch(

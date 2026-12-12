@@ -88,6 +88,8 @@ Exit 0 requires at least one executed Check and every included Claim and Check t
 
 For human review, open **Check** and use the row in **Checks performed**. **Create** or **Continue** opens the review of that run. See section 6.
 
+The Checks this build runs, and what each one asks, are [Which Checks run](../reference/curbcheck-cli.md#which-checks-run) and [Evidence](../concepts/evidence.md). An id that is not in that list is an extra description: [Extra Checks](extra-checks.md). A program of your own is [Write a Check program](../development/write-a-check.md).
+
 ## 4. Investigate and fix a finding
 
 Read the failed Check's detail and its configured arguments. The review queue shows the Requirement, the file, and the Check. Nothing writes a proposed file from a failure. Changing the Check, or the path it names, is a remediation action after the review is signed. See section 6.

@@ -9,6 +9,7 @@
 | [Reviewers](reviewers.md) | Check, the signed review, and remediation through Sign Off. |
 | [Troubleshooting](troubleshooting.md) | Startup, Git, packaging, and a green run that watched the wrong file. |
 | [Pack authors](pack-developers.md) | A Pack, its Requirements, and the Claims that monitor them. |
+| [Extra Checks](extra-checks.md) | A Check this installation does not ship: the description, the Claim entry, and what Studio does with it. |
 
 ## Typical workflow
 
@@ -16,7 +17,7 @@
 2. **Try the reference product.** Delete `SECURITY.md`, run Check, sign the review, restore the file during remediation, re-check, and sign the remediation report. [Getting started](getting-started.md).
 3. **Select a Pack for your repository.** Write `curbpack.json`. Author Requirements in Pack Editor. [Developer guide](developers.md).
 4. **Discover and bind.** Candidates are not Claims. A person saves the Claim and its `checks[]`.
-5. **Run curbcheck.** The browser button or the `curbcheck` command.
+5. **Run curbcheck.** The browser button or the `curbcheck` command. An id this installation does not ship is [Extra Checks](extra-checks.md).
 6. **Fix the product or the Claim.** Read `law_text` and the row detail.
 7. **Run curbcheck again.**
 8. **Compile the report.** [Developer guide](developers.md).

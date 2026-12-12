@@ -182,7 +182,7 @@ Studio installation settings live in `~/.curbpack/curbpack-studio.json`. A produ
 | **Buyer / reviewer** | [Reviewer guide](user-guides/reviewers.md) |
 | **Authority / auditor** | [Reviewer guide](user-guides/reviewers.md) |
 | **Pack author** | [Pack author guide](user-guides/pack-developers.md) |
-| **Builder / product team** | [Developer guide](user-guides/developers.md) · [CI/CD](user-guides/ci-cd.md) |
+| **Builder / product team** | [Developer guide](user-guides/developers.md) · [CI/CD](user-guides/ci-cd.md) · [Extra Checks](user-guides/extra-checks.md) |
 | **Curbpack contributor** | [Development](development/README.md) · [Architecture](arch/ARCHITECTURE.md) · [Stories](agile/README.md) · [Requirements](req/README.md) |
 
 | Goal | Read |
@@ -202,6 +202,7 @@ Studio installation settings live in `~/.curbpack/curbpack-studio.json`. A produ
 | --- | --- |
 | Select Packs for a product | [Packs](concepts/packs.md) and [Packs v2 §2.3](reference/packs2.md#23-repo-config-curbpackjson) |
 | Understand repository evidence and results | [Evidence](concepts/evidence.md) |
+| Add a Check this installation does not ship | [Extra Checks](user-guides/extra-checks.md) · [Write a Check program](development/write-a-check.md) |
 | Understand Extract, Discovery, Check and Review | [Concepts](concepts/README.md) |
 | Prepare material for another person | [Developer guide](user-guides/developers.md) |
 | Review received material | [Reviewer guide](user-guides/reviewers.md) |
