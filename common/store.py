@@ -132,30 +132,30 @@ def save_claim(directory: Path, claim: dict) -> Path:
     return path
 
 
-def read_claim(path: Path) -> tuple[dict, int, int]:
+def read_claim(path: Path, *, extra_checks: dict | None = None) -> tuple[dict, int, int]:
     raw = read_json(path)
     name = f"claim {raw.get('id', '?')}" if isinstance(raw, dict) else "claim"
     if isinstance(raw, dict):
         validate_format_version(raw, name)
-    upgraded = upgrade_stored_claim(raw)
-    document = upgraded if upgraded is not None else validate_claim(raw)
+    upgraded = upgrade_stored_claim(raw, extra_checks=extra_checks)
+    document = upgraded if upgraded is not None else validate_claim(raw, extra_checks=extra_checks)
     if isinstance(raw, dict) and "format_version" in raw and "format_version" not in document:
         document = dict(document)
         document["format_version"] = raw["format_version"]
     return read_format_document(document, name)
 
 
-def load_claim(path: Path) -> dict:
-    document, _read_version, _current_version = read_claim(path)
+def load_claim(path: Path, *, extra_checks: dict | None = None) -> dict:
+    document, _read_version, _current_version = read_claim(path, extra_checks=extra_checks)
     return document
 
 
-def load_claims(directory: Path) -> list[dict]:
+def load_claims(directory: Path, *, extra_checks: dict | None = None) -> list[dict]:
     if not directory.is_dir():
         return []
     claims = []
     for path in sorted(directory.glob("*.json")):
-        claims.append(load_claim(path))
+        claims.append(load_claim(path, extra_checks=extra_checks))
     return claims
 
 

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from checks.dispatch import run_check_tool
-from checks.schema import registry_entry, validate_check_args
+from checks.schema import load_check_configs, registry_entry, validate_entry_args
 from common.canonical import pack_directory_digest, version_digest
 from common.errors import CheckError, ModelError
 from common.jsonio import read_json
@@ -94,16 +94,19 @@ def _git_run(repo: Path, *args: str, input_text: str | None = None) -> subproces
         return None
 
 
-def _execute_check(repo: Path, check: str, args: dict) -> dict:
+def _execute_check(repo: Path, check: str, args: dict, extra_checks: dict | None) -> dict:
     try:
-        validate_check_args(check, args)
+        shipped = registry_entry(check)
+        entry = shipped or (extra_checks or {}).get(check)
+        validate_entry_args(check, args, entry)
     except (CheckError, ModelError) as exc:
         return {"status": "fail", "detail": str(exc)}
-    entry = registry_entry(check)
     command = entry.get("command") if isinstance(entry, dict) else None
     if not isinstance(command, str) or not command.strip():
         return {"status": "fail", "detail": f"check {check!r} has no registered command"}
-    return run_check_tool(repo, command, check, args)
+    return run_check_tool(
+        repo, command, check, args, remediation_hint=entry.get("remediation_hint"), listed=shipped is None
+    )
 
 
 def _check_row(index: int, item: dict, outcome: dict) -> dict:
@@ -186,13 +189,15 @@ def _aggregate(checks: list[dict]) -> str:
     return "pass"
 
 
-def run_claim(repo: Path, claim: dict, *, requirements: list | None = None) -> dict:
+def run_claim(
+    repo: Path, claim: dict, *, requirements: list | None = None, extra_checks: dict | None = None
+) -> dict:
     configured = claim.get("checks") or []
     if not configured:
         raise ModelError(f"claim {claim.get('id', '?')}", "checks", "one or more checks to execute")
     results = []
     for index, item in enumerate(configured):
-        outcome = _execute_check(repo, item["check"], item["args"])
+        outcome = _execute_check(repo, item["check"], item["args"], extra_checks)
         results.append(_check_row(index, item, outcome))
     loaded = requirements if requirements is not None else _requirements_in_repo(
         repo, [{"id": claim.get("pack_id")}]
@@ -207,6 +212,7 @@ def build_run_result(
     *,
     skip: dict[str, str] | None = None,
     requirements: list | None = None,
+    extra_checks: dict | None = None,
 ) -> dict:
     skip = skip or {}
     loaded = requirements if requirements is not None else _requirements_in_repo(repo, packs)
@@ -225,7 +231,7 @@ def build_run_result(
             ]
             rows.append(_claim_result(claim, results, "skipped", loaded))
             continue
-        rows.append(run_claim(repo, claim, requirements=loaded))
+        rows.append(run_claim(repo, claim, requirements=loaded, extra_checks=extra_checks))
     result = {
         "packs": packs,
         "tool": TOOL,
@@ -313,6 +319,9 @@ def run_repository(
     requirement_ids: list[str] | None = None,
 ) -> tuple[dict, int]:
     config = dict(validate_curbpack_config(read_json(repo / "curbpack.json")))
+    extra_checks = {}
+    for row in load_check_configs(repo, config):
+        extra_checks.setdefault(row["id"], row)
     if pack_ids is not None:
         config["packs"] = pack_ids
     if requirement_ids is not None:
@@ -332,10 +341,10 @@ def run_repository(
     selected = selected_requirement_ids(loaded, config)
     claims = [
         claim
-        for claim in load_claims(claims_dir(repo, config))
+        for claim in load_claims(claims_dir(repo, config), extra_checks=extra_checks)
         if claim["requirement_id"] in selected
     ]
-    result = build_run_result(repo, claims, pack_rows, skip=skip, requirements=loaded)
+    result = build_run_result(repo, claims, pack_rows, skip=skip, requirements=loaded, extra_checks=extra_checks)
     return result, process_exit_code(result)
 
 

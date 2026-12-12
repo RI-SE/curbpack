@@ -53,7 +53,7 @@ Run that file with the same arguments. Git is the `git` already on the machine. 
 | `-j` / `--json` | no | Also write `{results_dir}/run-result_<YYYYMMDDTHHMMSSZ>.json`. New file per run. |
 | `-o` / `--out PATH` | no | Also write the run-result JSON object to `PATH` (relative or absolute). Parent directories are created. |
 | `--skip` | no | `claim-id=reason`. Repeat the flag to skip more than one Claim. See [Skip](#skip). |
-| `--add-check DESCRIPTOR` | no | Validate one Check description file, copy it to `check_configs/<id>.json` in `--repo`, and list it in `curbpack.json` `check_configs`. No Check runs. See [Extra Check descriptions](#extra-check-descriptions). |
+| `--add-check DESCRIPTOR` | no | Validate and write `check_configs/<id>.json` in `--repo` and list it in `curbpack.json` `check_configs`. No Check runs. Exit 0 on success, 1 on rejection with a message on stderr. See [Extra Check descriptions](#extra-check-descriptions). |
 
 `--repo` is a path. `--packs` and `--requirements` are id lists. `--repo` is required when the current directory has no `curbpack.json`. `--skip` without an `=` exits 2 and writes nothing:
 
@@ -292,11 +292,13 @@ Both are registered on `curbcheck-git`. This build's handler answers `not implem
 
 ### Extra Check descriptions
 
-**Status.** This section is the format specified by EP-16 CC-01. The reader and the `--add-check` writer are CC-02. A build that does not yet contain CC-02 does not read `check_configs` and rejects that key in `curbpack.json`.
+**Only list descriptions you trust.** The author chooses `command`, which can name any program on the child's `PATH` (`checks/bin` first in a source checkout). curbcheck does not install anything, fetch a URL, or load Check code from the repository or Claim `args`. It does not block a launcher such as `npx` chosen by the repository author. The launcher can download and run code.
 
-An extra description lets a product repository name a Check that runs a program this installation already has. It does not add code. curbcheck does not load Check code from the repository, from Claim `args`, or from a URL, and it does not fetch a URL.
+A listed Check runs in an empty temporary working directory with an absolute `--repo` path. Apart from the installation's own `checks/bin`, curbcheck refuses to start a program that resolves inside the product repository. That refusal or a failure to create the temporary directory gives the same `check tool '<command>' is unavailable` detail and `remediation_hint` as a missing program.
 
 **Shipped registry.** `checks/available_checks.json` stays the list of Checks this installation ships. A row is `id`, `command`, and `args_schema`. A row may also carry `remediation_hint`, a non-empty string. The registry is read on every run, as well as the files listed in `check_configs`. A listed id never replaces a shipped id, and the product repository does not hold a second copy of the shipped rows. Lookup is the shipped registry first, then `check_configs` in order.
+
+Of the shipped programs, only `curbcheck-exist` accepts an id it was not registered under. A new id that names another shipped program cannot pass. A separately installed program must support the new id and the command interface below.
 
 **One description file.** One JSON file describes one Check. A version 1 file has exactly these five keys:
 
@@ -305,8 +307,19 @@ An extra description lets a product repository name a Check that runs a program 
 | `format_version` | Required. The integer `1`. A missing version, or any other value, is not this format. |
 | `id` | A lowercase letter, then lowercase letters, digits, or `_`. |
 | `command` | One executable name: the first character is a letter or digit, and the rest are letters, digits, `.`, `_`, `+`, or `-`. No directory separator, no whitespace, no shell syntax. |
-| `args_schema` | A JSON object: the JSON Schema for that Check's `args`, in the subset the shipped rows use. |
+| `args_schema` | A JSON object describing that Check's `args` in the JSON Schema subset below. |
 | `remediation_hint` | A non-empty string. What to install when `command` cannot be started. A URL belongs in this text. |
+
+**Argument validation.** Every schema, including each nested schema, must be an object. All applicable constraints must hold together, even alongside `oneOf` or `const`. Type-specific constraints apply to values of that kind even when `type` is omitted.
+
+- `type` must be one of `object`, `array`, `string`, `boolean`, `integer`, `number`, or `null`. Other values, including arrays of types, are rejected. `integer` accepts integers only; `number` also accepts floating-point values. Neither accepts booleans.
+- `const` compares the value with the supplied JSON value using Python equality (`true` equals `1` and `false` equals `0`). `oneOf` must be a non-empty array of schemas; exactly one must match.
+- Objects: `properties` maps names to schemas for fields that are present. `required` is an array of field names that must be present. `additionalProperties` must be boolean: `false` rejects unlisted fields; `true` or omission allows them.
+- Arrays: `items` is one schema applied to every item. `minItems` is a non-negative integer giving the minimum count.
+- Strings: `minLength` is a non-negative integer giving the minimum character count. `format` must be a string. Only `date-time` is checked (an RFC 3339 instant); other format names are ignored.
+- Numbers: `minimum` is an inclusive lower bound, integer or floating-point.
+
+All other keywords, including `enum`, `pattern`, and `$ref`, are ignored.
 
 ```json
 {
@@ -329,25 +342,27 @@ The file holds no script, no path to execute, and no URL that curbcheck fetches.
 
 **Which files a repository uses.** `curbpack.json` may contain `check_configs`, an array of repository-relative paths. Each path is one description file. A path is not absolute and has no `..` segment. When the key is absent, there are no extra files. The key does not change `format_version` on `curbpack.json` ([Workspace](workspace.md) §2.2).
 
-**Writer.** `curbcheck --add-check <descriptor.json> --repo <product-repo>` validates the descriptor, copies it to `check_configs/<id>.json` in that repository, and records that relative path in `check_configs`. The same id replaces that file and keeps its place in the array. The command does not run Checks, does not write a run-result file, and does not invoke git. An id that is already in the shipped registry is refused, and `curbpack.json` is left unchanged. `python3 -m checks` accepts the same flag.
+**Studio limitation.** `curbcheck` and `python3 -m checks` read `check_configs`. Curbpack Studio pages do not yet pass listed Checks to the Claim loader, so a Claim using a listed id can fail to load with `unknown check type`. Studio saves `curbpack.json` from a fixed list of keys and drops `check_configs`. Preserving it in Studio is a separate change outside this step.
 
-**Rejected.** An unknown `format_version`, a path or whitespace in `command`, an empty `remediation_hint`, or an extra key is rejected. The same is true of a file that is absent or is not a JSON object. When a run loads a listed file like that, the process exits non-zero with a message that names the file, before any run-result file is written and before any Check program starts. `curbpack.json` is not changed. When `--add-check` rejects a descriptor, the process exits non-zero, no program starts, and the repository files stay as they were.
+**Writer.** `curbcheck --add-check <descriptor.json> --repo <product-repo>` validates the descriptor, writes it to `check_configs/<id>.json`, and re-serialises `curbpack.json` with that relative path in `check_configs`. Both files are written as JSON with sorted keys and two-space indentation. The same id replaces that file and keeps its place in the array. The command does not run Checks, does not write a run-result file, and does not invoke git. An id that is already in the shipped registry is refused, and `curbpack.json` is left unchanged. `python3 -m checks` accepts the same flag.
+
+**Rejected.** An absent file, invalid JSON, a missing or extra description key, or a value outside the format above stops the run. This includes an unknown `format_version`, a path or whitespace in `command`, an empty `remediation_hint`, or a malformed `args_schema` even in an unused property or `oneOf` alternative. The process exits 1 with a message naming the file before any run-result file is written or Check program starts. `curbpack.json` is not changed. When `--add-check` rejects a descriptor, it exits 1, no program starts, and the repository files stay as they were.
 
 **Missing program.** When the `command` of a described Check cannot be started, that Check is `fail`. The detail says the tool is unavailable, and the file's `remediation_hint` is copied onto that result unchanged. The next Check still runs. When the program does start and returns its own `fail` with its own `remediation_hint`, the result keeps the program's detail and the program's hint. The runner does not invent a hint: a shipped row with no `remediation_hint` keeps the unavailable detail and gains none.
 
 **What does not change.** A Claim `checks[]` entry is still `{ "check", "args" }`. No Claim field, Pack field, or run-result field is added. `remediation_hint` on a failed Check is the optional key the run result already has ([Outputs — Run result](outputs.md#run-result)). The runner still starts `<command> <check-id> --repo <path> --args <json>`.
 
-## The three programs the runner starts
+## The programs the runner starts
 
-A repository run does not ask you to pick a tool. For each Check, the runner starts the command named in the registry:
+A repository run does not ask you to pick a tool. For each Check, the runner starts the command named in the registry or listed description:
 
 ```text
 <command> <check-id> --repo <repo> --args <json object>
 ```
 
-`<command>` is `curbcheck-exist`, `curbcheck-contents`, or `curbcheck-git`. Stdout is one JSON object, `{"status":"pass"}` or `{"status":"fail","detail":"..."}`. The repository command copies that into the run result. A pass is kept only when the tool exits 0 and the object says `pass`. Anything else becomes `fail`.
+Stdout is one JSON object, `{"status":"pass"}` or `{"status":"fail","detail":"..."}`. The repository command copies that into the run result. A pass is kept only when the tool exits 0 and the object says `pass`. Anything else becomes `fail`.
 
-From a source checkout the runner puts `checks/bin` on the child's `PATH` and the repository root on `PYTHONPATH`, then starts the script. A packaged build is that same entry in one file. When the file is started with argv0 set to `curbcheck-exist`, `curbcheck-contents`, or `curbcheck-git`, it runs that tool. The Studio application file stays a separate program.
+From a source checkout the runner puts `checks/bin` on the child's `PATH` and the repository root on `PYTHONPATH`, then starts the script. A packaged build is that same entry in one file. When the file is started with argv0 set to `curbcheck-exist`, `curbcheck-contents`, `curbcheck-node`, or `curbcheck-git`, it runs that tool. The Studio application file stays a separate program.
 
 Starting a tool by hand is a debugging interface. Its `-h` lists `check`, `--repo`, and `--args`. A usage error from the tool exits 2. A tool that parsed its arguments and printed a result exits 0, including when `status` is `fail`. Judge the repository command, or the JSON `status`, for the Check outcome.
 
@@ -365,8 +380,9 @@ These stop with an exception on stderr and exit 1. The run result file is left a
 | A Claim's `requirement_id` is not selected | That Claim is omitted; the run continues |
 | `--skip` has an `=` and the reason is empty | `ModelError` asking for a reason |
 | A file listed in `check_configs` is absent, is not JSON, or is not a version 1 description | An error that names that file. No Check program starts. See [Extra Check descriptions](#extra-check-descriptions). |
+| A Claim file contains Check arguments that violate the Check's schema | A `ModelError` while loading the Claim, before any Check program starts. |
 
-A Check that fails validation, or whose tool is missing, does not belong in this list. That Check is a `fail` row, and the result file is written.
+Once the Claims have loaded, a Check that fails during execution or whose tool is missing gets a `fail` row. The run can still write a result file.
 
 ## Related pages
 

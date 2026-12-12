@@ -6,7 +6,7 @@ requires a publisher release: `signed` present, `origin` absent.
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from common.errors import ModelError
 
@@ -288,7 +288,7 @@ def validate_pack(obj: object, *, sealed: bool = False) -> dict:
     return pack
 
 
-def upgrade_stored_claim(document: object) -> dict | None:
+def upgrade_stored_claim(document: object, *, extra_checks: dict | None = None) -> dict | None:
     """Turn a retired `{check, args}` file into a Packs v2 claim.
 
     Returns None when the document is already the current shape. The current
@@ -332,10 +332,10 @@ def upgrade_stored_claim(document: object) -> dict | None:
         value = document.get(field)
         if isinstance(value, str) and value.strip():
             upgraded[field] = value
-    return validate_claim(upgraded)
+    return validate_claim(upgraded, extra_checks=extra_checks)
 
 
-def validate_claim(obj: object) -> dict:
+def validate_claim(obj: object, *, extra_checks: dict | None = None) -> dict:
     claim = _require_dict(obj, "claim")
     name = f"claim {claim.get('id', '?')}"
     forbidden = sorted(set(claim) & FORBIDDEN_CLAIM_FIELDS)
@@ -364,7 +364,7 @@ def validate_claim(obj: object) -> dict:
         _nonempty_str(item, where, "check", required=True)
         if not isinstance(item.get("args"), dict):
             _expect(name, f"checks[{index}].args", "object")
-        validate_check_args(item["check"], item["args"])
+        validate_check_args(item["check"], item["args"], extra_checks=extra_checks)
     if "severity" in claim and claim["severity"] not in SEVERITIES:
         _expect(name, "severity", "high, medium, or critical")
     _validate_signed_block(claim, name, required=False)
@@ -409,7 +409,16 @@ def save_curbpack(path: Path, document: dict) -> Path:
 
 def validate_curbpack_config(obj: object) -> dict:
     config = _require_dict(obj, "curbpack.json")
-    _reject_unknown(config, "curbpack.json", CURBPACK_CONFIG_FIELDS)
+    # Keep the original field diagnostic for configurations without the extension.
+    fields = CURBPACK_CONFIG_FIELDS
+    if "check_configs" in config:
+        fields = fields | {"check_configs"}
+        _string_list(config["check_configs"], "curbpack.json", "check_configs", allow_empty=True)
+        for relative in config["check_configs"]:
+            path = PureWindowsPath(relative)
+            if path.anchor or ".." in path.parts or "\0" in relative:
+                _expect("curbpack.json", "check_configs", f"a repository-relative path, not {relative!r}")
+    _reject_unknown(config, "curbpack.json", fields)
     validate_format_version(config, "curbpack.json")
     _string_list(config.get("packs"), "curbpack.json", "packs", allow_empty=True)
     if "exclude_requirements" in config and "requirements" in config:

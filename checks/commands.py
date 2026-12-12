@@ -12,8 +12,8 @@ _NODE_DEP_BAN_IDS = frozenset({"dep_ban", "npm_dep_ban", "manifest_dep_ban"})
 
 
 def exist_handle(repo: Path, check: str, args: dict) -> dict:
-    if check != "exist":
-        return {"status": "fail", "detail": f"check {check!r} is not a subcommand of curbcheck-exist"}
+    if not isinstance(args.get("paths"), list) or not args["paths"]:
+        return {"status": "fail", "detail": "paths must be a non-empty list"}
     return run_exist(repo, args)
 
 

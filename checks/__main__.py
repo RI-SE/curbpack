@@ -15,7 +15,7 @@ from pathlib import Path
 from checks.commands import contents_handle, exist_handle, git_handle, node_handle
 from checks.defaults import created_curbpack
 from checks.run import new_run_result_path, results_dir, run_repository
-from checks.schema import load_registry
+from checks.schema import add_check, registered_commands
 from checks.toolmain import main as tool_main
 from common.jsonio import dump_text
 from common.store import save_run_result
@@ -28,14 +28,10 @@ _HANDLERS = {
 }
 
 
-def _registered_commands() -> set[str]:
-    return {item["command"] for item in load_registry()["checks"] if isinstance(item.get("command"), str)}
-
-
 def main(argv: list[str] | None = None) -> int:
     raw = sys.argv if argv is None else argv
     command = Path(raw[0]).name
-    if command in _registered_commands():
+    if command in registered_commands():
         return _tool(command, raw[1:])
     return _cli(raw if argv is not None else raw[1:])
 
@@ -84,6 +80,12 @@ def _cli(argv: list[str] | None) -> int:
         help="Product repository. Defaults to the current directory when it contains curbpack.json.",
     )
     parser.add_argument(
+        "--add-check",
+        type=Path,
+        metavar="DESCRIPTOR",
+        help="Validate and register one Check description in the repository without running Checks.",
+    )
+    parser.add_argument(
         "--packs",
         help="Comma-separated pack ids to check this run. Paths still come from curbpack.json.",
     )
@@ -116,6 +118,13 @@ def _cli(argv: list[str] | None) -> int:
             repo = cwd
         else:
             parser.error("--repo is required when the current directory has no curbpack.json")
+    if args.add_check is not None:
+        try:
+            add_check(repo, args.add_check)
+        except (OSError, ValueError) as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        return 0
     pack_ids = _id_list(args.packs)
     if pack_ids is _ID_LIST_ERROR:
         return 2
