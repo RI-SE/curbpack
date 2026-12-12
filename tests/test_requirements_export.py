@@ -469,6 +469,53 @@ class ExportPageTest(unittest.TestCase):
         self.assertNotIn("Git history is separate from Export.", page)
         self.assertNotIn("published/", page)
 
+    def test_open_repository_pack_exports_by_pack_id(self):
+        """Export Pack on a repository row uses that pack, not a catalog document id."""
+        repo = self.root / "product"
+        repo.mkdir()
+        write_json(repo / "curbpack.json", created_curbpack(packs=["cra-baseline"]))
+        pack_dir = repo / "curbpack" / "packs" / "cra-baseline" / "0.1.0"
+        save_pack(
+            pack_dir,
+            {
+                "id": "cra-baseline",
+                "name": "CRA baseline",
+                "version": "0.1.0",
+                "namespace": "RISE/CRA baseline",
+            },
+        )
+        requirement = _plain_requirement("REQ-OPEN")
+        requirement["pack_id"] = "cra-baseline"
+        requirement["namespace"] = "RISE/CRA baseline"
+        save_requirement(pack_dir, requirement)
+        source_before = (pack_dir / "pack.json").read_bytes()
+        save_repos(
+            self.root,
+            add_repo(self.root, load_repos(self.root), name="Product", path=str(repo)),
+        )
+        set_open_repo(self.root, "product")
+        destination = self.root / "outside"
+        destination.mkdir()
+        with _httpd(self.root) as base:
+            try:
+                page = _http_get(base + "/requirements/export?document=cra-baseline")
+                status = 200
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                page = exc.read().decode("utf-8")
+            post_status, body = _http_post(
+                base + "/requirements/export",
+                {"document": "cra-baseline", "destination": str(destination)},
+            )
+        self.assertEqual(status, 200, page)
+        self.assertIn("Export Pack", page)
+        self.assertIn("cra-baseline", page)
+        self.assertNotIn("a known document, not cra-baseline", page)
+        self.assertIn("Exported Pack", body)
+        self.assertEqual(post_status, 200)
+        self.assertTrue((destination / "cra-baseline" / "pack.json").is_file())
+        self.assertEqual((pack_dir / "pack.json").read_bytes(), source_before)
+
     def test_export_page_names_the_selected_copy_and_unsigned_readings(self):
         copy = self._extract("2026-10-13T090000Z")
         mark_selected(self.root, "cra-xml-baseline", copy.name)
