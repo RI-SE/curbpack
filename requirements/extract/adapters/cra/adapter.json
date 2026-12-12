@@ -21,7 +21,8 @@
       "id": "II",
       "title": "Information and instructions to the user",
       "in_scope": true,
-      "ready": false
+      "ready": true,
+      "fixture": "../../data/annex_ii.txt"
     },
     {
       "id": "III",
