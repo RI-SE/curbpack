@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer, 2026-12-12, "RISE/Example är ok" |
-| Current task | Task 1 VERIFIED |
-| Last completed task | Task 1 |
+| Current task | SEC-02 complete |
+| Last completed task | Task 2 |
 | Last verified tests | `python3 tests/cs/workspace_selector.py` — Ran 3 tests, OK. Discover of `tests` — 821 tests, none from this script |
-| Last checkpoint commit | a5d2dae659f279808f7dd95c1620f6b629044fb8 |
+| Last checkpoint commit | df431f176850ea9e788682c98236697dc618c7b3 |
 | RED commit | none |
 | Locked tests | none |
 | Test model | n/a |
@@ -25,7 +25,7 @@
 | Requirements | Story criterion SEC2-R01 in `docs/agile/epics/03-ssdf-security/stories/SEC-02-confine-pack-selection.md`. No new `docs/req/` document. |
 | Packs v2 | Not applicable. The fixture uses the existing required Pack field `namespace`. `docs/reference/packs2.md` is not edited. |
 | Blockers | None |
-| **Exact next action** | Task 2: mark the SEC-02 Still row done, update the EPIC table cell that still says the fixture needs namespace, and move this plan to `impl/SEC-02.md`. Do not mark the epic done. |
+| **Exact next action** | No further implementation step remains. SEC-02 is complete. |
 
 ## Requirements and acceptance mapping
 
@@ -66,9 +66,9 @@
 **Files:** `docs/agile/epics/03-ssdf-security/stories/SEC-02-confine-pack-selection.md` (status and the Still row), `docs/agile/epics/03-ssdf-security/EPIC.md` (only the SEC-02 table cell that says the fixture still needs `namespace`), and `plan/SEC-02.md` moved to `impl/SEC-02.md`. Then `python3 scripts/check_story_plan.py SEC-02 --phase done`.
 **Stop if:** closing would mark the epic done, or would add a symlink check, a POST test, or a change to production code.
 
-- [ ] Story status and Still row updated.
-- [ ] EPIC table cell updated, epic not marked done.
-- [ ] Plan moved to `impl/SEC-02.md` and the done check passes.
+- [x] Story status and Still row updated.
+- [x] EPIC table cell updated, epic not marked done.
+- [x] Plan moved to `impl/SEC-02.md` and the done check passes.
 
 ## Work log
 
@@ -79,6 +79,8 @@
 - **2026-12-12 / Task 0 decision:** The maintainer chose `RISE/Example`. A review for reasons not to approve found none that block. The script stays outside `make test`, and it still only names `house`, `../outside`, and `../external`. Both are the story's 2026-12-11 decision. The two traversal fixtures exist on disk, so if the single-directory check stopped rejecting them the select functions would return those paths and the tests would fail. The symlink case stays out of this story.
 
 - **2026-12-12 / Task 1:** Code model GPT (`gpt-6.3-astra-high`, writer `d6de93df-ebc2-47a2-be44-c96296fac1ed`). It added `'namespace': 'RISE/Example'` to the three `save_pack` dicts in `tests/cs/workspace_selector.py` and one docstring line naming SEC-02 and SEC2-R01. `python3 tests/cs/workspace_selector.py` — Ran 3 tests, OK: three `[PASS]` lines. Discover of `tests` — 821 tests, `COLLECTED []`. `Locked tests` is `none`, so there is no planted fault and no RED commit. Code review (`5263940a-d45f-4a86-86e8-dcdd0743a526`): no Critical or Important. The reviewer removed `_pack_id_name`'s rejection in memory, wrote no file, and both traversal tests then failed with `ModelError not raised`. Minors, not fixed: the new key has a space after the colon and the older keys do not; `assertRaises(ModelError)` does not name the message. The plan forbids any other edit to the script.
+
+- **2026-12-12 / Task 2 close:** Green commit `df431f176850ea9e788682c98236697dc618c7b3`. SEC2-R01 is `python3 tests/cs/workspace_selector.py` — Ran 3 tests, OK, and discover of `tests` — 821 tests, none from this script. The story status and Still row are updated. The EPIC SEC-02 cell no longer says the fixture needs `namespace`. The SEC-01 cell no longer says the script errors before it selects. The epic stays open. No production code changed. No further implementation step remains.
 
 ## Open decisions
 

@@ -1,6 +1,6 @@
 # SEC-02 — Keep Pack selection inside its workspace
 
-**Status:** Updated 2026-12-11 against `select_working_copy` and `select_published_pack`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+**Status:** DONE, 2026-12-12. Evidence and completed plan: `impl/SEC-02.md`. The script is `tests/cs/workspace_selector.py`. The code commit is `df431f176850ea9e788682c98236697dc618c7b3`. There is no locked test: the change is the fixture inside that script. Every row below is Already. Nothing is left.
 
 The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. Decided 2026-12-11: a symlink is not a further check. A write the user may not make is rejected by the operating system. `publish_pack` is not part of this story. Exchange is the VL-02 ZIP. Signature bytes travel with the files, and a missing or invalid signature does not block export or import. The old Publish page, its seal gate, and `publish_pack` are deleted by [PE-12](../../01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
 
@@ -14,8 +14,8 @@ The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` 
 
 A pack id that is one directory name is still selected when that directory is a symlink to a directory outside the workspace. The returned path resolves outside the workspace.
 
-`tests/cs/workspace_selector.py` raises `ModelError` from `save_pack` because the fixture pack has no `namespace`. The select functions are not called. Decided 2026-12-11: the fixture gains `namespace` so the three tests reach `select_working_copy` and `select_published_pack`. The script stays in `tests/cs/`. `make test` does not collect it.
+`tests/cs/workspace_selector.py` gives each fixture pack `"namespace": "RISE/Example"`. `save_pack` succeeds, and the three tests reach `select_working_copy` and `select_published_pack`. `python3 tests/cs/workspace_selector.py` — Ran 3 tests, OK. `house` selects. `../outside` and `../external` raise `ModelError` from those functions. The script stays in `tests/cs/`. `make test` does not collect it: discover of `tests` loads 821 tests and none from this script.
 
-**Still.** The fixture packs in `tests/cs/workspace_selector.py` include `namespace`. A normal id still selects. `../outside` and `../external` still raise `ModelError` from the select functions. `make test` does not collect the script.
+**Still.** Nothing.
 
 The two failing cases in `curbpack-studio-review(2).zip` are no longer relevant. Do not treat them as the current selection. Do not mark that traversal a pilot release blocker.
