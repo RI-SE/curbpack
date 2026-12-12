@@ -1,6 +1,6 @@
 # EP-16 — Check configuration
 
-**Status:** Specified 2026-12-10. CC-01 and CC-02 done 2026-12-12 (`impl/CC-01.md`, `impl/CC-02.md`). CC-03 implemented; review and closure pending. SSH signature tests pass; OpenPGP signatures remain untested here. Not part of the Christmas pilot.
+**Status:** Done 2026-12-12 (CC-01, CC-02 and CC-03; no Git id was stopped). Specified 2026-12-10. CC-01 and CC-02 done 2026-12-12 (`impl/CC-01.md`, `impl/CC-02.md`). CC-03 done 2026-12-12 (`impl/CC-03.md`). All four Git ids run. SSH signatures are tested; a good or rejected OpenPGP signature is not, because `gpg` is not installed here. Not part of the Christmas pilot.
 
 **Starts when:** CC-01 is the first step. CC-02 waits for CC-01. CC-03 waits for CC-02.
 
