@@ -38,7 +38,7 @@ When implementing, map each REQ-PE ID to an executable test or recorded manual a
 ## SYS-02 — cybersecurity suite stays
 
 **Status:** Withdrawn 2026-12-10. `tests/cs/` stays. Do not implement these rows.
-**Source:** [SYS-02](../agile/epics/01-pack-editor/stories/SYS-02-one-test-suite.md).
+**Source:** [SYS-02](../agile/epics/01-pack-editor/stories/done/SYS-02-one-test-suite.md).
 
 | ID | Status | Required observable behavior | Derived from |
 | --- | --- | --- | --- |

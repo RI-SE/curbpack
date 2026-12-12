@@ -1,7 +1,7 @@
 # SYS-02 — Keep the pilot on one test suite
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
-**Status:** Decided 2026-12-10. `tests/cs/` stays. It is the cybersecurity suite, not a unit-test folder. Do not fold it into `tests/test_*.py` and do not delete it.
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
+**Status:** DONE, 2026-12-12. Evidence: `impl/SYS-02.md`. `tests/cs/` stays. It is the cybersecurity suite, not a unit-test folder. Do not fold it into `tests/test_*.py` and do not delete it. Nothing is left.
 
 **As a maintainer**, I want the cybersecurity cases to stay in their own suite, so it is obvious that they test trust boundaries and not ordinary unit behavior.
 

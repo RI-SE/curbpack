@@ -49,7 +49,7 @@ Preserve existing functioning user flows. Document and verify what the imported 
 | [REV-10](stories/done/REV-10-the-next-review.md) | The next review takes in the remedy. DONE. |
 | DOC-04 | One authoritative Packs v2 model and matching JSON Schemas |
 | SYS-01 | Complete and verify the full pilot workflow |
-| [SYS-02](stories/SYS-02-one-test-suite.md) | `tests/cs/` stays as the cybersecurity suite. Not a release blocker. |
+| [SYS-02](stories/done/SYS-02-one-test-suite.md) | `tests/cs/` stays as the cybersecurity suite. Not a release blocker. DONE. |
 
 Story details: [`stories/`](stories/). PE-11 is Export. SYS-03 is the door those pages share.
 
@@ -67,6 +67,6 @@ Story details: [`stories/`](stories/). PE-11 is Export. SYS-03 is the door those
 
 ## Specification status
 
-Pack Editor has draft derived requirements in [`docs/req/pack-editor.md`](../../../req/pack-editor.md). CHK-06 has approved rows CHK-R14–CHK-R17 in [`docs/req/checks.md`](../../../req/checks.md). REV-03 through REV-10 define acceptance in the story and are closed against the behavior already in the code. They live in `stories/done/` and do not add derived requirements in `docs/req/`. CHK-02, CHK-03 and CHK-04 are closed against the 2026-12-08 run and live in `stories/done/`. REV-02 is there too. REV-01 matches Review and nothing is left in that story. SYS-01 remains open. CHK-01, PE-02, PE-08 and PE-12 are closed against the behavior in the code and the 2026-12-11 clicks, and live in `stories/done/`. Git provenance and extra Check files are [EP-16](../16-check-config/EPIC.md). `tests/Review_ACCEPTANCE_SCENARIOS.md` uses the headings REV-06 through REV-10 for an older Discover flow. Those headings are not these stories.
+Pack Editor has draft derived requirements in [`docs/req/pack-editor.md`](../../../req/pack-editor.md). CHK-06 has approved rows CHK-R14–CHK-R17 in [`docs/req/checks.md`](../../../req/checks.md). REV-03 through REV-10 define acceptance in the story and are closed against the behavior already in the code. They live in `stories/done/` and do not add derived requirements in `docs/req/`. CHK-02, CHK-03 and CHK-04 are closed against the 2026-12-08 run and live in `stories/done/`. REV-02 is there too. SYS-04, REV-01, and SYS-02 are closed against the code and live in `stories/done/`. SYS-01 remains open. CHK-01, PE-02, PE-08 and PE-12 are closed against the behavior in the code and the 2026-12-11 clicks, and live in `stories/done/`. Git provenance and extra Check files are [EP-16](../16-check-config/EPIC.md). `tests/Review_ACCEPTANCE_SCENARIOS.md` uses the headings REV-06 through REV-10 for an older Discover flow. Those headings are not these stories.
 
 Open product decisions and provenance rules: [`docs/agile/DECISIONS.md`](../../DECISIONS.md). Packs v2 in the Curbpack repository remains the authoritative persisted data contract. [DOC-04](stories/DOC-04-single-persistent-model.md) proposes one Studio model contract for that data. It is draft and is not authorization to implement.
