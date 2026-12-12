@@ -1,6 +1,6 @@
 # VL-03 — Review Requirement changes in form view
 
-**Epic:** [EP-11 — Pack identity, exchange and traceability](../EPIC.md)
+**Epic:** [EP-11 — Pack identity, exchange and traceability](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/VL-03.md`.
 

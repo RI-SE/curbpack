@@ -1,6 +1,6 @@
 # VL-02 — Import and export Pack ZIP
 
-**Epic:** [EP-11 — Pack identity, exchange and traceability](../EPIC.md)
+**Epic:** [EP-11 — Pack identity, exchange and traceability](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/VL-02.md`.
 

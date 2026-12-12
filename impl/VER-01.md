@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/10-verification-run/stories/VER-01-verification-run.md`
+- **Story:** `docs/agile/epics/done/10-verification-run/stories/done/VER-01-verification-run.md`
 - **Goal:** `make test-curbcheck` clones the pinned product, applies R1, and the seven carried checks pass.
 - **Scope / exclusions:** No `CURBPACK_PACKS_DIR`, no `curbpack check`, no `tmp/curbpack`, no Studio application, no edit of the reference product or `states/R1.sh`.
 - **Baseline:** `python3 -m unittest tests.test_curbcheck_catalogue -v` — 3 OK. `make test-curbcheck` — `claims 7 exit 0`.

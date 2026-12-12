@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/16-check-config/stories/CHK-05-remaning-checks.md`
+- **Story:** `docs/agile/epics/done/16-check-config/stories/CHK-05-remaning-checks.md`
 - **Goal:** A user can check Git history for evidence named by a Claim: when it last changed, whether that commit's signature verifies, and who authored it or signed it, as separate Check results.
 - **Scope / exclusions:** One Git checker command may back several registered Check ids. Results stay in the existing `checks[]` and run-result shape. No `owned` implementation, no `dep_ban`, no new Claim schema, no GUI redesign, no EP-02 move. Discovery-form configuration and naming the last-change commit on a passing row stay deferred.
 - **Baseline:** 2026-10-23, outside the sandbox (a sandboxed `git init` fails and is not a product failure). `python3 -m unittest tests.test_m3_claims` — Ran 5 tests, OK. `python3 -m unittest tests.test_m4_checks` — Ran 6 tests, OK. `python3 -m unittest tests.test_discover_claims_ui` — Ran 1 test, OK. `fresh` is registered and evaluates as `fail` with `not implemented` (`tests/test_m3_claims.py`).
@@ -20,7 +20,7 @@
 | Requirements | `docs/req/checks.md` — CHK-R01–CHK-R13 DRAFT. Maintainer accepted OPEN-1 through OPEN-8 on 2026-10-23. |
 | Packs v2 | `docs/reference/packs2.md`, imported from Curbpack `b07b8deb9fed331b493241251087ce7ce648f5e4`. §4 and §4.1 name `git_fresh`, `git_signed`, `git_author`, and `git_signer`. |
 | Blockers | None |
-| **Exact next action** | No further step in this plan. `git_signed` and `git_signer` are [CC-03](../docs/agile/epics/16-check-config/stories/CC-03-git-checker.md). |
+| **Exact next action** | No further step in this plan. `git_signed` and `git_signer` are [CC-03](../docs/agile/epics/done/16-check-config/stories/done/CC-03-git-checker.md). |
 
 ## Requirements and acceptance mapping
 
@@ -110,7 +110,7 @@ The runner looks up the registry `command` and executes it: `<command> <check-id
 
 ### Task 5 — git_signed and git_signer
 
-Struck 2026-12-10. Not a step of this plan. [CC-03](../docs/agile/epics/16-check-config/stories/CC-03-git-checker.md) implements CHK-R09, CHK-R10, and CHK-R12.
+Struck 2026-12-10. Not a step of this plan. [CC-03](../docs/agile/epics/done/16-check-config/stories/done/CC-03-git-checker.md) implements CHK-R09, CHK-R10, and CHK-R12.
 
 ### Task 6 — independent results, copy-through, and the old Checks
 

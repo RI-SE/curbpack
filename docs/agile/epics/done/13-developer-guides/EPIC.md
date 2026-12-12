@@ -1,6 +1,6 @@
 # EP-13 — Developer guides
 
-**Status:** FINISHED 2026-12-11. [DOC-05](stories/DOC-05-document-regulation-adapter.md) is DONE. The guide is `docs/development/regulation-adapter.md`. Three leftover sentences are DOC-06 row DOC6-23.
+**Status:** FINISHED 2026-12-11. [DOC-05](stories/done/DOC-05-document-regulation-adapter.md) is DONE. The guide is `docs/development/regulation-adapter.md`. Three leftover sentences are DOC-06 row DOC6-23.
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-02.
 
@@ -18,7 +18,7 @@ Further how-tos of this kind are new stories here. They are not new epics, and t
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [DOC-05](stories/DOC-05-document-regulation-adapter.md) | One current guide, `docs/development/regulation-adapter.md`. DONE. | — |
+| [DOC-05](stories/done/DOC-05-document-regulation-adapter.md) | One current guide, `docs/development/regulation-adapter.md`. DONE. | — |
 
 DOC-05 is DONE. A further how-to is a new story. It is not authorization to write that page.
 

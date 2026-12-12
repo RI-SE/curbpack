@@ -2,7 +2,7 @@
 
 **Status:** DONE, 2026-12-12. Evidence and completed plan: `impl/AD-02.md`. The red test is `tests/test_ad02_cra_annex_v.py`, locked at `e590e02ea316034345a2dec4843eb3fa3e31fd8b`. The code is `b95013cb1ba3e558366c67a7f0fdf30548704e7a`. Every row below is Already. Nothing is left.
 
-**Epic:** [EP-14 Regulation adapters](../EPIC.md)
+**Epic:** [EP-14 Regulation adapters](../../EPIC.md)
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait on AD-01.
 

@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. Nothing is left in this story. This story is not authorization to change how Checks are found.
 
-Extra Check files are [EP-16](../../16-check-config/EPIC.md). This story is not that design.
+Extra Check files are [EP-16](../../done/16-check-config/EPIC.md). This story is not that design.
 
 **Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
 

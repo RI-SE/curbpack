@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/done/06-migrated-test-suite/stories/TST-01-migrate-testing-docs.md`
+- **Story:** `docs/agile/epics/done/06-migrated-test-suite/stories/done/TST-01-migrate-testing-docs.md`
 - **Goal:** `docs/testing/README.md` states a `python3 -m checks` argv that exits 0 when every carried case has its expected status.
 - **Scope / exclusions:** Write `plan/TST-01.md` and files under `docs/testing/` only. Do not edit application code, `docs/reference/packs2.md`, `docs/reference/test-packs/`, `daniel/ny_sdd/`, `docs/req/`, or `cyberready-test-product`. Derived requirement rows stay in this plan because an extra `docs/req/` file would violate that commit set. No new Packs v2 field. No edit to an `R*` or `PF*` script.
 - **Baseline:** Source tree `docs/testing/` has 9 files (Curbpack `b07b8de`). Reference product HEAD `dee885ffb421e4646fea07fbb4a629616c09efc6`. Studio HEAD `971b1ae`. Probe on 2026-10-24: a temporary archive of that product HEAD, plus `curbpack.json` selecting `cra-baseline`, `house-policy`, and `medtech-iec62304`, plus all 9 claim files from `docs/reference/test-packs/claims/`, run as `python3 -m checks --repo <temp> --packs docs/reference/test-packs --out <temp>/all.json`. Result: claims 9, exit 1. Seven claims `pass`. `HOUSE-DEP-AXIOS-PIN` fails because `curbcheck-dep-ban` is unavailable. `HOUSE-SECRET-PATHS` fails because `.env`, `.env.local`, `credentials.json`, `service-account.json`, and `id_rsa` are absent. The same tree with only the seven passing claim files exits 0. That probe directory sat inside the Studio work tree, so Git reported the Studio worktree dirty. The acceptance run must use a checkout outside this repository.

@@ -20,8 +20,8 @@ The filled `tmp/verification-run.sh` in Curbpack exports `CURBPACK_PACKS_DIR` an
 
 | ID | User goal | Starts when |
 | --- | --- | --- |
-| [VER-01](stories/VER-01-verification-run.md) | `make test-curbcheck` runs the seven carried checks, and the manual rows for that same run | TST-01 is accepted |
-| [VER-02](stories/VER-02-remaining-check-catalogue.md) | The remaining Curbpack catalogue rows live under `tests/check/` with the status they already have | VER-01 is accepted |
+| [VER-01](stories/done/VER-01-verification-run.md) | `make test-curbcheck` runs the seven carried checks, and the manual rows for that same run | TST-01 is accepted |
+| [VER-02](stories/done/VER-02-remaining-check-catalogue.md) | The remaining Curbpack catalogue rows live under `tests/check/` with the status they already have | VER-01 is accepted |
 
 VER-01 does not copy the 32 Executable rows. VER-02 copies the catalogue, including those rows and the human rows. Neither story treats the old `curbpack check` JSON as the observation.
 

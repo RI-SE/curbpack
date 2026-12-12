@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/10-verification-run/stories/VER-02-remaining-check-catalogue.md`
+- **Story:** `docs/agile/epics/done/10-verification-run/stories/done/VER-02-remaining-check-catalogue.md`
 - **Goal:** Every Curbpack suite id is one row under `tests/check/`, with its status kept.
 - **Scope / exclusions:** No second runner for the seven. No row passes by calling `curbpack check`. No edit of an R or PF script.
 - **Baseline:** `python3 -m unittest tests.test_curbcheck_catalogue -v` — 3 OK.

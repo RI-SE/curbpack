@@ -14,15 +14,15 @@ This is sequential work. The three stories are the three steps. A later step doe
 
 EP-01 owns the pilot pages. This epic does not. A Check id and its `args` on a Claim stay the Packs v2 `checks[]` entry. No new Claim field, Pack field, or run-result field.
 
-The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../09-standalone-tools/stories/TL-08-check-module-discovery.md) is not this design.
+The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../../09-standalone-tools/stories/TL-08-check-module-discovery.md) is not this design.
 
 ## Stories
 
 | ID | Step | Depends on |
 | --- | --- | --- |
-| [CC-01](stories/CC-01-check-config-format.md) | Write down the file formats and the documents that define them. | — |
-| [CC-02](stories/CC-02-read-check-configs.md) | Tests first, using `exist` and one bad file. Then curbcheck reads the extra files. New tests pass. Existing Check tests stay green. | CC-01 |
-| [CC-03](stories/CC-03-git-checker.md) | Implement the Git checker. Tests use this repository. New tests pass. The same execution rules hold. | CC-02 |
+| [CC-01](stories/done/CC-01-check-config-format.md) | Write down the file formats and the documents that define them. | — |
+| [CC-02](stories/done/CC-02-read-check-configs.md) | Tests first, using `exist` and one bad file. Then curbcheck reads the extra files. New tests pass. Existing Check tests stay green. | CC-01 |
+| [CC-03](stories/done/CC-03-git-checker.md) | Implement the Git checker. Tests use this repository. New tests pass. The same execution rules hold. | CC-02 |
 
 The Git behavior contract is [CHK-05](stories/CHK-05-remaning-checks.md), moved here from EP-01. CC-03 implements it. CHK-05 is not a fourth step.
 
@@ -32,7 +32,7 @@ The Git behavior contract is [CHK-05](stories/CHK-05-remaning-checks.md), moved 
 - One valid extra file can run the existing `exist` program under its own id.
 - A description this curbcheck does not understand stops the run before a result file. The process exits non-zero.
 - A program that cannot be started is `fail`, with that file's `remediation_hint` copied onto the result. It is not `pass`.
-- The Git Checks in [CC-03](stories/CC-03-git-checker.md) run through that same reader.
+- The Git Checks in [CC-03](stories/done/CC-03-git-checker.md) run through that same reader.
 - `exist` and `contents` keep their current results.
 
 ## Out of scope

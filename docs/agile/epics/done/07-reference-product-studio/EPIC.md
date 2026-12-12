@@ -8,7 +8,7 @@
 
 | ID | User goal | Starts when |
 | --- | --- | --- |
-| [REF-01](stories/REF-01-external-test-studio.md) | Copy the Packs v2 fixture in and describe `python3 -m checks` | DOC-01, DOC-02, PK2-01, and TST-01 are accepted |
+| [REF-01](stories/done/REF-01-external-test-studio.md) | Copy the Packs v2 fixture in and describe `python3 -m checks` | DOC-01, DOC-02, PK2-01, and TST-01 are accepted |
 
 ## Epic acceptance
 

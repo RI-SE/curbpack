@@ -2,7 +2,7 @@
 
 **Status:** DONE.
 
-**Epic:** [EP-07 Reference product, Studio external test](../EPIC.md)
+**Epic:** [EP-07 Reference product, Studio external test](../../EPIC.md)
 
 **Starts when:** DOC-01, DOC-02, PK2-01, and TST-01 are accepted. A suite that merely runs is not the gate. Do not edit the reference product before those four are accepted. Do not edit the Curbpack Studio repository in this story. The fixture path is already in the TST-01 suite text.
 

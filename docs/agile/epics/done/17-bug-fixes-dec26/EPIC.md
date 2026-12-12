@@ -2,7 +2,7 @@
 
 **Status:** FINISHED 2026-12-10. One story, BF-01, is DONE. The record is `impl/BF-01.md`.
 
-**Starts when:** [BF-01](stories/BF-01-pilot-review-fixes.md) is the only story. There is no second step.
+**Starts when:** [BF-01](stories/done/BF-01-pilot-review-fixes.md) is the only story. There is no second step.
 
 ## Goal
 
@@ -18,7 +18,7 @@ EP-01 owns the pilot. This epic corrects four observed defects in that pilot. It
 
 | ID | Step | Depends on |
 | --- | --- | --- |
-| [BF-01](stories/BF-01-pilot-review-fixes.md) | Discovery selection, remedy history, the missing-file remedy, and the Check-page sentence. | — |
+| [BF-01](stories/done/BF-01-pilot-review-fixes.md) | Discovery selection, remedy history, the missing-file remedy, and the Check-page sentence. | — |
 
 ## Epic acceptance
 

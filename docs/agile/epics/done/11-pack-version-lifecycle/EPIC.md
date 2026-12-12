@@ -54,14 +54,14 @@ Requirement
 
 | ID | User goal | Depends on |
 |---|---|---|
-| [VR-00](stories/VR-00-verification-methods.md) | Consistent signature verification and non-blocking export | — |
-| [VL-00](stories/VL-00-Introduce-namespaces.md) | Namespace, origin and status contracts | VR-00 |
-| [VL-01](stories/VL-01-fork-pack-req-at-edit.md) | Take ownership when editing a foreign Pack | VL-00 |
-| [VL-02](stories/VL-02-import-export.md) | Import and export Packs as ZIP through the Requirements workflow | VL-01 |
-| [VL-03](stories/VL-03-Review-changes-in-form.md) | Review Requirement changes in a form instead of JSON diff | VL-02 |
-| [VL-04](stories/VL-04-Bind-claims-to-req.md) | Bind Claims to exact Requirement identities and digests | VL-00 |
-| [VL-05](stories/VL-05-Claims-to-req-resolve.md) | Resolve historical Requirement–Claim–Check chains for Review | VL-04 |
-| [VL-06](stories/VL-06-review-aff-claims-at-req-chng.md) | Show affected Claims after Requirement changes; offer Review, Rebind or Discovery | VL-01, VL-03, VL-04 |
+| [VR-00](stories/done/VR-00-verification-methods.md) | Consistent signature verification and non-blocking export | — |
+| [VL-00](stories/done/VL-00-Introduce-namespaces.md) | Namespace, origin and status contracts | VR-00 |
+| [VL-01](stories/done/VL-01-fork-pack-req-at-edit.md) | Take ownership when editing a foreign Pack | VL-00 |
+| [VL-02](stories/done/VL-02-import-export.md) | Import and export Packs as ZIP through the Requirements workflow | VL-01 |
+| [VL-03](stories/done/VL-03-Review-changes-in-form.md) | Review Requirement changes in a form instead of JSON diff | VL-02 |
+| [VL-04](stories/done/VL-04-Bind-claims-to-req.md) | Bind Claims to exact Requirement identities and digests | VL-00 |
+| [VL-05](stories/done/VL-05-Claims-to-req-resolve.md) | Resolve historical Requirement–Claim–Check chains for Review | VL-04 |
+| [VL-06](stories/done/VL-06-review-aff-claims-at-req-chng.md) | Show affected Claims after Requirement changes; offer Review, Rebind or Discovery | VL-01, VL-03, VL-04 |
 
 ## Placement
 

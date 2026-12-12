@@ -1,6 +1,6 @@
 # VL-00 — Introduce namespace, origin and status contracts
 
-**Epic:** [EP-11 — Pack identity, exchange and traceability](../EPIC.md)
+**Epic:** [EP-11 — Pack identity, exchange and traceability](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/VL-00.md`.
 
