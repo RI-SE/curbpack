@@ -1,6 +1,6 @@
 # EP-14 — Regulation adapters
 
-**Status:** Draft. Updated 2026-12-12 against the adapters. `cra` extracts Annex I, Annex II, Annex V, and Annex VII. `cra-xml` extracts Annex VII. Annex VIII is not ready. AD-01 and AD-02 are done; AD-03 still asks for Annex VIII on the text adapter. Not authorization to implement AD-03.
+**Status:** Draft. Updated 2026-12-12 against the adapters. `cra` extracts Annex I, Annex II, Annex V, Annex VII, and Annex VIII. `cra-xml` extracts Annex VII. AD-01, AD-02, and AD-03 are done. The epic stays Draft.
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-13.
 

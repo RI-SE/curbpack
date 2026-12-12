@@ -1,6 +1,6 @@
 # AD-03 — CRA text adapter extracts Annex VIII
 
-**Status:** Updated 2026-12-12 against the code. The rows marked Already are in the code. The rows marked Still are the rest of this story. The 66 loci are named below. This story is not authorization to implement.
+**Status:** DONE, 2026-12-12. Evidence and completed plan: `impl/AD-03.md`. The red test is `tests/test_ad03_cra_annex_viii.py`, locked at `72642b5c52f12656fe5770f5e0c39f85e35c05ae`. The code is `01da73991080d00b6d53401b7a209c6e963f4944`. Every row below is Already. Nothing is left. The 66 loci are named below. They are not a standing test.
 
 **Epic:** [EP-14 Regulation adapters](../EPIC.md)
 
@@ -8,7 +8,7 @@
 
 **As a Pack author**, I want Annex VIII available on the CRA text adapter, so that the conformity assessment procedures are not only a title in the section list.
 
-The ready CRA extracts are Annex I, Annex II, Annex V, and Annex VII on `requirements/extract/adapters/cra/`, and Annex VII on `requirements/extract/adapters/cra-xml/`. Annex VIII is listed on both adapters and is not ready.
+The ready CRA extracts are Annex I, Annex II, Annex V, Annex VII, and Annex VIII on `requirements/extract/adapters/cra/`, and Annex VII on `requirements/extract/adapters/cra-xml/`. Annex VIII is listed on `cra-xml` and is not ready there.
 
 The list below is the cut the current text atomizer produces from the pinned file. It prefixes Parts I–IV, from `I-1` through `IV-8`, including `IV-3.2(a)`. The pinned Formex package is `requirements/extract/data/official_xml/cra/L_202402847EN.007601.fmx.xml`. A direct extract on that package returns no provisions.
 
@@ -31,9 +31,9 @@ The last paragraph of the file, `A statement has been made with regard to this a
 
 #### AD3-R01 — Annex VIII is ready on the text adapter
 
-**Already.** `requirements/extract/adapters/cra/adapter.json` lists section `VIII` as `in_scope` and not `ready`. It has no `fixture`. `section_provisions` refuses it. `cra-xml` lists `VIII` the same way. The pinned file is `requirements/extract/data/official_xml/cra/L_202402847EN.007601.fmx.xml`. `section_provisions` refuses it there too. A direct `extract_section_provisions` call on that package returns no provisions. The other sections keep the flags in `adapter.json` now.
+**Already.** `requirements/extract/adapters/cra/adapter.json` lists section `VIII` as `in_scope` and `ready`, with `"fixture": "../../data/annex_viii.txt"`. The file is `requirements/extract/data/annex_viii.txt`. `I`, `II`, `V`, and `VII` stay ready with their fixtures. `III`, `IV`, and `VI` stay out of scope and not ready. `cra-xml` lists `VIII` as `in_scope` and not `ready`, with no fixture. The pinned file is `requirements/extract/data/official_xml/cra/L_202402847EN.007601.fmx.xml`. A direct `extract_section_provisions` call on that package returns no provisions. `tests/test_ad03_cra_annex_viii.py` `test_ad3_r01_section_viii_is_ready_with_a_fixture_under_the_studio_adapter` reads `adapter.json` and asserts this.
 
-**Still.**
+**Still.** Nothing.
 
 **Given** the Studio `cra` adapter
 **When** its `adapter.json` is read
@@ -43,9 +43,9 @@ The last paragraph of the file, `A statement has been made with regard to this a
 
 #### AD3-R02 — A person can read the cut in adapter-studio
 
-**Already.** The current cutter's 66 loci are named above, and a point inside a Part keeps that Part prefix. Studio has no Annex VIII fixture yet, and no test reads one. A direct extract on the pinned Formex package returns no provisions.
+**Already.** The fixture is in place. The AI review recorded in `impl/AD-03.md` compared the 66 atoms with the pinned file: the loci match the list above, the wording matches, and the final statement is not an atom. The maintainer decided that review is the evidence. No test asserts a locus or a `law_text`.
 
-**Still.**
+**Still.** Nothing.
 
 **Given** the Annex VIII fixture stored under the Studio adapter
 **When** a person runs adapter-studio on the `cra` text adapter and opens section `VIII`
@@ -56,7 +56,7 @@ The last paragraph of the file, `A statement has been made with regard to this a
 
 ### Do not copy
 
-Claim prompts, hunt maps, and an unaccepted claim package. There is no accepted Requirement package for this annex. The `cra` adapter directory does not contain those files. A standing test of loci or `law_text`.
+Claim prompts, hunt maps, and an unaccepted claim package. There is no accepted Requirement package for this annex. The `cra` adapter directory does not contain those files, and this story added none. A standing test of loci or `law_text`. `test_ad3_do_not_copy_adapter_directory_is_unchanged_and_no_yaml_comes_in` is a narrow guard that passed before and after.
 
 ### Out of scope
 
