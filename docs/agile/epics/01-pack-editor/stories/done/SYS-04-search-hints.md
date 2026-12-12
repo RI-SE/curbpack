@@ -1,8 +1,8 @@
 # SYS-04 — Rename repo hunt to search_hints
 
-**Status:** Decided 2026-10-28 by danielfl. The key rename is in `docs/reference/packs2.md` and the validator. A file that still has `hunt` is rejected.
+**Status:** DONE, 2026-12-12. Evidence: `impl/SYS-04.md`. The key is `search_hints`. A file that still has `hunt` is rejected. No new behavior was added. Nothing is left.
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
 **As a pilot user**, I want the repository search scope in `curbpack.json` to be called `search_hints`, so that the file says what it is.
 
