@@ -461,7 +461,7 @@ class DeviationAssessmentTest(unittest.TestCase):
         ).decode()
         self.assertIn("Save did not write a review. These conditions are not met:", page)
         self.assertIn(first["requirement_digest"], page)
-        self.assertLess(page.index('id="compile-refusal"'), page.index(">Save</button>"))
+        self.assertLess(page.index('id="compile-refusal"'), page.index('id="review-save"'))
 
     def test_review_shows_both_hints_and_the_recorded_requirement(self):
         historical = _requirement()

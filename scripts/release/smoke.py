@@ -122,6 +122,12 @@ def _fill_curbcheck_repo(repo: Path) -> Path:
     _git(repo, "config", "commit.gpgsign", "false")
     _git(repo, "add", "docs/a.md", "package.json")
     _git(repo, "commit", "-m", "add doc", when=when)
+    (repo / ".git-allowed-signers").write_text(
+        "anna@example.com ssh-ed25519 AAAA\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".git-allowed-signers")
+    _git(repo, "commit", "-m", "trust file", when=when)
     pack = draft_pack()
     pack_dir = repo / "curbpack" / "packs" / "cra-baseline" / pack["version"]
     source = dict(extract_annex_vii_risk()["source"])
@@ -224,8 +230,13 @@ def smoke_curbcheck(binary: Path) -> int:
         signed = by_id["claim-signed"]["checks"][0].get("detail", "")
         signer = by_id["claim-signer"]["checks"][0].get("detail", "")
         dep = by_id["claim-dep"]["checks"][0].get("detail", "")
-        if "not implemented" not in signed or "not implemented" not in signer:
-            print("[FAIL] smoke curbcheck git signature checks were not left unimplemented", flush=True)
+        if "missing signature" not in signed.lower() or "missing signature" not in signer.lower():
+            print("[FAIL] smoke curbcheck signature checks did not report a missing signature", flush=True)
+            print(signed, flush=True)
+            print(signer, flush=True)
+            return 1
+        if "not implemented" in signed or "not implemented" in signer:
+            print("[FAIL] smoke curbcheck signature checks are still unimplemented", flush=True)
             return 1
         if "banned pin" not in dep:
             print(f"[FAIL] smoke curbcheck dep_ban detail was {dep!r}", flush=True)
