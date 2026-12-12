@@ -50,6 +50,20 @@ Accepted keys are only those in §2.2.
 | `reports_dir` | yes | `"curbpack/reports"` | Directory for review-report JSON from Compile / Review. |
 | `namespace_base` | yes | `"RISE"` | Publisher base namespace. A new Pack namespace is this value, a slash, and the Pack `name`. Namespace is not a path segment. |
 | `format_version` | no | omitted | Integer contract version of this file. Absent means version 0 and is accepted. The only present value accepted is `1`. It is not a pack release version. |
+| `check_configs` | no | omitted | Array of repository-relative paths. Each path is one extra Check description file ([below](#check_configs)). Absent means no extra files. |
+
+#### `check_configs`
+
+**Status.** Specified by EP-16 CC-01. The reader and the writer are CC-02. A build without CC-02 rejects this key as unknown.
+
+`check_configs` names the extra Check descriptions this repository uses. A path is relative to the repository, is not absolute, and has no `..` segment. The key does not change `format_version` of `curbpack.json`; the other keys and paths in this section stay as stated.
+
+One description file is one JSON object with exactly five keys: `format_version` (the integer `1`), `id` (a lowercase letter, then lowercase letters, digits, or `_`), `command` (one executable name: no directory separator, no whitespace, no shell syntax), `args_schema` (the JSON Schema for that Check's `args`), and `remediation_hint` (a non-empty string; a URL belongs in this text). The file holds no script, no path to execute, and no URL that curbcheck fetches. The full format is in [curbcheck](curbcheck-cli.md#extra-check-descriptions).
+
+- The shipped registry `checks/available_checks.json` is read as well as the listed files. A listed id does not replace a shipped id. Lookup is the shipped registry, then `check_configs` in order.
+- `curbcheck --add-check <descriptor.json> --repo <product-repo>` validates the descriptor, copies it to `check_configs/<id>.json`, and records that relative path in `check_configs`. The same id replaces that file and keeps its place in the array. It does not run Checks and does not invoke git. An id already in the shipped registry is refused, and `curbpack.json` is left unchanged. `python3 -m checks` accepts the same flag.
+- An unknown `format_version`, a path or whitespace in `command`, an empty `remediation_hint`, or an extra key is rejected. A run that loads such a listed file stops before a run-result file and before any Check program starts, and exits non-zero with a message that names the file. `--add-check` exits non-zero and leaves the repository files unchanged.
+- When the `command` of a described Check cannot be started, that Check is `fail` and the file's `remediation_hint` is copied unchanged onto that Check result. A program that starts and returns its own `fail` keeps its own detail and hint. A Claim `checks[]` entry stays `{ "check", "args" }`, and no run-result field is added.
 
 **Dialog → file:** packs and requirements as checkboxes. Ticked packs → `packs`. Unticked requirements → `exclude_requirements`.
 

@@ -1,6 +1,6 @@
 # CC-01 — Write down the Check configuration formats
 
-**Status:** Specified 2026-12-10. Not implemented.
+**Status:** Done 2026-12-12. The formats are in `docs/reference/curbcheck-cli.md` (Extra Check descriptions) and `docs/reference/workspace.md` §2.2 (`check_configs`). Evidence: `impl/CC-01.md`. The reader is [CC-02](CC-02-read-check-configs.md).
 **Epic:** [EP-16 Check configuration](../EPIC.md)
 **Step:** 1 of 3. Documentation only. No runner change.
 
