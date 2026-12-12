@@ -1,7 +1,7 @@
 # CC-01 — Write down the Check configuration formats
 
 **Status:** Done 2026-12-12. The formats are in `docs/reference/curbcheck-cli.md` (Extra Check descriptions) and `docs/reference/workspace.md` §2.2 (`check_configs`). Evidence: `impl/CC-01.md`. The reader is [CC-02](CC-02-read-check-configs.md).
-**Epic:** [EP-16 Check configuration](../EPIC.md)
+**Epic:** [EP-16 Check configuration](../../EPIC.md)
 **Step:** 1 of 3. Documentation only. No runner change.
 
 **As a person who will add a Check,** I want the description file and the list of those files written down, so that the tests and the reader in CC-02 have one format to follow.

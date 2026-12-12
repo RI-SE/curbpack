@@ -8,7 +8,7 @@
 
 | ID | User goal | Starts when |
 | --- | --- | --- |
-| [PK2-01](stories/PK2-01-transform-test-packs.md) | Transform those three Packs from the old format into Packs v2 | Done |
+| [PK2-01](stories/done/PK2-01-transform-test-packs.md) | Transform those three Packs from the old format into Packs v2 | Done |
 
 TST-01 and REF-01 stay blocked until PK2-01 is accepted. Accepting PK2-01 does not allow an edit under `cyberready-test-product`. REF-01 also waits for TST-01.
 

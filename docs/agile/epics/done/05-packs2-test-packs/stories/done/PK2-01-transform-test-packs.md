@@ -1,6 +1,6 @@
 # PK2-01 — Transform the three test Packs
 
-**Epic:** [EP-05 Packs v2 copies of the test Packs](../EPIC.md)
+**Epic:** [EP-05 Packs v2 copies of the test Packs](../../EPIC.md)
 
 **Status:** DONE.
 

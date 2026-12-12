@@ -32,7 +32,6 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 
 ## Waiting on a decision
 
-- **EP-16.** Check configuration, three steps: CC-01 formats, CC-02 read the extra files, CC-03 the Git checker. Specified. Not on the Do list. CHK-05 keeps the Git behavior contract.
 - **DOC-04.** Draft. It is not authorization to generate a second contract.
 - **PE-05.** Still draft, not approved. The Sections page meaning is [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md). PE-07 is closed as covered by PE-08 and PE-09.
 - **Export Pack on an open repository.** Fixed. A Pack Sources row still sends the pack id as `document`. When that id is not a catalog document, export reads the pack in the open repository. A catalog document id still exports the selected working copy. `tests/test_requirements_export.py` `test_open_repository_pack_exports_by_pack_id`.

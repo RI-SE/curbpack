@@ -1,6 +1,6 @@
 # VR-00 — Unified signature verification and non-blocking export
 
-**Epic:** [EP-11 — Pack identity, exchange and traceability](../EPIC.md)
+**Epic:** [EP-11 — Pack identity, exchange and traceability](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/VR-00.md`.
 

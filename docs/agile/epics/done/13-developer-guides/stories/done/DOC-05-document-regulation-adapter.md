@@ -1,10 +1,10 @@
 # DOC-05 — Document how to add a regulation adapter
 
-**Status:** DONE 2026-12-11. The guide is `docs/development/regulation-adapter.md`. The three leftover sentences are [DOC-06](../../04-studio-doc-truth/stories/done/DOC-06-published-reader-docs.md) row DOC6-23.
+**Status:** DONE 2026-12-11. The guide is `docs/development/regulation-adapter.md`. The three leftover sentences are [DOC-06](../../../04-studio-doc-truth/stories/done/DOC-06-published-reader-docs.md) row DOC6-23.
 
-The guide is [Adding a regulation adapter](../../../../../development/regulation-adapter.md). A new page under `docs/development/` is no longer relevant.
+The guide is [Adding a regulation adapter](../../../../../../development/regulation-adapter.md). A new page under `docs/development/` is no longer relevant.
 
-**Epic:** [EP-13 Developer guides](../EPIC.md)
+**Epic:** [EP-13 Developer guides](../../EPIC.md)
 
 **Starts when:** Scheduled. Does not block the EP-01 pilot.
 
@@ -38,13 +38,13 @@ This story does not add an adapter. The pages under `docs/development/adapters/`
 
 ### DOC5-R05 — The older procedure does not point at another tree
 
-**Already.** The guide points at [Official XML sources](../../../../../development/xml-sources.md) and says to run the commands in this checkout. The pinned directories in this tree are `requirements/extract/data/official_xml/cra` and `requirements/extract/data/official_xml/nis2`.
+**Already.** The guide points at [Official XML sources](../../../../../../development/xml-sources.md) and says to run the commands in this checkout. The pinned directories in this tree are `requirements/extract/data/official_xml/cra` and `requirements/extract/data/official_xml/nis2`.
 
 **Still.** Nothing. The pointer, the `cd poc2` lines, and the guide sentence that names those lines are DOC6-23.
 
 ### EP-13 table
 
-**Already.** [Development](../../../../../development/README.md) links the guide.
+**Already.** [Development](../../../../../../development/README.md) links the guide.
 
 **Already.** The row names `docs/development/regulation-adapter.md`.
 

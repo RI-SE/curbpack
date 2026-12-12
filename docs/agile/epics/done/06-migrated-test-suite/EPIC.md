@@ -8,7 +8,7 @@
 
 | ID | User goal | Starts when |
 | --- | --- | --- |
-| [TST-01](stories/TST-01-migrate-testing-docs.md) | Migrate `docs/testing` so the carried cases run on Studio | DOC-01, DOC-02, DOC-03, and PK2-01 are accepted |
+| [TST-01](stories/done/TST-01-migrate-testing-docs.md) | Migrate `docs/testing` so the carried cases run on Studio | DOC-01, DOC-02, DOC-03, and PK2-01 are accepted |
 
 Phase A is the plan. Phase B does not start until that plan names the maintainer and a date.
 

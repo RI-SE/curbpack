@@ -2,7 +2,7 @@
 
 **Status:** DONE, 2026-12-12. Evidence and completed plan: `impl/AD-03.md`. The red test is `tests/test_ad03_cra_annex_viii.py`, locked at `72642b5c52f12656fe5770f5e0c39f85e35c05ae`. The code is `01da73991080d00b6d53401b7a209c6e963f4944`. Every row below is Already. Nothing is left. The 66 loci are named below. They are not a standing test.
 
-**Epic:** [EP-14 Regulation adapters](../EPIC.md)
+**Epic:** [EP-14 Regulation adapters](../../EPIC.md)
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait on AD-01 or AD-02.
 

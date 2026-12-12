@@ -2,7 +2,7 @@
 
 **Status:** DONE. `make test-curbcheck` on 2026-10-25 printed `claims 7 exit 0` and the eleven manual rows. The manual rows are not in the pass count.
 
-**Epic:** [EP-10 Verify curbcheck](../EPIC.md)
+**Epic:** [EP-10 Verify curbcheck](../../EPIC.md)
 
 **Starts when:** TST-01 is accepted. REF-01 is not a gate. A clone of `origin/main` does not contain `external_test/curbpack-studio/`, and the R1 script this story runs is already on the pin.
 

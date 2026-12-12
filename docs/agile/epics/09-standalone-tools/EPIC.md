@@ -24,7 +24,7 @@ CLI commands and package entry-point spelling are settled against the actual pos
 | [TL-05](stories/TL-05-start-compile.md) | Compile command | Decided 2026-12-11. PDF stays `compile-pdf.py`. A later command writes the review-report JSON from `studio/compile/`. |
 | [TL-06](stories/TL-06-start-review.md) | Review command | Decided 2026-12-11. No command. Decisions and signatures stay on the Review page. |
 | [TL-07](stories/TL-07-start-pilot-app.md) | One Studio application | `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
-| [TL-08](stories/TL-08-check-module-discovery.md) | Check module discovery | Superseded. Still: nothing. Extra Check files are [EP-16](../16-check-config/EPIC.md). Not that design. |
+| [TL-08](stories/TL-08-check-module-discovery.md) | Check module discovery | Superseded. Still: nothing. Extra Check files are [EP-16](../done/16-check-config/EPIC.md). Not that design. |
 
 ## Acceptance
 
@@ -37,4 +37,4 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 ## Scope boundary
 
-EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 does not change Check discovery. Extra Check files are [EP-16](../16-check-config/EPIC.md).
+EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 does not change Check discovery. Extra Check files are [EP-16](../done/16-check-config/EPIC.md).

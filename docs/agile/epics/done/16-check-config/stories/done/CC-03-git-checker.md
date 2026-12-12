@@ -1,10 +1,10 @@
 # CC-03 — Implement the Git checker
 
 **Status:** Done 2026-12-12. Evidence: `impl/CC-03.md`. Tests: `tests/test_cc03_git_checker.py` (locked), `tests/test_curbcheck_package.py` (one test edited), `tests/test_cc03_replace_refs.py`. SSH signature tests pass. OpenPGP signatures were not tested because `gpg` is not installed.
-**Epic:** [EP-16 Check configuration](../EPIC.md)
+**Epic:** [EP-16 Check configuration](../../EPIC.md)
 **Depends on:** [CC-02](CC-02-read-check-configs.md). The Git Checks use that reader. They do not add another one.
 **Step:** 3 of 3.
-**Behavior:** [docs/req/checks.md](../../../../req/checks.md) CHK-R06 through CHK-R13, and the Git rows already stated in `docs/reference/packs2.md` and `docs/reference/curbcheck-cli.md`. This story does not reopen those decisions and does not invent a case they do not state.
+**Behavior:** [docs/req/checks.md](../../../../../../req/checks.md) CHK-R06 through CHK-R13, and the Git rows already stated in `docs/reference/packs2.md` and `docs/reference/curbcheck-cli.md`. This story does not reopen those decisions and does not invent a case they do not state.
 
 **As a person checking evidence in a Git repository,** I want the Git Checks to run through curbcheck, so that freshness, signature, author, and signer each return their own result.
 

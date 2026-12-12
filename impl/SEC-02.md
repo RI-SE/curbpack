@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/03-ssdf-security/stories/SEC-02-confine-pack-selection.md`
+- **Story:** `docs/agile/epics/03-ssdf-security/stories/done/SEC-02-confine-pack-selection.md`
 - **Goal:** The three fixture packs in `tests/cs/workspace_selector.py` include `namespace`, so `save_pack` succeeds and the tests reach `select_working_copy` and `select_published_pack`. A normal id still selects. `../outside` and `../external` still raise `ModelError` from those functions. `make test` does not collect the script.
 - **Scope / exclusions:** `tests/cs/workspace_selector.py` only. Add `"namespace": "RISE/Example"` to the three `save_pack` dicts. No production change: `studio/pack/impl/workspace.py`, `requirements/workspace.py`, `common/store.py`, and `common/validate.py` stay as they are. No POST. No symlink check. `publish_pack` is not part of this story. Packs v2 files unchanged. Do not edit `../cyberready-test-product`. Do not push.
 - **Baseline:** Branch `DanielFl/next-click-fix` at `218f523d7ae436adc93016c7fa6c8577fd237d49` (AD-03 closed). `python3 tests/cs/workspace_selector.py` — Ran 3 tests, FAILED (errors=3). Each error is `common.errors.ModelError: pack …: field namespace: expected non-empty string` from `save_pack` → `validate_pack`, before either select function runs. `unittest.defaultTestLoader.discover("tests")` loads 821 tests and none whose id contains `workspace_selector` or `WorkspaceSelector`. `make test` calls that same discover in `scripts/ci/checks/tests.py`. The filename `workspace_selector.py` does not match `test*.py`.
@@ -22,7 +22,7 @@
 | Test model | n/a |
 | Code model | GPT |
 | Planted fault | n/a |
-| Requirements | Story criterion SEC2-R01 in `docs/agile/epics/03-ssdf-security/stories/SEC-02-confine-pack-selection.md`. No new `docs/req/` document. |
+| Requirements | Story criterion SEC2-R01 in `docs/agile/epics/03-ssdf-security/stories/done/SEC-02-confine-pack-selection.md`. No new `docs/req/` document. |
 | Packs v2 | Not applicable. The fixture uses the existing required Pack field `namespace`. `docs/reference/packs2.md` is not edited. |
 | Blockers | None |
 | **Exact next action** | No further implementation step remains. SEC-02 is complete. |
@@ -63,7 +63,7 @@
 
 ### Task 2 — close the story
 
-**Files:** `docs/agile/epics/03-ssdf-security/stories/SEC-02-confine-pack-selection.md` (status and the Still row), `docs/agile/epics/03-ssdf-security/EPIC.md` (only the SEC-02 table cell that says the fixture still needs `namespace`), and `plan/SEC-02.md` moved to `impl/SEC-02.md`. Then `python3 scripts/check_story_plan.py SEC-02 --phase done`.
+**Files:** `docs/agile/epics/03-ssdf-security/stories/done/SEC-02-confine-pack-selection.md` (status and the Still row), `docs/agile/epics/03-ssdf-security/EPIC.md` (only the SEC-02 table cell that says the fixture still needs `namespace`), and `plan/SEC-02.md` moved to `impl/SEC-02.md`. Then `python3 scripts/check_story_plan.py SEC-02 --phase done`.
 **Stop if:** closing would mark the epic done, or would add a symlink check, a POST test, or a change to production code.
 
 - [x] Story status and Still row updated.

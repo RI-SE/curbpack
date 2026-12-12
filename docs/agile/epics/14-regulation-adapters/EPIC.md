@@ -22,9 +22,9 @@ EP-13 DOC-05 documents how to add an adapter. It does not add sections. This epi
 
 | ID | User goal | Source |
 | --- | --- | --- |
-| [AD-01](stories/AD-01-cra-annex-ii.md) | CRA text adapter extracts Annex II | locus list in the story |
-| [AD-02](stories/AD-02-cra-annex-v.md) | CRA text adapter extracts Annex V | locus list in the story |
-| [AD-03](stories/AD-03-cra-annex-viii.md) | CRA text adapter extracts Annex VIII | locus list in the story |
+| [AD-01](stories/done/AD-01-cra-annex-ii.md) | CRA text adapter extracts Annex II | locus list in the story |
+| [AD-02](stories/done/AD-02-cra-annex-v.md) | CRA text adapter extracts Annex V | locus list in the story |
+| [AD-03](stories/done/AD-03-cra-annex-viii.md) | CRA text adapter extracts Annex VIII | locus list in the story |
 
 Draft stories are not permission to implement. AD-02 and AD-03 do not wait on AD-01.
 

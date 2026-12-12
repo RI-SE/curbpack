@@ -1,6 +1,6 @@
 # VL-01 — Take ownership on cross-namespace edit
 
-**Epic:** [EP-11 — Pack identity, exchange and traceability](../EPIC.md)
+**Epic:** [EP-11 — Pack identity, exchange and traceability](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/VL-01.md`.
 

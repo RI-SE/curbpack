@@ -1,6 +1,6 @@
 # TST-01 — Migrate the suite, then run the carried cases
 
-**Epic:** [EP-06 Migrated verification suite](../EPIC.md)
+**Epic:** [EP-06 Migrated verification suite](../../EPIC.md)
 
 **Status:** DONE. Evidence: `impl/TST-01.md`. The ban on moving that file out of `plan/` is lifted. Decided 2026-12-11: `R8`, `R9`, `PF-18`, and `PF-19` are withdrawn from the live suite. This story does not keep them.
 
