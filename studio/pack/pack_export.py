@@ -55,14 +55,18 @@ def _export_model(ws: Workspace, query: dict) -> dict:
 
 
 def _export_document(ws: Workspace, document_id: str) -> tuple[dict, str, Path | None]:
-    """Catalog document, its adapter pack id, and the selected working copy only."""
-    from app.server import _formex_sources
+    """Resolve a catalog selection first, then a pack ID in the open repository."""
+    from app.server import _formex_sources, _locate_repo_pack
 
     if not document_id:
         raise ModelError("export", "document", "a catalog document")
     document = find_document(ensure_catalog(ws.root), document_id)
     if document is None:
-        raise ModelError("catalog", "document", f"a known document, not {document_id}")
+        located = _locate_repo_pack(ws, document_id)
+        if located is None:
+            raise ModelError("catalog", "document", f"a known document, not {document_id}")
+        _repo_id, pack_dir, pack = located
+        return pack, document_id, pack_dir
     adapters = {item["id"]: item for item in _formex_sources()}
     adapter = adapters.get(str(document.get("adapter_id") or ""))
     pack_id = adapter.get("pack_id") if isinstance(adapter, dict) else None
