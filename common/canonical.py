@@ -23,7 +23,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from common.jsonio import dump_text
+from common.jsonio import dump_text, refuse_oversized_file
 
 
 def canonical_json(obj: object) -> str:
@@ -69,6 +69,7 @@ def _bytes_ignoring_format_version(path: Path) -> bytes:
     using that file's newline sequence. Any other bytes, including a trailing
     newline added later, stay in the hash.
     """
+    refuse_oversized_file(path)
     data = path.read_bytes()
     try:
         parsed = json.loads(data)
@@ -91,6 +92,7 @@ def pack_directory_digest(root: Path) -> str:
     for path in sorted(files, key=lambda item: item.relative_to(root).as_posix()):
         rel = path.relative_to(root).as_posix()
         if rel == "pack.json":
+            refuse_oversized_file(path)
             doc = json.loads(path.read_text(encoding="utf-8"))
             data = pack_json_bytes_for_digest(doc)
         else:

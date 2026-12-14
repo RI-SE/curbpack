@@ -80,6 +80,10 @@ class StoryPlanTest(unittest.TestCase):
                 continue
             self.assertEqual([], module.validate_plan(path.read_text(encoding="utf-8"), "done"), path.name)
 
+    def test_story_ids_with_a_digit_count_as_requirement_rows(self):
+        changed = SAMPLE.replace("| CHK-R01 |", "| ARCH2-R01 |")
+        self.assertEqual([], module.validate_plan(changed, "draft"))
+
     def test_template_is_draft_only(self):
         template = (SCRIPT.parents[1] / "plan" / "TEMPLATE.md").read_text()
         self.assertEqual([], module.validate_plan(template, "draft"))
@@ -92,6 +96,23 @@ class StoryPlanTest(unittest.TestCase):
 
     def test_locked_step_accepts_two_families_and_a_full_hash(self):
         self.assertEqual([], module.validate_plan(self.locked_sample(), "checkpoint"))
+
+    def test_locked_step_accepts_one_family_when_the_maintainer_records_a_waiver(self):
+        changed = self.locked_sample(test_model="Grok", code_model="Grok")
+        changed = changed.replace(
+            "| Code model | Grok |",
+            "| Code model | Grok |\n| Family waiver | Maintainer, 2026-12-14. Other-model quota empty. |",
+        )
+        self.assertEqual([], module.validate_plan(changed, "checkpoint"))
+
+    def test_locked_step_rejects_one_family_when_the_waiver_is_empty(self):
+        changed = self.locked_sample(test_model="Grok", code_model="Grok")
+        changed = changed.replace(
+            "| Code model | Grok |",
+            "| Code model | Grok |\n| Family waiver | n/a |",
+        )
+        errors = module.validate_plan(changed, "checkpoint")
+        self.assertIn("Test model and Code model must be different families", errors)
 
     def test_locked_step_rejects_a_short_hash_and_an_unsafe_path(self):
         short = self.locked_sample(red="abc1234", locked="../tests/test_checks.py")

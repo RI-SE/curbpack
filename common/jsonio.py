@@ -8,6 +8,15 @@ import secrets
 import time
 from pathlib import Path
 
+# Saved JSON and pack members larger than this are refused before parse.
+MAX_JSON_FILE_BYTES = 1_048_576
+
+
+def refuse_oversized_file(path: Path) -> None:
+    """Raise ValueError when the file is larger than 1 MiB. Does not read the file."""
+    if path.stat().st_size > MAX_JSON_FILE_BYTES:
+        raise ValueError(f"{path}: file larger than 1 MiB")
+
 
 def dump_text(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
@@ -48,6 +57,7 @@ def read_json(path: Path) -> object:
     denied: PermissionError | None = None
     for _ in range(8):
         try:
+            refuse_oversized_file(path)
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError:
             raise

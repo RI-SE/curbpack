@@ -17,7 +17,7 @@ FIELDS = (
     "Last verified tests", "Last checkpoint commit", "Requirements",
     "Packs v2", "Blockers", "Exact next action",
 )
-LOCK_FIELDS = ("RED commit", "Locked tests", "Test model", "Code model", "Planted fault")
+LOCK_FIELDS = ("RED commit", "Locked tests", "Test model", "Code model", "Family waiver", "Planted fault")
 VALID_STATES = {"DRAFT", "APPROVED", "BLOCKED", "DONE"}
 UNLOCKED = {"none", "n/a", "already present", "manual"}
 
@@ -54,7 +54,7 @@ def validate_plan(text: str, phase: str) -> list[str]:
         errors.append("Plan status must be DRAFT, APPROVED, BLOCKED, or DONE")
     if not re.search(r"^### Task [0-9]+\b", text, flags=re.M):
         errors.append("Missing numbered steps (### Task N ...)")
-    if not re.search(r"^\|\s*(?:REQ-|CHK-R|[A-Z]+-R)[^\n]+\|", text, flags=re.M):
+    if not re.search(r"^\|\s*(?:REQ-|CHK-R|[A-Z][A-Z0-9]*-R)[^\n]+\|", text, flags=re.M):
         errors.append("Requirements/acceptance mapping lacks a real requirement row")
 
     if phase in {"ready", "checkpoint", "done"}:
@@ -71,7 +71,7 @@ def validate_plan(text: str, phase: str) -> list[str]:
         blockers = fields.get("Blockers", "").strip().lower()
         if blockers not in {"none", "none.", "no blockers"}:
             errors.append("Cannot build/complete with blockers; set Blockers = None or stop")
-        if not re.search(r"^\|\s*(?:REQ-|CHK-R|[A-Z]+-R)[^\n]+\|", text, flags=re.M):
+        if not re.search(r"^\|\s*(?:REQ-|CHK-R|[A-Z][A-Z0-9]*-R)[^\n]+\|", text, flags=re.M):
             errors.append("No approved derived requirements")
     if phase in {"checkpoint", "done"}:
         last = fields.get("Last completed task", "").lower()
@@ -145,7 +145,9 @@ def lock_field_errors(fields: dict[str, str]) -> list[str]:
     ):
         errors.append("Record the test writer's model family and the code writer's model family")
     elif test_model.lower() == code_model.lower():
-        errors.append("Test model and Code model must be different families")
+        waiver = fields.get("Family waiver", "")
+        if _placeholder(waiver) or _token(waiver) in UNLOCKED:
+            errors.append("Test model and Code model must be different families")
     planted = fields.get("Planted fault", "")
     if _placeholder(planted) or _token(planted) in UNLOCKED:
         errors.append("Planted fault must record the command and the locked-test failure")
