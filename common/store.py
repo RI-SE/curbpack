@@ -177,14 +177,22 @@ def save_run_result(path: Path, result: dict) -> Path:
     return path
 
 
-def read_run_result(path: Path) -> tuple[dict, int, int]:
-    checked = validate_run_result(read_json(path))
-    return read_format_document(checked, "run result")
+def read_run_result(path: Path):
+    """Load a run result as RunResult. validate_run_result and RunResult both accept the raw dict."""
+    from models.pydantic.run_result import RunResult
+
+    raw = read_json(path)
+    if not isinstance(raw, dict):
+        raise ModelError("run result", "(root)", "object")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    validate_run_result(raw)
+    model = RunResult._load(raw, sealed=False)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_run_result(path: Path) -> dict:
-    document, _read_version, _current_version = read_run_result(path)
-    return document
+    model, _read_version, _current_version = read_run_result(path)
+    return model.model_dump()
 
 
 def load_pack_directory(root: Path) -> tuple[dict, list[dict]]:
