@@ -36,7 +36,7 @@ class DocumentSchemaTest(unittest.TestCase):
     def test_schema_readme_states_packs2_is_normative(self):
         readme = (SCHEMA_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("packs2.md", readme)
-        self.assertIn("do not replace", readme.lower())
+        self.assertIn("not replace them", readme.lower())
 
 
 if __name__ == "__main__":
