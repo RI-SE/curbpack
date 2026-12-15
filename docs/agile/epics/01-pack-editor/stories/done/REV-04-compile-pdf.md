@@ -2,7 +2,7 @@
 
 **Status:** DONE, 2026-10-29. Evidence and completed plan: `impl/REV-04.md`.
 **Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
-**Related:** [REV-03](REV-03-Review-enhancements.md), [TL-05](../../../09-standalone-tools/stories/TL-05-start-compile.md), [ARCH-03](../../../02-modularize-studio/stories/ARCH-03-subsystem-ownership.md).
+**Related:** [REV-03](REV-03-Review-enhancements.md), [TL-05](../../../09-standalone-tools/stories/done/TL-05-start-compile.md), [ARCH-03](../../../02-modularize-studio/stories/ARCH-03-subsystem-ownership.md).
 
 **As the person preparing a review**, I want a readable, monochrome PDF of a compiled review report, so that another person can inspect the results without Studio.
 

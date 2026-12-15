@@ -1,6 +1,6 @@
 # EP-15 — File format versions
 
-**Status:** FMT-01 matches the code as of 2026-12-10. Integer `format_version`. Nothing left in the product. A later step 1 to 2 is a new story. This page is not authorization for that step.
+**Status:** FINISHED 2026-12-15. [FMT-01](stories/done/FMT-01-version-and-upgrade-chain.md) matches the code. Integer `format_version`. Nothing left in the product. A later step 1 to 2 is a new story. This page is not authorization for that step.
 
 **Starts when:** Scheduled. Does not block EP-01. Does not wait for EP-11.
 
@@ -26,7 +26,7 @@ The contract has already moved once without a version on the file. `unsigned_req
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [FMT-01](stories/FMT-01-version-and-upgrade-chain.md) | Read an older file of each kind up to the current format version, in memory, and save only when asked. | — |
+| [FMT-01](stories/done/FMT-01-version-and-upgrade-chain.md) | Read an older file of each kind up to the current format version, in memory, and save only when asked. DONE. | — |
 
 Draft stories are not permission to implement. A later contract change opens its own step story. It does not grow FMT-01.
 

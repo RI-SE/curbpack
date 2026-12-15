@@ -1,6 +1,6 @@
 # DOC-06 — Update the published documents to this repository
 
-**Status:** Updated 2026-12-11. Nästa klick edited every former Still row. The rows marked Already already described current behavior. The rows marked Checked name what was checked. The rows marked No longer relevant are not an edit.
+**Status:** DONE 2026-12-15. Nästa klick (2026-12-11) edited every former Still row. The rows marked Already already described current behavior. The rows marked Checked name what was checked. The rows marked No longer relevant are not an edit.
 
 **Epic:** [EP-04 Studio documentation truth](../../EPIC.md)
 
@@ -16,7 +16,7 @@ Start links **Pack Editor**, **Discovery & Claims**, and **Verification Workflow
 
 The open repository is the one [SYS-03](../../../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. Paths are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. [Workspace](../../../../../../reference/workspace.md) states those fields. `format_version` is an optional integer. Absent means version 0. The only present value is `1`. A Pack release label such as `1.0.0` is `version` on `pack.json`.
 
-`poc2/` is not a directory in this tree. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands. `docs/reference/packs2.md` stays the human/PO-owned Packs v2 contract. [DOC-04](../../../../01-pack-editor/stories/DOC-04-single-persistent-model.md) aligns the implementation. This story does not edit `docs/reference/packs2.md`.
+`poc2/` is not a directory in this tree. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands. `docs/reference/packs2.md` stays the human/PO-owned Packs v2 contract. [DOC-04](../../../../01-pack-editor/stories/done/DOC-04-single-persistent-model.md) aligns the implementation. This story does not edit `docs/reference/packs2.md`.
 
 A page is adapted when every command, path, button, and file it presents as something to do now exists in this tree. This story does not add a page that is not already a row.
 

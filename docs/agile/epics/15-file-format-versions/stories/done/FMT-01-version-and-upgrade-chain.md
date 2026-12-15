@@ -1,12 +1,12 @@
 # FMT-01 — Read an older file up to the current format version
 
-**Status:** Updated 2026-12-10 against the code. The behavior below is already in the code. Nothing in the product is left.
+**Status:** DONE 2026-12-15. Behavior already in the code as of 2026-12-10. Nothing in the product is left. Evidence: `impl/FMT-01.md`.
 
 `format_version` is an integer on the saved file. A missing key is version 0. The Pack release stays `version` in `pack.json`. The on-disk directory stays `<packs_dir>/<pack-id>/<pack-version>/`.
 
 The same load and save rule covers `curbpack.json`, `pack.json`, a Requirement, a Claim, a run result, review items, a review report, and a remedy report.
 
-**Epic:** [EP-15 File format versions](../EPIC.md)
+**Epic:** [EP-15 File format versions](../../EPIC.md)
 
 **As a person opening a saved file,** I want an older file to load as the current format in memory, so that I can read it and convert that one file when I choose.
 

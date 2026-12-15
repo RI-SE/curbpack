@@ -1,6 +1,6 @@
 # EP-09 — Headless CLI interfaces
 
-**Status:** Updated 2026-12-11 against the code. Not authorization to implement the remaining work. The story table matches the stories. TL-08 does not change Check discovery.
+**Status:** CLOSED 2026-12-15. All TL stories moved to `stories/done/` with the 2026-12-11 dispositions. No new Click/argparse CLIs. Not authorization to add a Pack/Claims/Review command. FastAPI routers remain EP-02 / ARCH-01 (parked).
 **Authority:** [EP-02 target architecture](../02-modularize-studio/CURBPACK_ARCHITECTURE.md) and [system architecture](../../../arch/ARCHITECTURE.md).
 
 ## Goal
@@ -17,14 +17,14 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 | ID | Deliverable | Disposition |
 | --- | --- | --- |
-| [TL-01](stories/TL-01-start-requirements.md) | Pack and Requirements command | Decided 2026-12-11. No command. Pack Editor stays the Studio page. |
-| [TL-02](stories/TL-02-start-claims.md) | Claims and Discovery command | Decided 2026-12-11. No command. Discovery and Claims stay the Studio pages. |
-| [TL-03](stories/TL-03-start-scaffold.md) | Scaffold command | Decided 2026-12-11. Stays. Later a standalone component, or possibly a Studio plugin. No command in this story. |
-| [TL-04](stories/TL-04-start-curbcheck.md) | curbcheck command | `scripts/bin/curbcheck` starts `python3 -m checks`. Still: nothing. |
-| [TL-05](stories/TL-05-start-compile.md) | Compile command | Decided 2026-12-11. PDF stays `compile-pdf.py`. A later command writes the review-report JSON from `studio/compile/`. |
-| [TL-06](stories/TL-06-start-review.md) | Review command | Decided 2026-12-11. No command. Decisions and signatures stay on the Review page. |
-| [TL-07](stories/TL-07-start-pilot-app.md) | One Studio application | `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
-| [TL-08](stories/TL-08-check-module-discovery.md) | Check module discovery | Superseded. Still: nothing. Extra Check files are [EP-16](../done/16-check-config/EPIC.md). Not that design. |
+| [TL-01](stories/done/TL-01-start-requirements.md) | Pack and Requirements command | DONE. No command. Pack Editor stays the Studio page. |
+| [TL-02](stories/done/TL-02-start-claims.md) | Claims and Discovery command | DONE. No command. Discovery and Claims stay the Studio pages. |
+| [TL-03](stories/done/TL-03-start-scaffold.md) | Scaffold command | DONE. Later a standalone component, or possibly a Studio plugin. No command in this story. |
+| [TL-04](stories/done/TL-04-start-curbcheck.md) | curbcheck command | DONE. `scripts/bin/curbcheck` starts `python3 -m checks`. Still: nothing. |
+| [TL-05](stories/done/TL-05-start-compile.md) | Compile command | DONE. PDF stays `compile-pdf.py`. A later command for review-report JSON is a new story. |
+| [TL-06](stories/done/TL-06-start-review.md) | Review command | DONE. No command. Decisions and signatures stay on the Review page. |
+| [TL-07](stories/done/TL-07-start-pilot-app.md) | One Studio application | DONE. `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
+| [TL-08](stories/done/TL-08-check-module-discovery.md) | Check module discovery | DONE. Superseded. Extra Check files are [EP-16](../done/16-check-config/EPIC.md). |
 
 ## Acceptance
 

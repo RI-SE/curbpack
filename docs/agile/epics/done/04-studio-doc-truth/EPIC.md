@@ -1,6 +1,6 @@
 # EP-04 — Studio documentation truth
 
-**Status:** DOC-01, DOC-02, and DOC-03 are finished. [DOC-06](stories/done/DOC-06-published-reader-docs.md) remains the open page edits.
+**Status:** FINISHED 2026-12-15. DOC-01, DOC-02, DOC-03, and [DOC-06](stories/done/DOC-06-published-reader-docs.md) are done. DOC-06 Still rows were Checked on 2026-12-11 (Nästa klick).
 
 **Goal:** `daniel/ny_sdd/` ends as the Studio account of the moved baseline.
 
@@ -25,7 +25,7 @@ DOC-03 replaces `docs/architecture/packs.md` with `docs/architecture/packs2.md` 
 | [DOC-01](stories/done/DOC-01-ny-sdd-structure.md) | Mirror the split under `daniel/ny_sdd/` | DONE |
 | [DOC-02](stories/done/DOC-02-curbcheck-requirements.md) | Keep the requirement list, ids and substance | DONE |
 | [DOC-03](stories/done/DOC-03-align-studio-docs.md) | Align the other text with `docs/` and write the delta | DONE |
-| [DOC-06](stories/DOC-06-published-reader-docs.md) | Update the published documents a reader opens from the README | DOC-03 is accepted |
+| [DOC-06](stories/done/DOC-06-published-reader-docs.md) | Update the published documents a reader opens from the README | DONE 2026-12-11 |
 
 ## Epic acceptance
 

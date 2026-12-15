@@ -1,7 +1,7 @@
 # DOC-04 — One authoritative Packs v2 contract and generated schemas
 
-**Status:** In progress under EP-02 stage 4 (2026-12-15). `docs/reference/packs2.md` stays the contract. `curbpack.json` keeps pack ids. This story does not add a version pin. ARCH-02 delivered the Pydantic models; this story owns generated schemas and authority wording.
-**Epic:** [EP-01](../EPIC.md). Coordinate with [VL-00](../../done/11-pack-version-lifecycle/stories/done/VL-00-Introduce-namespaces.md) and [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md).
+**Status:** DONE 2026-12-15. `docs/reference/packs2.md` stays the contract. Generated schemas live in `models/schema/`. Authority tests: `tests/test_doc04_authority.py`, `tests/test_doc04_schemas.py`. Generator: `scripts/generate_document_schemas.py`. Shared models: `impl/ARCH-02.md`. This story does not add a version pin.
+**Epic:** [EP-01](../../EPIC.md). Coordinate with [VL-00](../../../done/11-pack-version-lifecycle/stories/done/VL-00-Introduce-namespaces.md) and [ARCH-02](../../../02-modularize-studio/stories/done/ARCH-02-shared-pydantic-models.md).
 
 **As a developer**, I want one normative persistent-data specification and testable Python/schema implementations, so that Curbpack Studio and Curbcheck agree on the accepted Packs v2 documents.
 
@@ -9,7 +9,7 @@
 
 `docs/reference/packs2.md` is the **human/PO-approved normative specification** for persistent data. It stays at that path; do not relocate it to `docs/models/packs2.md` or make a second normative copy.
 
-Decided 2026-12-14. The shared models are the saved documents named in [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md). `outputs.md` and `studio-internal.md` stay the norms for the documents they own. This story does not copy that list.
+Decided 2026-12-14. The shared models are the saved documents named in [ARCH-02](../../../02-modularize-studio/stories/done/ARCH-02-shared-pydantic-models.md). `outputs.md` and `studio-internal.md` stay the norms for the documents they own. This story does not copy that list.
 
 `models/pydantic/` implements the accepted contract for validation/serialization. **Generate JSON Schema from Pydantic** where needed; JSON Schema and Pydantic do not independently determine normative fields or meaning. If there is a discrepancy, report it and seek a Packs v2 contract decision rather than silently changing the specification. `docs/reference/workspace.md` defines workspace configuration and is updated for VL-00 namespace behavior when VL-00 is accepted.
 

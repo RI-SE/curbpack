@@ -163,7 +163,7 @@ Security defects and confirmed blockers are handled according to their severity 
 
 ## 7a. Custom Checks — 2026-12-10
 
-A Check this installation ships stays in `checks/available_checks.json`. Further Checks are versioned files listed from `curbpack.json` `check_configs`. `curbcheck --add-check` writes one such file. The command name is one executable name. The install text, including any URL, is `remediation_hint` and is copied onto a `fail` result when that program cannot be started. curbcheck does not fetch the URL or load Check code from the repository. The work is [EP-16](epics/done/16-check-config/EPIC.md): CC-01 documents the formats, CC-02 reads the files, CC-03 implements the Git checker. [TL-08](epics/09-standalone-tools/stories/TL-08-check-module-discovery.md) is not that design.
+A Check this installation ships stays in `checks/available_checks.json`. Further Checks are versioned files listed from `curbpack.json` `check_configs`. `curbcheck --add-check` writes one such file. The command name is one executable name. The install text, including any URL, is `remediation_hint` and is copied onto a `fail` result when that program cannot be started. curbcheck does not fetch the URL or load Check code from the repository. The work is [EP-16](epics/done/16-check-config/EPIC.md): CC-01 documents the formats, CC-02 reads the files, CC-03 implements the Git checker. [TL-08](epics/09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not that design.
 
 ## 7b. December 2026 review defects — 2026-12-10
 
