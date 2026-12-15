@@ -1,6 +1,6 @@
 # DOC-04 — One authoritative Packs v2 contract and generated schemas
 
-**Status:** Draft. Not authorization to implement; coordinate execution with accepted VR-00/VL-00 and EP-02 model migration.
+**Status:** In progress under EP-02 stage 4 (2026-12-15). `docs/reference/packs2.md` stays the contract. `curbpack.json` keeps pack ids. This story does not add a version pin. ARCH-02 delivered the Pydantic models; this story owns generated schemas and authority wording.
 **Epic:** [EP-01](../EPIC.md). Coordinate with [VL-00](../../done/11-pack-version-lifecycle/stories/done/VL-00-Introduce-namespaces.md) and [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md).
 
 **As a developer**, I want one normative persistent-data specification and testable Python/schema implementations, so that Curbpack Studio and Curbcheck agree on the accepted Packs v2 documents.
@@ -8,6 +8,8 @@
 ## Authority (decided)
 
 `docs/reference/packs2.md` is the **human/PO-approved normative specification** for persistent data. It stays at that path; do not relocate it to `docs/models/packs2.md` or make a second normative copy.
+
+Decided 2026-12-14. The shared models are the saved documents named in [ARCH-02](../../02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md). `outputs.md` and `studio-internal.md` stay the norms for the documents they own. This story does not copy that list.
 
 `models/pydantic/` implements the accepted contract for validation/serialization. **Generate JSON Schema from Pydantic** where needed; JSON Schema and Pydantic do not independently determine normative fields or meaning. If there is a discrepancy, report it and seek a Packs v2 contract decision rather than silently changing the specification. `docs/reference/workspace.md` defines workspace configuration and is updated for VL-00 namespace behavior when VL-00 is accepted.
 
@@ -19,7 +21,7 @@
 
 ### DOC4-R02 — Pydantic implementation
 
-**Given** a valid accepted Pack, Requirement, Claim, Run Result or Review Report fixture **when** the corresponding Pydantic model validates and serializes it **then** it round-trips without changing accepted fields or signatures; rejected fixtures produce explicit validation failures.
+**Given** a valid accepted fixture for one saved document named in the ARCH-02 decision of 2026-12-14 **when** the corresponding Pydantic model validates and serializes it **then** it round-trips without changing accepted fields or signatures; rejected fixtures produce explicit validation failures.
 
 ### DOC4-R03 — Generated JSON Schema
 

@@ -1,0 +1,108 @@
+{
+  "additionalProperties": false,
+  "description": "The review report document. Fields mirror REPORT_FIELDS in report.py.",
+  "properties": {
+    "appendix": {
+      "items": {},
+      "title": "Appendix",
+      "type": "array"
+    },
+    "assessments": {
+      "anyOf": [
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessments"
+    },
+    "claims": {
+      "items": {},
+      "title": "Claims",
+      "type": "array"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision"
+    },
+    "format_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Format Version"
+    },
+    "items_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Items Digest"
+    },
+    "remove_retired_checks": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Remove Retired Checks"
+    },
+    "requirements": {
+      "items": {},
+      "title": "Requirements",
+      "type": "array"
+    },
+    "run_result": {
+      "additionalProperties": true,
+      "title": "Run Result",
+      "type": "object"
+    },
+    "signed": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signed"
+    }
+  },
+  "required": [
+    "run_result",
+    "requirements",
+    "claims",
+    "appendix"
+  ],
+  "title": "ReviewReport",
+  "type": "object"
+}

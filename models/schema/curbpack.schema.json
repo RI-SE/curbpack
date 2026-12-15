@@ -1,0 +1,98 @@
+{
+  "additionalProperties": false,
+  "description": "The .curbpack config document. Fields mirror CURBPACK_CONFIG_FIELDS.",
+  "properties": {
+    "check_configs": {
+      "anyOf": [
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Check Configs"
+    },
+    "claims_dir": {
+      "title": "Claims Dir",
+      "type": "string"
+    },
+    "exclude_requirements": {
+      "anyOf": [
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exclude Requirements"
+    },
+    "format_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Format Version"
+    },
+    "namespace_base": {
+      "title": "Namespace Base",
+      "type": "string"
+    },
+    "packs": {
+      "items": {},
+      "title": "Packs",
+      "type": "array"
+    },
+    "packs_dir": {
+      "title": "Packs Dir",
+      "type": "string"
+    },
+    "reports_dir": {
+      "title": "Reports Dir",
+      "type": "string"
+    },
+    "requirements": {
+      "anyOf": [
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requirements"
+    },
+    "results_dir": {
+      "title": "Results Dir",
+      "type": "string"
+    },
+    "search_hints": {
+      "additionalProperties": true,
+      "title": "Search Hints",
+      "type": "object"
+    }
+  },
+  "required": [
+    "packs",
+    "search_hints",
+    "packs_dir",
+    "claims_dir",
+    "results_dir",
+    "reports_dir",
+    "namespace_base"
+  ],
+  "title": "CurbpackConfig",
+  "type": "object"
+}
