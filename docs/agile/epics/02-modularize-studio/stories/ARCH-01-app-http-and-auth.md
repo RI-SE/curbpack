@@ -1,6 +1,8 @@
 # ARCH-01 — Thin FastAPI shell and component-owned REST routers
 
-**Status:** Specified. Updated 2026-12-11 against `app/server.py` and `studio/`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
+**Status:** Parked 2026-12-15 until after Christmas. Work-in-progress for the first FastAPI shell lives only on branch `DanielFl/arch01-fastapi` (plan: `plan/ARCH-01.md`). **`main` has no FastAPI app** — `app/server.py` still owns HTTP. Pre-FastAPI work: `plan/pre-fastapi-sprints.md`. This story is not authorization to merge FastAPI onto `main` before that resume.
+
+Updated 2026-12-11 against `app/server.py` and `studio/` (and park note 2026-12-15). The rows marked Already describe **`main`**. The rows marked Still are the rest of this story.
 
 **Epic:** [EP-02](../EPIC.md)
 
@@ -16,9 +18,11 @@ The server is `http.server.ThreadingHTTPServer` in `app/server.py`. `python -m a
 
 ### ARCH1-R02 — The FastAPI shell
 
-**Already.** This tree has no FastAPI application. `studio/*/impl/` does not import FastAPI.
+**Already (on `main`).** No FastAPI application. `studio/*/impl/` does not import FastAPI.
 
-**Still.**
+**Parked (branch `DanielFl/arch01-fastapi` only).** Task 1 drafted a thin `studio/app.py` and one additive Pack route; not merged. Resume after Christmas.
+
+**Still (after resume).**
 
 **Given** a backend operation whose page already lives under its owner
 **When** its route is added

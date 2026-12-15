@@ -1,6 +1,6 @@
 # EP-02 — Migrate to the Curbpack target architecture
 
-**Status:** In progress. Updated 2026-12-11 against the code. Stages 0–3 are recorded in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md). Stages 4–7 are not started. This epic is not authorization to implement the remaining work.
+**Status:** In progress. Updated 2026-12-15. Stages 0–3 are recorded in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md). **Stage 4** (shared Pydantic / ARCH-02 + DOC-04 schemas) is on `main`. **Stage 5 (FastAPI / ARCH-01) is parked** until after Christmas on branch `DanielFl/arch01-fastapi` — see [plan/ARCH-01.md](../../../plan/ARCH-01.md) and [plan/pre-fastapi-sprints.md](../../../plan/pre-fastapi-sprints.md). Stages 6–7 are not started. This epic is not authorization to implement the remaining work.
 **Type:** Behavior-preserving architecture migration, not a feature epic.  
 **Authority:** [CURBPACK_ARCHITECTURE.md](CURBPACK_ARCHITECTURE.md) and the normative overall architecture in `docs/arch/ARCHITECTURE.md`.
 
@@ -31,8 +31,8 @@ The target architecture remains unchanged: **Curbpack Studio** is a modular mono
 
 | ID | Responsibility in the staged migration |
 | --- | --- |
-| [ARCH-01](stories/ARCH-01-app-http-and-auth.md) | The old server still dispatches. Moved handlers live under `studio/`. FastAPI and component routers are not started. |
-| [ARCH-02](stories/ARCH-02-shared-pydantic-models.md) | Shared Pydantic models are not started. Packs v2 stays the contract. |
+| [ARCH-01](stories/ARCH-01-app-http-and-auth.md) | The old server still dispatches on `main`. FastAPI Task 1 exists only on parked branch `DanielFl/arch01-fastapi` (after Christmas). |
+| [ARCH-02](stories/ARCH-02-shared-pydantic-models.md) | Shared Pydantic models and readers are on `main` (ARCH2-R01/R02). Packs v2 stays the contract. |
 | [ARCH-03](stories/ARCH-03-subsystem-ownership.md) | Python pages and the named backend operations live under `studio/`. The old modules re-export them. The leftovers in the story are not done. |
 | [ARCH-04](stories/ARCH-04-thin-gui-pages.md) | The Studio pages are still Python. Converting them to thin TypeScript is not started. |
 | [ARCH-05](stories/ARCH-05-headless-subsystem-tests.md) | The baseline and the stage 0–3 gates are recorded in `MIGRATION_COVERAGE.md`. The later gates are not. |
