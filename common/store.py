@@ -144,22 +144,29 @@ def save_claim(directory: Path, claim: dict) -> Path:
     return path
 
 
-def read_claim(path: Path, *, extra_checks: dict | None = None) -> tuple[dict, int, int]:
+def read_claim(path: Path, *, extra_checks: dict | None = None):
+    """Load a claim as Claim. Retired shape upgrade runs first; then validate_claim and Claim."""
+    from models.pydantic.claim import Claim
+
     raw = read_json(path)
     name = f"claim {raw.get('id', '?')}" if isinstance(raw, dict) else "claim"
-    if isinstance(raw, dict):
-        validate_format_version(raw, name)
+    if not isinstance(raw, dict):
+        raise ModelError("claim", "(root)", "object")
+    validate_format_version(raw, name)
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
     upgraded = upgrade_stored_claim(raw, extra_checks=extra_checks)
-    document = upgraded if upgraded is not None else validate_claim(raw, extra_checks=extra_checks)
-    if isinstance(raw, dict) and "format_version" in raw and "format_version" not in document:
+    document = upgraded if upgraded is not None else raw
+    if "format_version" in raw and "format_version" not in document:
         document = dict(document)
         document["format_version"] = raw["format_version"]
-    return read_format_document(document, name)
+    validate_claim(document, extra_checks=extra_checks)
+    model = Claim._load(document, sealed=False, extra_checks=extra_checks)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_claim(path: Path, *, extra_checks: dict | None = None) -> dict:
-    document, _read_version, _current_version = read_claim(path, extra_checks=extra_checks)
-    return document
+    model, _read_version, _current_version = read_claim(path, extra_checks=extra_checks)
+    return model.model_dump()
 
 
 def load_claims(directory: Path, *, extra_checks: dict | None = None) -> list[dict]:

@@ -35,8 +35,14 @@ class Claim(Document):
     format_version: Optional[int] = None
 
     @classmethod
-    def _shape(cls, raw: object, *, sealed: bool) -> dict:
+    def _shape(cls, raw: object, *, sealed: bool, extra_checks: dict | None = None) -> dict:
         """validate_claim runs the field checks and the format gate; sealed adds the seal gate."""
-        document = validate_claim(raw)
+        document = validate_claim(raw, extra_checks=extra_checks)
         cls._require_seal(document, sealed, "claim")
         return document
+
+    @classmethod
+    def _load(cls, raw: object, *, sealed: bool = False, extra_checks: dict | None = None) -> "Claim":
+        document = cls._shape(raw, sealed=sealed, extra_checks=extra_checks)
+        document = cls._upgrade(document)
+        return cls.model_validate(document)
