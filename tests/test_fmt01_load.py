@@ -203,6 +203,8 @@ class FormatLoadTest(unittest.TestCase):
         before = path.read_bytes()
         loaded = load_claim(path)
         reading, read_version, current_version = read_claim(path)
+        if hasattr(reading, "model_dump"):
+            reading = reading.model_dump()
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(loaded["checks"], [{"check": "exist", "args": {"paths": ["docs/a.md"]}}])
         self.assertNotIn("check", loaded)
@@ -263,6 +265,8 @@ class FormatLoadTest(unittest.TestCase):
         write_json(path, legacy)
         before = path.read_bytes()
         loaded, read_version, current_version = read_claim(path)
+        if hasattr(loaded, "model_dump"):
+            loaded = loaded.model_dump()
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(loaded["format_version"], 1)
         self.assertEqual((read_version, current_version), (1, 1))
