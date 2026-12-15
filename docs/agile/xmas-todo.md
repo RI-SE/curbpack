@@ -32,11 +32,13 @@ The Check page already opens the chosen repository. Paths stay `packs_dir`, `cla
 
 ## Waiting on a decision
 
-- **DOC-04.** Draft. It is not authorization to generate a second contract.
+- **DOC-04.** Implemented on `main` (schemas + authority tests). Status close is Sprint A in `plan/pre-fastapi-sprints.md` — not a second contract.
 - **PE-05.** Still draft, not approved. The Sections page meaning is [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md). PE-07 is closed as covered by PE-08 and PE-09.
 - **Export Pack on an open repository.** Fixed. A Pack Sources row still sends the pack id as `document`. When that id is not a catalog document, export reads the pack in the open repository. A catalog document id still exports the selected working copy. `tests/test_requirements_export.py` `test_open_repository_pack_exports_by_pack_id`.
 - **SYS-02.** Decided. `tests/cs/` stays as the cybersecurity suite. Not a release blocker.
 
 ## Not this Christmas
 
-EP-02, EP-03, EP-08, EP-09, EP-12, EP-14, and EP-15 Update Pack were aligned to the code on 2026-12-11. They are not on the Do list. `open-repo.json` and `product_repos.json` stay in `~/curbpack-studio/workspace` for a checkout and a frozen app. EP-13 is finished. The three leftover sentences are DOC-06 row DOC6-23. The answers from that pass are in the stories. FMT-01 is the only file-format work on the list above.
+EP-02 HTTP migration (**FastAPI / ARCH-01**) is **parked** until after Christmas on branch `DanielFl/arch01-fastapi`. Do not merge it. See [plan/ARCH-01.md](../../plan/ARCH-01.md) and the safe pre-FastAPI sprints in [plan/pre-fastapi-sprints.md](../../plan/pre-fastapi-sprints.md). Stage 4 Pydantic (ARCH-02) is already on `main`.
+
+EP-03, EP-08, EP-09 (beyond status closure), EP-12, EP-14, and EP-15 Update Pack were aligned to the code on 2026-12-11. They are not on the Do list. `open-repo.json` and `product_repos.json` stay in `~/curbpack-studio/workspace` for a checkout and a frozen app. EP-13 is finished. The three leftover sentences are DOC-06 row DOC6-23. The answers from that pass are in the stories. FMT-01 is the only file-format work on the list above (status close in Sprint A).
