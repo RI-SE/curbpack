@@ -117,13 +117,15 @@ def compatibility_forms(candidates: list[dict], *, next_path: str) -> str:
 
 
 def _document_to_save(path: Path, kind: str):
+    from common.canonical import as_dict
+
     reader = _reader(kind)
     if reader is None or not path.is_file():
         return None
     document, read_version, current_version = reader(path)
     if read_version >= current_version:
         return None
-    return document
+    return as_dict(document)
 
 
 def apply_format_upgrade(ws, form: dict) -> str:

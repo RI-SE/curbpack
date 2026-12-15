@@ -30,17 +30,29 @@ def canonical_json(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def without_signed(obj: dict) -> dict:
-    return {key: value for key, value in obj.items() if key != "signed"}
-
-
-def without_format_version(obj: dict) -> dict:
-    if "format_version" not in obj:
+def as_dict(obj: object) -> dict:
+    """Dict view of a saved document. Accepts a plain dict or a Pydantic model."""
+    if isinstance(obj, dict):
         return obj
-    return {key: value for key, value in obj.items() if key != "format_version"}
+    dump = getattr(obj, "model_dump", None)
+    if callable(dump):
+        return dump()
+    raise TypeError(f"document must be a dict or model, got {type(obj).__name__}")
 
 
-def version_digest(obj: dict) -> str:
+def without_signed(obj: object) -> dict:
+    data = as_dict(obj)
+    return {key: value for key, value in data.items() if key != "signed"}
+
+
+def without_format_version(obj: object) -> dict:
+    data = as_dict(obj)
+    if "format_version" not in data:
+        return data
+    return {key: value for key, value in data.items() if key != "format_version"}
+
+
+def version_digest(obj: object) -> str:
     payload = canonical_json(without_signed(without_format_version(obj))).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
