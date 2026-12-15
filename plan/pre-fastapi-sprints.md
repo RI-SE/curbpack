@@ -18,7 +18,7 @@ These sprints run on branch **`DanielFl/pre-fastapi-sprints`** (off current `mai
 | --- | --- |
 | A | Done on this branch (FMT-01, DOC-04, ARCH-02, EP-02 header, EP-15 FINISHED). |
 | B | Done on this branch (EP-09 CLOSED, all TL → `stories/done/`). |
-| C | Checklist written (`plan/SYS-01-sitting-checklist.md`). Waiting on maintainer OK of the 2026-12-11 sitting. |
+| C | Done 2026-12-15. Maintainer accepted the 2026-12-11 sitting; SYS-01 → `stories/done/`; EP-01 FINISHED. |
 | D | Already done in DOC-06 (2026-12-11 Checked rows); EP-04 marked FINISHED. |
 
 ---

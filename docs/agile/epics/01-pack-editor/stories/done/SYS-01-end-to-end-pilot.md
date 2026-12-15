@@ -1,12 +1,12 @@
 # SYS-01 — Demonstrate the complete pilot
 
-**Status:** Sitting 2026-12-11 recorded below. Awaiting maintainer OK (or one fresh sitting) before DONE. Checklist: [plan/SYS-01-sitting-checklist.md](../../../../plan/SYS-01-sitting-checklist.md). Not authorization to add product behavior.
+**Status:** DONE 2026-12-15. Maintainer accepted the 2026-12-11 sitting (confirmed OK). Checklist: [plan/SYS-01-sitting-checklist.md](../../../../../../plan/SYS-01-sitting-checklist.md). Not authorization to add product behavior.
 
 The sitting is on the sibling checkout `../cyberready-test-product`. Daniel does it. The setup is the Christmas list. One pass, one missing-file fail, one skip with a reason, then report and sign.
 
-The repository is the one [SYS-03](done/SYS-03-one-repo-door.md) opened. Paths stay `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. This story does not add a page, a skip control, or a report format.
+The repository is the one [SYS-03](SYS-03-one-repo-door.md) opened. Paths stay `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. This story does not add a page, a skip control, or a report format.
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
 **As a pilot tester**, I want to walk a Requirement, a Claim, a Check, the report, and the signature on that product, so that the sitting shows one application.
 
@@ -26,7 +26,7 @@ The repository is the one [SYS-03](done/SYS-03-one-repo-door.md) opened. Paths s
 
 **Skip.** The Check page has no skip control. `curbcheck --skip claim-id=reason` skips that Claim. With `-j`, the run is written as `run-result_<UTC>.json` under `results_dir`, and Checks performed lists that file. Every check on the Claim is `skipped`, and the detail is the reason. A blank or whitespace reason stops the run, writes nothing, and says a reason for skipped. Review shows pass, fail, and skipped as separate counts. A skip is not a pass. The process exits 1.
 
-**What the result names.** The run names the Pack id and version, the Claim, the Requirement, the check, its arguments, and the evidence path. It records `tool`, `tool_version`, `commit`, and `worktree` as `clean` or `dirty`. Review's technical details show those. A dirty tree is not verification of that commit. The Checks performed row shows that commit beside the outcome, and a dirty tree reads `(dirty)` ([CHK-01](done/CHK-01-select-product-and-packs.md)).
+**What the result names.** The run names the Pack id and version, the Claim, the Requirement, the check, its arguments, and the evidence path. It records `tool`, `tool_version`, `commit`, and `worktree` as `clean` or `dirty`. Review's technical details show those. A dirty tree is not verification of that commit. The Checks performed row shows that commit beside the outcome, and a dirty tree reads `(dirty)` ([CHK-01](CHK-01-select-product-and-packs.md)).
 
 **Report and sign.** Review opens from the Checks performed row. Save writes the decisions to `review_items.json` and writes no report. Sign asks for a signer name, writes `review-report_<stamp>.json`, locks the review, and returns to Check. For a Check-button directory, that report stays in the directory. For a `-j` file, it is written under `reports_dir`. The row then says View. Generate PDF is a separate button once that signed report exists. The Check page does not say that reports are not generated yet.
 
