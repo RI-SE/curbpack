@@ -282,20 +282,25 @@ def merge_items(existing: list[dict], new_items: list[dict]) -> list[dict]:
     return merged
 
 
-def read_review_items(path: Path) -> tuple[dict, int, int]:
-    from common.store import read_format_document
+def read_review_items(path: Path):
+    """Load review_items.json as ReviewItems. The reader gate and ReviewItems both accept the raw dict."""
+    from common.store import CURRENT_FORMAT_VERSION
+    from models.pydantic.review_items import ReviewItems
 
-    document = read_json(path)
-    rows = document.get("items") if isinstance(document, dict) else None
+    raw = read_json(path)
+    rows = raw.get("items") if isinstance(raw, dict) else None
     if not isinstance(rows, list):
         raise ModelError("review_items", "items", "a list")
-    return read_format_document(document, "review_items")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    model = ReviewItems._load(raw, sealed=False)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_items(path: Path) -> list[dict]:
     if not path.is_file():
         return []
-    document, _read_version, _current_version = read_review_items(path)
+    model, _read_version, _current_version = read_review_items(path)
+    document = model.model_dump()
     return [row for row in document["items"] if isinstance(row, dict)]
 
 
@@ -1051,18 +1056,22 @@ def sign_remedy_document(
     return sign_object(document, name=name, private_key=private_key, at=at)
 
 
-def read_remedy_report(path: Path) -> tuple[dict, int, int]:
-    from common.store import read_format_document
+def read_remedy_report(path: Path):
+    """Load a remedy report as RemedyReport. The reader gate and RemedyReport both accept the raw dict."""
+    from common.store import CURRENT_FORMAT_VERSION
+    from models.pydantic.remedy_report import RemedyReport
 
-    document = read_json(path)
-    if not isinstance(document, dict):
+    raw = read_json(path)
+    if not isinstance(raw, dict):
         raise ModelError("remedy report", "(root)", "object")
-    return read_format_document(document, "remedy report")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    model = RemedyReport._load(raw, sealed=False)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_remedy_report(path: Path) -> dict:
-    document, _read_version, _current_version = read_remedy_report(path)
-    return document
+    model, _read_version, _current_version = read_remedy_report(path)
+    return model.model_dump()
 
 
 def save_remedy_report(path: Path, document: dict) -> Path:

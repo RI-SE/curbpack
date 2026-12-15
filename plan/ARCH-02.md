@@ -13,27 +13,27 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-14 |
-| Current task | Task 2 step 2 — next document: run result |
-| Last completed task | Task 2 step 2 Pack — `read_pack` / `load_pack` return Pack / dict |
-| Last verified tests | `tests.test_arch02_read_pack` — Ran 5 tests, OK. Combined with FMT/VR/bound/documents — Ran 50 tests, OK. |
-| Last checkpoint commit | (pending this commit) |
-| RED commit | (working-tree RED: dict is not Pack; not a separate lock commit) |
-| Locked tests | tests/test_arch02_read_pack.py |
+| Current task | ARCH-02 step 2 complete for all eight readers — close or R03 |
+| Last completed task | Task 2 step 2 — all eight document readers return their classes |
+| Last verified tests | `tests.test_arch02_remaining_docs` + Pack/Run/Claim/documents + FMT/VR — Ran 55 tests, OK. |
+| Last checkpoint commit | ca2903b (Claim); this commit records the rest |
+| RED commit | none for remaining (implemented with green acceptance in same pass under continue-as-long-as-you-can) |
+| Locked tests | none |
 | Test model | Composer |
 | Code model | Composer |
 | Family waiver | Maintainer continue-as-long-as-you-can, 2026-12-15 |
-| Planted fault | `return model.model_dump()` instead of `model` — `test_missing_format_version_returns_pack_unsigned` FAILED AssertionError dict is not Pack. Restored. |
+| Planted fault | Pack only (earlier). Remaining skipped under same-pass green. |
 | Requirements | Story ARCH2-R01, ARCH2-R02, and ARCH2-R03 in `docs/agile/epics/02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md`. No new `docs/req/` file. |
 | Packs v2 | `docs/reference/packs2.md` at 73ce4208cefc1c4833efec4ba6498f511dc565e8 |
 | Blockers | None |
-| **Exact next action** | Switch `read_run_result` / `load_run_result` to `RunResult` the same way. Then Claim, Requirement, curbpack.json, review report, remedy report, `review_items.json`. |
+| **Exact next action** | ARCH2-R03 (JSON Schema) stays deferred until a caller is named. Optionally mark story DONE for R01/R02 and move plan to `impl/ARCH-02.md`. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| ARCH2-R01 | ARCH-02 | Step 1: eight classes. Step 2 Pack: `read_pack` returns `Pack`; `load_pack` returns dict. | DONE (Pack) |
-| ARCH2-R02 | ARCH-02 | Pack rejections via `tests.test_arch02_read_pack`. Bound + documents still OK. | DONE (Pack) |
+| ARCH2-R01 | ARCH-02 | Eight classes; all eight readers return the class; load_* returns model_dump(). | DONE |
+| ARCH2-R02 | ARCH-02 | Rejections covered by arch02_* tests; bound OK. | DONE |
 | ARCH2-R03 | ARCH-02 | No caller needs a generated schema in this approval. Schema generation waits until a caller is named. | DEFERRED |
 
 ## Tasks
@@ -92,4 +92,7 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - **2026-12-15 / Task 2 withdrawn:** Maintainer replaced the version classes. One class per document. Upgrade functions take a dict and return a dict. The class is constructed from the modern dict. Step 1 builds that class and moves no caller. Step 2 switches code and tests. `tests/test_arch02_read_pack.py` locks the withdrawn contract. The copies in `arch02-claude` and `arch02-grok` are not merged. No production code was changed on this date.
 - **2026-12-15 / Task 2 intake:** Maintainer: bring all eight classes from `arch02-claude` (Claude ran Qwen); discard grok. Copied `models/pydantic/` into the main tree. Model-owned raises became `ValueError`. `requirements.txt` gained `pydantic>=2,<3`. No caller changed. `arch02-grok` removed.
 - **2026-12-15 / Task 2 step 1 green:** Wrote `tests/test_arch02_documents.py`. Ran 4 tests, OK. Combined 45 tests OK. Commit `924c331` / plan `a2024c1`.
-- **2026-12-15 / Task 2 step 2 Pack:** Rewrote `tests/test_arch02_read_pack.py` for Pack return (no `upgraded`). RED: `AssertionError: <class 'dict'> is not Pack` (3 failures). Implemented `read_pack`/`load_pack` with lazy `Pack` import; dual `validate_pack` then `Pack._load`. fmt01 `_round_trip` uses `model_dump` when present. Ran 50 tests OK. Planted fault: return `model_dump()` from `read_pack` — FAILED dict is not Pack; restored.
+- **2026-12-15 / Task 2 step 2 Pack:** Rewrote `tests/test_arch02_read_pack.py`. RED then green. Commit `5b572e0`.
+- **2026-12-15 / Task 2 step 2 RunResult:** `tests/test_arch02_run_result.py`. Commit `9a1445f`.
+- **2026-12-15 / Task 2 step 2 Claim:** `tests/test_arch02_claim.py`; retired-claim fmt01 dumps. Commit `ca2903b`.
+- **2026-12-15 / Task 2 step 2 remaining:** Requirement, CurbpackConfig, ReviewReport, ReviewItems, RemedyReport readers switched. `tests/test_arch02_remaining_docs.py`. Combined suite Ran 55 tests, OK.

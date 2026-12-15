@@ -235,16 +235,23 @@ def write_report(path: Path, report: dict) -> None:
     write_json(path, stamp_saved_document(validate_report(report)))
 
 
-def read_review_report(path: Path) -> tuple[dict, int, int]:
-    from common.store import read_format_document
+def read_review_report(path: Path):
+    """Load a review report as ReviewReport. validate_report and ReviewReport both accept the raw dict."""
+    from common.store import CURRENT_FORMAT_VERSION
+    from models.pydantic.review_report import ReviewReport
 
-    checked = validate_report(read_json(path))
-    return read_format_document(checked, "review report")
+    raw = read_json(path)
+    if not isinstance(raw, dict):
+        raise ModelError("review report", "(root)", "object")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    validate_report(raw)
+    model = ReviewReport._load(raw, sealed=False)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_report(path: Path) -> dict:
-    document, _read_version, _current_version = read_review_report(path)
-    return document
+    model, _read_version, _current_version = read_review_report(path)
+    return model.model_dump()
 
 
 def replace_saved_report(path: Path, report: dict, *, confirm: bool) -> None:
