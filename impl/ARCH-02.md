@@ -11,22 +11,22 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer, 2026-12-14 |
-| Current task | ARCH-02 step 2 complete for all eight readers — close or R03 |
+| Current task | Story closed |
 | Last completed task | Task 2 step 2 — all eight document readers return their classes |
 | Last verified tests | `tests.test_arch02_remaining_docs` + Pack/Run/Claim/documents + FMT/VR — Ran 55 tests, OK. |
-| Last checkpoint commit | ca2903b (Claim); this commit records the rest |
-| RED commit | none for remaining (implemented with green acceptance in same pass under continue-as-long-as-you-can) |
+| Last checkpoint commit | 0ece5ea Switch the remaining document readers to Pydantic for ARCH-02. |
+| RED commit | none |
 | Locked tests | none |
 | Test model | Composer |
 | Code model | Composer |
 | Family waiver | Maintainer continue-as-long-as-you-can, 2026-12-15 |
-| Planted fault | Pack only (earlier). Remaining skipped under same-pass green. |
-| Requirements | Story ARCH2-R01, ARCH2-R02, and ARCH2-R03 in `docs/agile/epics/02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md`. No new `docs/req/` file. |
+| Planted fault | Pack planted fault earlier; remaining documents same-pass green. |
+| Requirements | Story ARCH2-R01, ARCH2-R02 DONE. ARCH2-R03 deferred (JSON Schema when a caller is named; DOC-04). |
 | Packs v2 | `docs/reference/packs2.md` at 73ce4208cefc1c4833efec4ba6498f511dc565e8 |
 | Blockers | None |
-| **Exact next action** | ARCH2-R03 (JSON Schema) stays deferred until a caller is named. Optionally mark story DONE for R01/R02 and move plan to `impl/ARCH-02.md`. |
+| **Exact next action** | No further ARCH-02 implementation. ARCH2-R03 deferred to DOC-04 / a named schema caller. Continue stage-4 with DOC-04 or ARCH-01 one route. |
 
 ## Requirements and acceptance mapping
 
@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | ARCH2-R01 | ARCH-02 | Eight classes; all eight readers return the class; load_* returns model_dump(). | DONE |
 | ARCH2-R02 | ARCH-02 | Rejections covered by arch02_* tests; bound OK. | DONE |
-| ARCH2-R03 | ARCH-02 | No caller needs a generated schema in this approval. Schema generation waits until a caller is named. | DEFERRED |
+| ARCH2-R03 | ARCH-02 | Deferred: generate JSON Schema from the shared models when a caller is named (DOC-04). | DEFERRED |
 
 ## Tasks
 
@@ -45,7 +45,7 @@
 **Acceptance / stop:** human approval recorded. No production code and no new acceptance test in this task.
 
 - [x] Maintainer approval recorded in the checkpoint.
-- [ ] Baseline command above remains the recorded result.
+- [x] Baseline command above remains the recorded result (FMT/VR still green through step 2).
 
 ### Task 1 — refuse a file larger than 1 MiB before parse
 
@@ -83,6 +83,8 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - [x] Baseline + bound + documents: Ran 45 tests, OK.
 - [x] Green commit `924c33153de06088bc5231f3e44fb178ec2c1923` (pushed on `DanielFl/stage-4-one-route`).
 - [x] Step 2 Pack: `read_pack` returns `Pack` after `validate_pack` + `Pack._load` on the same raw dict; `load_pack` returns `model_dump()`. `tests/test_arch02_read_pack.py` rewritten. `tests/test_fmt01_load.py` dumps Pack before save. Planted fault caught.
+- [x] Step 2 for RunResult, Claim, Requirement, CurbpackConfig, ReviewReport, ReviewItems, RemedyReport. Commits `9a1445f`, `ca2903b`, `0ece5ea`.
+- [x] Story closed for R01/R02; R03 deferred.
 
 ## Work log
 
@@ -95,4 +97,5 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - **2026-12-15 / Task 2 step 2 Pack:** Rewrote `tests/test_arch02_read_pack.py`. RED then green. Commit `5b572e0`.
 - **2026-12-15 / Task 2 step 2 RunResult:** `tests/test_arch02_run_result.py`. Commit `9a1445f`.
 - **2026-12-15 / Task 2 step 2 Claim:** `tests/test_arch02_claim.py`; retired-claim fmt01 dumps. Commit `ca2903b`.
-- **2026-12-15 / Task 2 step 2 remaining:** Requirement, CurbpackConfig, ReviewReport, ReviewItems, RemedyReport readers switched. `tests/test_arch02_remaining_docs.py`. Combined suite Ran 55 tests, OK.
+- **2026-12-15 / Task 2 step 2 remaining:** Requirement, CurbpackConfig, ReviewReport, ReviewItems, RemedyReport readers switched. `tests/test_arch02_remaining_docs.py`. Combined suite Ran 55 tests, OK. Commit `0ece5ea`.
+- **2026-12-15 / close:** Plan status DONE. ARCH2-R03 deferred to DOC-04. Moved to `impl/ARCH-02.md`.
