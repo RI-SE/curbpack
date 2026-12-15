@@ -1,10 +1,10 @@
 # TL-01 — Use Pack and Requirements operations from a command
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
+**Status:** DONE 2026-12-15. Disposition closed per EP-09 (2026-12-11). No command added. Not authorization to implement a CLI.
 
 Pack Editor is a page in the one Studio app. `make start` starts that app. There is no Pack or Requirements command.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a Pack maintainer**, I want Pack and Requirements operations without the Studio pages, so that a script can call the same functions the pages call.
 

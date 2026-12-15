@@ -1,10 +1,10 @@
 # TL-03 — Scaffold from a command, if it stays
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
+**Status:** DONE 2026-12-15. Disposition closed per EP-09 (2026-12-11). No command added. Not authorization to implement a CLI.
 
 Scaffold is a page on the Studio server. The cover does not link it. There is no scaffold command.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a developer**, I want the existing stub write without the Studio page, so that a missing file can be created from a command.
 

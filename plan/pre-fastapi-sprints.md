@@ -2,15 +2,24 @@
 
 **Decided 2026-12-15.** FastAPI / ARCH-01 is **parked** on `DanielFl/arch01-fastapi` until after Christmas. See `plan/ARCH-01.md`.
 
-These sprints run on **`main`**. They must not change runtime product behavior unless a sprint explicitly says so and is verified with `make test` in `.venv` (`pip install -r requirements.txt -r requirements-dev.txt` first). Prefer status/docs moves over code. Stop if a change would require inventing Packs v2 fields, new HTTP behavior, or weakening tests.
+These sprints run on branch **`DanielFl/pre-fastapi-sprints`** (off current `main` / `origin/main`). Do **not** commit this paperwork on `main`. They must not change runtime product behavior unless a sprint explicitly says so and is verified with `make test` in `.venv` (`pip install -r requirements.txt -r requirements-dev.txt` first). Prefer status/docs moves over code. Stop if a change would require inventing Packs v2 fields, new HTTP behavior, or weakening tests.
 
 ## Safety rules (every sprint)
 
-1. Work from `main` (or a short-lived branch off `main`). Do not merge `DanielFl/arch01-fastapi`.
+1. Work on `DanielFl/pre-fastapi-sprints` (or another short-lived branch off `main`). Do not merge `DanielFl/arch01-fastapi`. Do not commit status work on `main`.
 2. After any code change: `make test` → expect 897 PASS (or current full count) before claiming done.
-3. No FastAPI imports on `main`. No edits that make `app/server.py` depend on FastAPI.
+3. No FastAPI imports on the branch that tracks `main` product code. No edits that make `app/server.py` depend on FastAPI.
 4. Status-only sprints: move/close stories; do not “fix” product by editing tests to match wishes.
 5. Agent may execute a sprint alone when every acceptance step is documentary or a named existing command; human-only sittings stay human.
+
+## Progress (2026-12-15)
+
+| Sprint | Status |
+| --- | --- |
+| A | Done on this branch (FMT-01, DOC-04, ARCH-02, EP-02 header, EP-15 FINISHED). |
+| B | Done on this branch (EP-09 CLOSED, all TL → `stories/done/`). |
+| C | Checklist written (`plan/SYS-01-sitting-checklist.md`). Waiting on maintainer OK of the 2026-12-11 sitting. |
+| D | Already done in DOC-06 (2026-12-11 Checked rows); EP-04 marked FINISHED. |
 
 ---
 

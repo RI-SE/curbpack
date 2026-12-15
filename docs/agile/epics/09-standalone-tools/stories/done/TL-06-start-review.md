@@ -1,10 +1,10 @@
 # TL-06 — Review from a command, if one is useful
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
+**Status:** DONE 2026-12-15. Disposition closed per EP-09 (2026-12-11). No command added. Not authorization to implement a CLI.
 
 Review is a page in the one Studio app. There is no Review command.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a reviewer**, I want a Review operation from a command only when that operation is useful headless, so that a decision stays a Review decision.
 

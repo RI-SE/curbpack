@@ -1,10 +1,10 @@
 # TL-04 — Keep curbcheck independently executable
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. Nothing is left in this story. This story is not authorization to change the command.
+**Status:** DONE 2026-12-15. `scripts/bin/curbcheck` starts `python3 -m checks`. Still: nothing. Confirmed 2026-12-15.
 
 curbcheck runs without the Studio server. The Check page uses the same run.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a CI operator**, I want to run curbcheck without Studio, so that a run writes a result and returns an exit code.
 

@@ -14,7 +14,7 @@ This is sequential work. The three stories are the three steps. A later step doe
 
 EP-01 owns the pilot pages. This epic does not. A Check id and its `args` on a Claim stay the Packs v2 `checks[]` entry. No new Claim field, Pack field, or run-result field.
 
-The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../../09-standalone-tools/stories/TL-08-check-module-discovery.md) is not this design.
+The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../../09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not this design.
 
 ## Stories
 

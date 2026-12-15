@@ -1,6 +1,6 @@
 # SYS-01 — Demonstrate the complete pilot
 
-**Status:** Updated 2026-12-10. This remains a manual sitting. It is not authorization to add product behavior.
+**Status:** Sitting 2026-12-11 recorded below. Awaiting maintainer OK (or one fresh sitting) before DONE. Checklist: [plan/SYS-01-sitting-checklist.md](../../../../plan/SYS-01-sitting-checklist.md). Not authorization to add product behavior.
 
 The sitting is on the sibling checkout `../cyberready-test-product`. Daniel does it. The setup is the Christmas list. One pass, one missing-file fail, one skip with a reason, then report and sign.
 

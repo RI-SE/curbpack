@@ -1,10 +1,10 @@
 # TL-05 — Compile a report from a command
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. A question replaces Still. This story is not authorization to implement.
+**Status:** DONE 2026-12-15. Disposition closed per EP-09 (2026-12-11). No command added. Not authorization to implement a CLI.
 
 The PDF command exists. The JSON review report is written by the Review page.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a report preparer**, I want to build a report from a recorded result without the Studio pages, so that the same compile function runs from a command.
 

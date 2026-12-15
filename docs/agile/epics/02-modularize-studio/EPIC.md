@@ -32,7 +32,7 @@ The target architecture remains unchanged: **Curbpack Studio** is a modular mono
 | ID | Responsibility in the staged migration |
 | --- | --- |
 | [ARCH-01](stories/ARCH-01-app-http-and-auth.md) | The old server still dispatches on `main`. FastAPI Task 1 exists only on parked branch `DanielFl/arch01-fastapi` (after Christmas). |
-| [ARCH-02](stories/ARCH-02-shared-pydantic-models.md) | Shared Pydantic models and readers are on `main` (ARCH2-R01/R02). Packs v2 stays the contract. |
+| [ARCH-02](stories/done/ARCH-02-shared-pydantic-models.md) | Shared Pydantic models and readers are on `main` (ARCH2-R01/R02). Schemas under DOC-04. Packs v2 stays the contract. DONE. |
 | [ARCH-03](stories/ARCH-03-subsystem-ownership.md) | Python pages and the named backend operations live under `studio/`. The old modules re-export them. The leftovers in the story are not done. |
 | [ARCH-04](stories/ARCH-04-thin-gui-pages.md) | The Studio pages are still Python. Converting them to thin TypeScript is not started. |
 | [ARCH-05](stories/ARCH-05-headless-subsystem-tests.md) | The baseline and the stage 0–3 gates are recorded in `MIGRATION_COVERAGE.md`. The later gates are not. |

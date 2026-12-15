@@ -1,10 +1,10 @@
 # TL-08 — Discover Check families as Python modules
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. Nothing is left in this story. This story is not authorization to change how Checks are found.
+**Status:** DONE 2026-12-15. Superseded. Extra Check files are EP-16. Still: nothing.
 
-Extra Check files are [EP-16](../../done/16-check-config/EPIC.md). This story is not that design.
+Extra Check files are [EP-16](../../../done/16-check-config/EPIC.md). This story is not that design.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a curbcheck maintainer**, I want the current Check catalogue to stay the catalogue curbcheck already runs, so that a second discovery design is not started from this story.
 

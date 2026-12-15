@@ -1,10 +1,10 @@
 # TL-07 — Keep one Studio application
 
-**Status:** Updated 2026-12-11 against the code. The rows marked Already are in the code. Nothing is left in this story. This story is not authorization to add a launcher.
+**Status:** DONE 2026-12-15. `make start` runs the `app` module. No `pilot_app`. Still: nothing. Confirmed 2026-12-15.
 
 Studio starts as one process. The cover is the navigation.
 
-**Epic:** [EP-09 Headless CLI interfaces](../EPIC.md)
+**Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
 **As a Studio operator**, I want the existing application to start with its navigation, so that the commands in this epic do not split Studio into more programs.
 

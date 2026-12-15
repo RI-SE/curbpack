@@ -1,8 +1,8 @@
 # ARCH-02 — Shared contract implementation
 
-**Status:** DONE for ARCH2-R01 and ARCH2-R02 (2026-12-15). ARCH2-R03 (JSON Schema generation) stays deferred until a caller is named; coordinate with DOC-04. Evidence in `impl/ARCH-02.md`.
+**Status:** DONE for ARCH2-R01 and ARCH2-R02 (2026-12-15). ARCH2-R03 (JSON Schema generation) is delivered under [DOC-04](../../../01-pack-editor/stories/done/DOC-04-single-persistent-model.md) (`models/schema/`, `scripts/generate_document_schemas.py`). Evidence in `impl/ARCH-02.md`.
 
-**Epic:** [EP-02](../EPIC.md)
+**Epic:** [EP-02](../../EPIC.md)
 
 **As a developer**, I want shared Pydantic contracts that faithfully implement the approved Packs v2 specification, so that the later FastAPI boundary can validate without changing persisted data.
 

@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md`
+- **Story:** `docs/agile/epics/02-modularize-studio/stories/done/ARCH-02-shared-pydantic-models.md`
 - **Goal:** `read_json` refuses a file larger than 1 MiB before parsing. Step 1 places all eight saved-document Pydantic classes under `models/pydantic/` with no caller move. Step 2 switches callers one document at a time, Pack first.
 - **Scope / exclusions:** Task 1 is done. Task 2 step 1 is the eight classes (Pack, RunResult, Claim, Requirement, CurbpackConfig, ReviewReport, RemedyReport, ReviewItems): one class per document, current version only, upgrade functions take a dict and return a dict, then the class is constructed from the modern dict. No caller and no existing test moves in step 1. Step 2 switches `read_pack` / `load_pack` and later documents after that. No `sign`, no `unsign`, no `model_dump()` into a digest, no FastAPI route, no JSON Schema generation. `docs/reference/packs2.md` gains no field.
 - **Baseline:** `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain tests.test_vr00_pack_seal tests.test_story_plan_contract` on 2026-12-14. Ran 44 tests, OK. `requirements.txt` now lists `pydantic>=2,<3`.
