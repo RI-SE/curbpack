@@ -13,27 +13,27 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-14 |
-| Current task | Task 2 step 2 — move Pack callers |
-| Last completed task | Task 2 step 1 — eight document classes (no callers) |
-| Last verified tests | `python3 -m unittest tests.test_arch02_documents -v` — Ran 4 tests, OK. Baseline + bound: `tests.test_fmt01_load tests.test_fmt01_chain tests.test_vr00_pack_seal tests.test_arch02_json_bound tests.test_arch02_documents`. |
-| Last checkpoint commit | 924c33153de06088bc5231f3e44fb178ec2c1923 |
-| RED commit | none (classes already present; acceptance written green) |
-| Locked tests | none |
+| Current task | Task 2 step 2 — next document: run result |
+| Last completed task | Task 2 step 2 Pack — `read_pack` / `load_pack` return Pack / dict |
+| Last verified tests | `tests.test_arch02_read_pack` — Ran 5 tests, OK. Combined with FMT/VR/bound/documents — Ran 50 tests, OK. |
+| Last checkpoint commit | (pending this commit) |
+| RED commit | (working-tree RED: dict is not Pack; not a separate lock commit) |
+| Locked tests | tests/test_arch02_read_pack.py |
 | Test model | Composer |
-| Code model | Composer (intake from arch02-claude / Qwen) |
-| Family waiver | Maintainer, 2026-12-14 for Task 1. Maintainer, 2026-12-15: bring all eight from Claude/Qwen; discard grok; finish step 1. |
-| Planted fault | skipped (`Locked tests` is none) |
+| Code model | Composer |
+| Family waiver | Maintainer continue-as-long-as-you-can, 2026-12-15 |
+| Planted fault | `return model.model_dump()` instead of `model` — `test_missing_format_version_returns_pack_unsigned` FAILED AssertionError dict is not Pack. Restored. |
 | Requirements | Story ARCH2-R01, ARCH2-R02, and ARCH2-R03 in `docs/agile/epics/02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md`. No new `docs/req/` file. |
 | Packs v2 | `docs/reference/packs2.md` at 73ce4208cefc1c4833efec4ba6498f511dc565e8 |
 | Blockers | None |
-| **Exact next action** | Start Task 2 step 2: switch `read_pack` / `load_pack` (and the Pack tests) to the Pack class. Rewrite or replace `tests/test_arch02_read_pack.py` for the 2026-12-15 contract. Other documents wait. |
+| **Exact next action** | Switch `read_run_result` / `load_run_result` to `RunResult` the same way. Then Claim, Requirement, curbpack.json, review report, remedy report, `review_items.json`. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| ARCH2-R01 | ARCH-02 | Task 2 step 1: eight classes under `models/pydantic/`. `tests.test_arch02_documents` — Ran 4 tests, OK. No caller moves. | DONE (step 1) |
-| ARCH2-R02 | ARCH-02 | Task 1 bound OK. Task 2 step 1 rejects via `tests.test_arch02_documents`. | DONE (step 1) |
+| ARCH2-R01 | ARCH-02 | Step 1: eight classes. Step 2 Pack: `read_pack` returns `Pack`; `load_pack` returns dict. | DONE (Pack) |
+| ARCH2-R02 | ARCH-02 | Pack rejections via `tests.test_arch02_read_pack`. Bound + documents still OK. | DONE (Pack) |
 | ARCH2-R03 | ARCH-02 | No caller needs a generated schema in this approval. Schema generation waits until a caller is named. | DEFERRED |
 
 ## Tasks
@@ -82,7 +82,7 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - [x] `python3 -m unittest tests.test_arch02_documents -v` — Ran 4 tests, OK.
 - [x] Baseline + bound + documents: Ran 45 tests, OK.
 - [x] Green commit `924c33153de06088bc5231f3e44fb178ec2c1923` (pushed on `DanielFl/stage-4-one-route`).
-- [ ] Step 2 (callers): Pack first.
+- [x] Step 2 Pack: `read_pack` returns `Pack` after `validate_pack` + `Pack._load` on the same raw dict; `load_pack` returns `model_dump()`. `tests/test_arch02_read_pack.py` rewritten. `tests/test_fmt01_load.py` dumps Pack before save. Planted fault caught.
 
 ## Work log
 
@@ -91,4 +91,5 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - **2026-12-14 / Task 2 RED:** ARCH2-R01, ARCH2-R02. Test writer family: Grok. `python3 -m unittest tests.test_arch02_read_pack -v` printed `Ran 5 tests in 0.033s` and `FAILED (errors=3)`. The three errors are `AttributeError: 'dict' object has no attribute 'upgraded'` on a Pack with no `format_version`, on a Pack with a `signed` block, and on a Pack that already has `format_version` 1. `test_load_pack_matches_the_stored_keys_without_upgraded` and `test_rejections_leave_the_bytes` passed. The failure is the missing model, not an import error.
 - **2026-12-15 / Task 2 withdrawn:** Maintainer replaced the version classes. One class per document. Upgrade functions take a dict and return a dict. The class is constructed from the modern dict. Step 1 builds that class and moves no caller. Step 2 switches code and tests. `tests/test_arch02_read_pack.py` locks the withdrawn contract. The copies in `arch02-claude` and `arch02-grok` are not merged. No production code was changed on this date.
 - **2026-12-15 / Task 2 intake:** Maintainer: bring all eight classes from `arch02-claude` (Claude ran Qwen); discard grok. Copied `models/pydantic/` into the main tree. Model-owned raises became `ValueError`. `requirements.txt` gained `pydantic>=2,<3`. No caller changed. `arch02-grok` removed.
-- **2026-12-15 / Task 2 step 1 green:** Wrote `tests/test_arch02_documents.py` (eight classes, bytes stay, reject v2/`"1"`/unknown/sealed). `python3 -m unittest tests.test_arch02_documents -v` printed `Ran 4 tests in 0.126s` and `OK`. Combined with FMT/VR/bound: `Ran 45 tests in 0.348s` and `OK`. No RED lock — behavior already present. Planted fault skipped. Commit awaits maintainer.
+- **2026-12-15 / Task 2 step 1 green:** Wrote `tests/test_arch02_documents.py`. Ran 4 tests, OK. Combined 45 tests OK. Commit `924c331` / plan `a2024c1`.
+- **2026-12-15 / Task 2 step 2 Pack:** Rewrote `tests/test_arch02_read_pack.py` for Pack return (no `upgraded`). RED: `AssertionError: <class 'dict'> is not Pack` (3 failures). Implemented `read_pack`/`load_pack` with lazy `Pack` import; dual `validate_pack` then `Pack._load`. fmt01 `_round_trip` uses `model_dump` when present. Ran 50 tests OK. Planted fault: return `model_dump()` from `read_pack` — FAILED dict is not Pack; restored.

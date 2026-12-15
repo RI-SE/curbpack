@@ -96,6 +96,8 @@ class FormatLoadTest(unittest.TestCase):
         write_json(path, document)
         before = path.read_bytes()
         loaded, read_version, current_version = read(path)
+        if hasattr(loaded, "model_dump"):
+            loaded = loaded.model_dump()
         self.assertEqual(loaded["format_version"], 1)
         self.assertEqual(read_version, 0)
         self.assertEqual(current_version, 1)

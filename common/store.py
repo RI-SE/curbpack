@@ -115,14 +115,26 @@ def save_pack(directory: Path, pack: dict, *, sealed: bool = False) -> Path:
     return path
 
 
-def read_pack(path: Path, *, sealed: bool = False) -> tuple[dict, int, int]:
-    checked = validate_pack(read_json(path), sealed=sealed)
-    return read_format_document(checked, f"pack {checked.get('id', '?')}")
+def read_pack(path: Path, *, sealed: bool = False):
+    """Load pack.json as a Pack. Both validate_pack and Pack must accept the raw dict.
+
+    Returns (Pack, stored_version, current_version). Does not write. Callers that
+    need a dict use load_pack or model_dump().
+    """
+    from models.pydantic.pack import Pack
+
+    raw = read_json(path)
+    if not isinstance(raw, dict):
+        raise ModelError("pack", "(root)", "object")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    validate_pack(raw, sealed=sealed)
+    model = Pack._load(raw, sealed=sealed)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_pack(path: Path, *, sealed: bool = False) -> dict:
-    document, _read_version, _current_version = read_pack(path, sealed=sealed)
-    return document
+    model, _read_version, _current_version = read_pack(path, sealed=sealed)
+    return model.model_dump()
 
 
 def save_claim(directory: Path, claim: dict) -> Path:
