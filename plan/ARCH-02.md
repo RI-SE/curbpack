@@ -13,10 +13,10 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-14 |
-| Current task | Task 2 step 1 VERIFIED — commit pending |
+| Current task | Task 2 step 2 — move Pack callers |
 | Last completed task | Task 2 step 1 — eight document classes (no callers) |
 | Last verified tests | `python3 -m unittest tests.test_arch02_documents -v` — Ran 4 tests, OK. Baseline + bound: `tests.test_fmt01_load tests.test_fmt01_chain tests.test_vr00_pack_seal tests.test_arch02_json_bound tests.test_arch02_documents`. |
-| Last checkpoint commit | 099b52b11beeb27bfe4ba2141e0d9c8556b8ab27 |
+| Last checkpoint commit | 924c33153de06088bc5231f3e44fb178ec2c1923 |
 | RED commit | none (classes already present; acceptance written green) |
 | Locked tests | none |
 | Test model | Composer |
@@ -26,7 +26,7 @@
 | Requirements | Story ARCH2-R01, ARCH2-R02, and ARCH2-R03 in `docs/agile/epics/02-modularize-studio/stories/ARCH-02-shared-pydantic-models.md`. No new `docs/req/` file. |
 | Packs v2 | `docs/reference/packs2.md` at 73ce4208cefc1c4833efec4ba6498f511dc565e8 |
 | Blockers | None |
-| **Exact next action** | Commit `models/pydantic/`, `requirements.txt`, `tests/test_arch02_documents.py`, and this plan when the maintainer asks. Step 2 (move callers, starting with Pack) is later. `tests/test_arch02_read_pack.py` stays the withdrawn lock and is not the target. |
+| **Exact next action** | Start Task 2 step 2: switch `read_pack` / `load_pack` (and the Pack tests) to the Pack class. Rewrite or replace `tests/test_arch02_read_pack.py` for the 2026-12-15 contract. Other documents wait. |
 
 ## Requirements and acceptance mapping
 
@@ -81,8 +81,8 @@ Maintainer 2026-12-15: take the Claude/Qwen package with all eight classes into 
 - [x] Acceptance test `tests/test_arch02_documents.py` written against the 2026-12-15 rule (classes directly; no `read_pack`). Already green — `Locked tests` = none.
 - [x] `python3 -m unittest tests.test_arch02_documents -v` — Ran 4 tests, OK.
 - [x] Baseline + bound + documents: Ran 45 tests, OK.
-- [ ] Green commit of models, requirements, test, and plan (await maintainer).
-- [ ] Step 2 (callers) is a later task.
+- [x] Green commit `924c33153de06088bc5231f3e44fb178ec2c1923` (pushed on `DanielFl/stage-4-one-route`).
+- [ ] Step 2 (callers): Pack first.
 
 ## Work log
 
