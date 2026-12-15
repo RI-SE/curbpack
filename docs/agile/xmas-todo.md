@@ -16,7 +16,7 @@ Status paperwork for Sprint A–B (and DOC-06 / EP-04 / EP-09 / EP-14 / EP-15 fi
    - The pack card shows `requirements`, or `exclude_requirements`, or that neither key is set. Check does not edit those lists.
    - The same card lists the Claim files in `claims_dir`.
    - The Checks performed row shows the commit next to the outcome. A dirty tree is not labeled clean.
-2. **SYS-01.** Sitting 2026-12-11 is recorded on the story. Checklist: [plan/SYS-01-sitting-checklist.md](../../plan/SYS-01-sitting-checklist.md). **Needs your OK** (or one fresh sitting) before Status DONE and move to `stories/done/`. Not authorization to add product behavior.
+2. **SYS-01.** DONE 2026-12-15. Sitting 2026-12-11 accepted. Moved to `epics/01-pack-editor/stories/done/`. EP-01 FINISHED. Not authorization to add product behavior.
 3. **DOC-06.** DONE 2026-12-11 (Nästa klick). All former Still rows are Checked. Epic EP-04 marked FINISHED 2026-12-15.
 4. **PE-08.** DONE 2026-12-11, `impl/PE-08.md`. On the Requirements list, a requirement that is in the Pack and absent from the latest extract shows a `retired?` button in the Changes cell. The button opens a dialog: the requirement can no longer be found in the legal text. Close writes nothing. The button does not open the compare form. The file beside `pack.json` stays.
 5. **PE-02.** DONE 2026-12-11, `impl/PE-02.md`. On Pack Sources, an id in `packs` that cannot resolve to one version shows that id and `missing`. The row does not say `manual` and has no Edit Sections, Edit Pack Source, or Export. The id stays in `curbpack.json`.
@@ -37,7 +37,6 @@ Status paperwork for Sprint A–B (and DOC-06 / EP-04 / EP-09 / EP-14 / EP-15 fi
 
 ## Waiting on you
 
-- **SYS-01.** Accept the 2026-12-11 sitting (or re-run the checklist). Then agent closes the paper.
 - **PE-05.** Still draft, not approved. The Sections page meaning is [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md). PE-07 is closed as covered by PE-08 and PE-09.
 
 ## Not this Christmas

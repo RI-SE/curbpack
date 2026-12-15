@@ -1,10 +1,10 @@
 # SYS-01 sitting checklist (Sprint C)
 
-**Story:** `docs/agile/epics/01-pack-editor/stories/SYS-01-end-to-end-pilot.md`  
+**Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-01-end-to-end-pilot.md`  
 **Product:** `../cyberready-test-product`  
 **Rule:** This sitting is not authorization to add product behavior.
 
-A full sitting is already recorded in the story under **Sitting 2026-12-11**. Maintainer: re-confirm that record, or run this checklist once and write the result on the story.
+**Closed 2026-12-15.** Maintainer accepted the sitting recorded under **Sitting 2026-12-11**. No fresh sitting required.
 
 ## Checklist
 
@@ -21,4 +21,4 @@ A full sitting is already recorded in the story under **Sitting 2026-12-11**. Ma
 
 ## After maintainer OK
 
-Agent may: set SYS-01 Status to DONE, move the story to `stories/done/`, update EP-01 and `xmas-todo.md`. No product code under SYS-01.
+Done: SYS-01 Status DONE, story in `stories/done/`, EP-01 FINISHED, `xmas-todo.md` updated. No product code under SYS-01.
