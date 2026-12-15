@@ -283,6 +283,8 @@ class FormatLoadTest(unittest.TestCase):
         write_json(root / "run-result.json", run)
         write_json(root / "review-report.json", report)
         loaded_run, read_version, _current = read_run_result(root / "run-result.json")
+        if hasattr(loaded_run, "model_dump"):
+            loaded_run = loaded_run.model_dump()
         loaded_report, report_read_version, _report_current = read_review_report(root / "review-report.json")
         self.assertEqual(read_version, 0)
         self.assertEqual(report_read_version, 0)
