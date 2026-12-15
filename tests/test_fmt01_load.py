@@ -222,6 +222,8 @@ class FormatLoadTest(unittest.TestCase):
         write_json(path, document)
         before = path.read_bytes()
         loaded, read_version, current_version = read_requirement(path)
+        if hasattr(loaded, "model_dump"):
+            loaded = loaded.model_dump()
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(loaded["format_version"], 1)
         self.assertEqual((read_version, current_version), (1, 1))
@@ -290,6 +292,8 @@ class FormatLoadTest(unittest.TestCase):
         if hasattr(loaded_run, "model_dump"):
             loaded_run = loaded_run.model_dump()
         loaded_report, report_read_version, _report_current = read_review_report(root / "review-report.json")
+        if hasattr(loaded_report, "model_dump"):
+            loaded_report = loaded_report.model_dump()
         self.assertEqual(read_version, 0)
         self.assertEqual(report_read_version, 0)
         self.assertEqual(loaded_run["format_version"], 1)

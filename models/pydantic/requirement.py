@@ -40,8 +40,14 @@ class Requirement(Document):
     format_version: Optional[int] = None
 
     @classmethod
-    def _shape(cls, raw: object, *, sealed: bool) -> dict:
+    def _shape(cls, raw: object, *, sealed: bool, published: bool = False) -> dict:
         """validate_requirement runs the field checks and the format gate; sealed adds the seal gate."""
-        document = validate_requirement(raw)
+        document = validate_requirement(raw, published=published)
         cls._require_seal(document, sealed, "requirement")
         return document
+
+    @classmethod
+    def _load(cls, raw: object, *, sealed: bool = False, published: bool = False) -> "Requirement":
+        document = cls._shape(raw, sealed=sealed, published=published)
+        document = cls._upgrade(document)
+        return cls.model_validate(document)

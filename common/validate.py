@@ -385,17 +385,24 @@ CURBPACK_CONFIG_FIELDS = {
 }
 
 
-def read_curbpack(path: Path) -> tuple[dict, int, int]:
+def read_curbpack(path: Path):
+    """Load curbpack.json as CurbpackConfig. Both validate_curbpack_config and the class accept the raw dict."""
     from common.jsonio import read_json
-    from common.store import read_format_document
+    from common.store import CURRENT_FORMAT_VERSION
+    from models.pydantic.curbpack import CurbpackConfig
 
-    checked = validate_curbpack_config(read_json(path))
-    return read_format_document(checked, "curbpack.json")
+    raw = read_json(path)
+    if not isinstance(raw, dict):
+        raise ModelError("curbpack.json", "(root)", "object")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    validate_curbpack_config(raw)
+    model = CurbpackConfig._load(raw, sealed=False)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_curbpack(path: Path) -> dict:
-    document, _read_version, _current_version = read_curbpack(path)
-    return document
+    model, _read_version, _current_version = read_curbpack(path)
+    return model.model_dump()
 
 
 def save_curbpack(path: Path, document: dict) -> Path:

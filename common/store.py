@@ -98,14 +98,22 @@ def save_requirement(directory: Path, requirement: dict, *, published: bool = Fa
     return path
 
 
-def read_requirement(path: Path, *, published: bool = False) -> tuple[dict, int, int]:
-    checked = validate_requirement(read_json(path), published=published)
-    return read_format_document(checked, f"requirement {checked.get('id', '?')}")
+def read_requirement(path: Path, *, published: bool = False):
+    """Load a requirement as Requirement. validate_requirement and Requirement both accept the raw dict."""
+    from models.pydantic.requirement import Requirement
+
+    raw = read_json(path)
+    if not isinstance(raw, dict):
+        raise ModelError("requirement", "(root)", "object")
+    read_version = 0 if "format_version" not in raw else raw["format_version"]
+    validate_requirement(raw, published=published)
+    model = Requirement._load(raw, sealed=False, published=published)
+    return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_requirement(path: Path, *, published: bool = False) -> dict:
-    document, _read_version, _current_version = read_requirement(path, published=published)
-    return document
+    model, _read_version, _current_version = read_requirement(path, published=published)
+    return model.model_dump()
 
 
 def save_pack(directory: Path, pack: dict, *, sealed: bool = False) -> Path:
