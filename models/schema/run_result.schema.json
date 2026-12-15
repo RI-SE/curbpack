@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "description": "The run result document. Fields mirror the allowed keys in common/validate.py.",
+  "properties": {
+    "claims": {
+      "items": {},
+      "title": "Claims",
+      "type": "array"
+    },
+    "commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Commit"
+    },
+    "format_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Format Version"
+    },
+    "packs": {
+      "items": {},
+      "title": "Packs",
+      "type": "array"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    },
+    "tool_version": {
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "worktree": {
+      "anyOf": [
+        {
+          "enum": [
+            "clean",
+            "dirty"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Worktree"
+    }
+  },
+  "required": [
+    "tool",
+    "tool_version",
+    "packs",
+    "claims"
+  ],
+  "title": "RunResult",
+  "type": "object"
+}
