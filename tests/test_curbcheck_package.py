@@ -100,6 +100,26 @@ class ToolReentryTest(unittest.TestCase):
             self.assertEqual(json.loads(argv[5]), {"paths": ["docs/a.md"]})
             self.assertEqual(run.call_args.kwargs["executable"], sys.executable)
 
+    def test_the_studio_program_runs_a_tool_when_started_as_that_tool(self):
+        import app.__main__ as studio
+
+        tmp, repo = _repo_with_file()
+        self.addCleanup(tmp.cleanup)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = studio.main(
+                [
+                    "curbcheck-exist",
+                    "exist",
+                    "--repo",
+                    str(repo),
+                    "--args",
+                    json.dumps({"paths": ["docs/a.md"]}),
+                ]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(buf.getvalue()), {"status": "pass"})
+
     def test_exist_and_contents_pass_through_the_tool_entry(self):
         tmp, repo = _repo_with_file()
         self.addCleanup(tmp.cleanup)
