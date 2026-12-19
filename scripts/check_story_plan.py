@@ -120,6 +120,7 @@ def lock_field_errors(fields: dict[str, str]) -> list[str]:
     """Apply only when the plan names locked tests.
 
     Closed stories that predate the lock have no such row. They stay valid.
+    The same model family may write both the tests and the code. Record both names.
     """
     if "Locked tests" not in fields:
         return []
@@ -144,10 +145,6 @@ def lock_field_errors(fields: dict[str, str]) -> list[str]:
         or _token(code_model) in UNLOCKED
     ):
         errors.append("Record the test writer's model family and the code writer's model family")
-    elif test_model.lower() == code_model.lower():
-        waiver = fields.get("Family waiver", "")
-        if _placeholder(waiver) or _token(waiver) in UNLOCKED:
-            errors.append("Test model and Code model must be different families")
     planted = fields.get("Planted fault", "")
     if _placeholder(planted) or _token(planted) in UNLOCKED:
         errors.append("Planted fault must record the command and the locked-test failure")

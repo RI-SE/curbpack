@@ -20,6 +20,17 @@ For all planning, implementation, testing, review, or resumption of approved sto
 2. Acceptance behavior for new stories is defined in the story using Given/When/Then, examples, or an equivalent semi-executable form. Do not create duplicate derived requirements when the story already defines the required behavior.
 3. The canonical live plan is `plan/<STORY-ID>.md`. When the story is verified DONE, it moves to `impl/<STORY-ID>.md`. Do not resume implementation from a file in `impl/`.
 4. Acceptance tests are derived directly from the story and must remain readable by a human as executable specifications. Do not invent behavior for unresolved decisions.
+5. After the maintainer has approved the story and the plan, carry out every approved step autonomously: RED, lock, GREEN, planted fault, review, regression, checkpoint, and the next step. Document checkpoints without interrupting the work. Stop only when a human decision is required, a contract must change, or a technical blocker cannot be solved inside the approved scope.
+6. The same model family may write the tests and the implementation. Keep a separate review context when one is available. A Composer session or another model family is not required.
+7. Fix review findings that stay inside the approved contract. A second review with remaining findings does not by itself block the work.
+
+## Accepted requirements
+
+An implementation agent must not edit an accepted epic, an accepted story, or a behavioral acceptance test to make the current code look correct.
+
+If the implementation does not meet the contract, fix the code.
+
+If the contract itself must change, report the deviation and wait for the maintainer's decision.
 
 ## Authority and constraints
 

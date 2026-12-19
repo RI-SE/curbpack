@@ -58,7 +58,7 @@
 
 - [ ] RED observed for the intended behavior (or existing PASS demonstrated).
 - [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written by a different model family, with locked test paths unchanged.
+- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code.
 - [ ] One planted fault was caught by the locked test and then reverted (or not applicable).
 - [ ] Minimal implementation and GREEN verified.
 - [ ] Relevant regressions and code review complete.
