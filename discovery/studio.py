@@ -131,13 +131,90 @@ _PROJECT_MODEL = {"endpoint", "name", "temperature"}
 _PROJECT_PROMPTS = {"interpret", "discovery_hints"}
 _PROJECT_PATHS = {"extract_work_dir"}
 _USER_FILE = "the user file ~/.curbpack/curbpack-studio.json"
+_USER_ONLY = ("format_version", "installation", "releases")
+_RELEASE_KEYS = ("check_for_updates", "include_prerelease")
+_INSTALLATION_KEYS = ("tag", "published_at", "directory", "programs")
+_USER_FORMAT_VERSION = 1
+
+
+def validate_user_studio_config(obj: object) -> dict:
+    """Validate the user studio file. Missing release keys mean true. Load does not rewrite."""
+    if not isinstance(obj, dict):
+        raise ModelError(STUDIO_NAME, "(root)", "object")
+    current = {key: value for key, value in obj.items() if key not in _USER_ONLY}
+    document = validate_studio_config(current)
+    document["format_version"] = _user_format_version(obj)
+    if "installation" in obj:
+        document["installation"] = _installation_block(obj["installation"])
+    document["releases"] = _releases_block(obj.get("releases"))
+    return document
+
+
+def _user_format_version(obj: dict) -> int:
+    if "format_version" not in obj:
+        return 0
+    value = obj["format_version"]
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ModelError(STUDIO_NAME, "format_version", "an integer")
+    return value
+
+
+def _releases_block(value: object) -> dict:
+    if value is None:
+        raw: dict = {}
+    elif isinstance(value, dict):
+        unknown = sorted(set(value) - set(_RELEASE_KEYS))
+        if unknown:
+            raise ModelError(STUDIO_NAME, f"releases.{unknown[0]}", f"one of {list(_RELEASE_KEYS)}")
+        raw = value
+    else:
+        raise ModelError(STUDIO_NAME, "releases", "object")
+    releases = {}
+    for key in _RELEASE_KEYS:
+        if key not in raw:
+            releases[key] = True
+            continue
+        if not isinstance(raw[key], bool):
+            raise ModelError(STUDIO_NAME, f"releases.{key}", "true or false")
+        releases[key] = raw[key]
+    return releases
+
+
+def _installation_block(value: object) -> dict:
+    if not isinstance(value, dict):
+        raise ModelError(STUDIO_NAME, "installation", "object")
+    unknown = sorted(set(value) - set(_INSTALLATION_KEYS))
+    if unknown:
+        raise ModelError(STUDIO_NAME, f"installation.{unknown[0]}", f"one of {list(_INSTALLATION_KEYS)}")
+    block: dict = {}
+    if "tag" in value:
+        tag = value["tag"]
+        if not isinstance(tag, str) or not tag.strip():
+            raise ModelError(STUDIO_NAME, "installation.tag", "a string")
+        block["tag"] = tag.strip()
+    if "published_at" in value:
+        published_at = value["published_at"]
+        if not isinstance(published_at, str) or not published_at.strip():
+            raise ModelError(STUDIO_NAME, "installation.published_at", "a string")
+        block["published_at"] = published_at.strip()
+    if "directory" in value:
+        directory = value["directory"]
+        if not isinstance(directory, str) or not directory.strip():
+            raise ModelError(STUDIO_NAME, "installation.directory", "a string")
+        block["directory"] = directory.strip()
+    if "programs" in value:
+        programs = value["programs"]
+        if not isinstance(programs, list) or not all(isinstance(item, str) and item.strip() for item in programs):
+            raise ModelError(STUDIO_NAME, "installation.programs", "a list of program names")
+        block["programs"] = [item.strip() for item in programs]
+    return block
 
 
 def load_user_studio(home: Path | None = None) -> dict | None:
     path = user_studio_file(home)
     if not path.is_file():
         return None
-    document = validate_studio_config(read_json(path))
+    document = validate_user_studio_config(read_json(path))
     key = document["model"]["api_key"]
     if _env_placeholder(key):
         document["model"]["api_key"] = _read_env(_env_file(home)).get(key[1:], "")
@@ -197,8 +274,17 @@ def validate_project_studio(obj: object) -> dict:
 
 
 def save_user_studio(document: dict, home: Path | None = None) -> dict:
-    written = validate_studio_config(document)
     path = user_studio_file(home)
+    incoming = dict(document)
+    if path.is_file():
+        existing = read_json(path)
+        if isinstance(existing, dict):
+            if "installation" not in incoming and "installation" in existing:
+                incoming["installation"] = existing["installation"]
+            if "releases" not in incoming and "releases" in existing:
+                incoming["releases"] = existing["releases"]
+    incoming["format_version"] = _USER_FORMAT_VERSION
+    written = validate_user_studio_config(incoming)
     path.parent.mkdir(parents=True, exist_ok=True)
     write_json(path, written)
     return written
