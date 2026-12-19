@@ -204,6 +204,22 @@ class Rel02UpdateDialogTest(unittest.TestCase):
         pack = self.product / "curbpack" / "packs" / "house-policy" / "1"
         pack.mkdir(parents=True)
         (pack / "pack.json").write_text('{"id":"house-policy","version":"1"}\n', encoding="utf-8")
+        # GET /project already writes these files on a fresh workspace. R1 and R5
+        # still snapshot the whole workspace after they exist.
+        write_json(
+            self.workspace / "product_repos.json",
+            {
+                "repos": [
+                    {
+                        "id": "product",
+                        "name": "product",
+                        "path": str(self.product.resolve()),
+                        "last_status": "idle",
+                    }
+                ]
+            },
+        )
+        write_json(self.workspace / "registered_sources.json", {"documents": [], "sources": []})
         self.install_dir = Path(self.tmp.name) / "bin"
         self.install_dir.mkdir()
         self.executable = self.install_dir / "curbpack-studio"

@@ -12,20 +12,20 @@
 | Field | Value |
 | --- | --- |
 | Plan status | APPROVED |
-| Approved by | Maintainer LEVEL 1, 2026-12-19, after the reservation that the SYS-05 installer script is fetched and available before ordinary Studio exits. |
+| Approved by | Maintainer LEVEL 1, 2026-12-19, after the reservation that the SYS-05 installer script is fetched and available before ordinary Studio exits. Replacement R1/R5 lock authorized 2026-12-19 after snapshot evidence and a negative control. |
 | Current task | Task 1 — the dialog offers [UPDATE] and [Skip] |
 | Last completed task | Task 0 — plan approved |
-| Last verified tests | Not run. REL-01 is closed in `impl/REL-01.md`. |
+| Last verified tests | Replacement RED: `python3 -m unittest tests.test_rel02_update_dialog -v`: Ran 14 tests in 7.231s, FAILED (failures=12). Failures are `AssertionError: False is not true : the page has no update dialog`. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-02.md`. |
-| RED commit | none |
-| Locked tests | none |
+| RED commit | b33dd238e8413ccb8c28762a76e75137635b1061 |
+| Locked tests | tests/test_rel02_update_dialog.py |
 | Test model | Grok |
-| Code model | n/a |
+| Code model | Grok |
 | Planted fault | n/a |
 | Requirements | Story REL-02 R1–R8. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
 | Blockers | None |
-| **Exact next action** | Write Task 1 tests in `tests/test_rel02_update_dialog.py`. Do not write product code. |
+| **Exact next action** | Commit the replacement Task 1 lock, then restore the dialog implementation and continue GREEN. |
 
 ## Requirements and acceptance mapping
 
@@ -66,7 +66,7 @@
 
 - [x] IMPL-START: REL2-R01, REL2-R03, REL2-R04, REL2-R05, REL2-R06. Files: `app/server.py`, `app/project_selector.py`, `tests/test_rel02_update_dialog.py`. Test: `python3 -m unittest tests.test_rel02_update_dialog`. Test model Grok.
 - [x] RED observed for the missing dialog.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
 - [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
 - [ ] One planted fault was caught by the locked test and then reverted.
 - [ ] Minimal implementation and GREEN verified.
@@ -115,3 +115,6 @@ The fetch case uses a simulated Studio process that stays alive until the test r
 - **2026-12-19 / Status sync:** REL-03 is implemented and closed. Implementation still waits for REL-01. Plan status remains APPROVED. No product code. No tests run.
 - **2026-12-19 / Unblock:** REL-01 is closed (`impl/REL-01.md`). Blockers set to None. Task 1 starts. No product code. No tests run.
 - **2026-12-19 / Task 1 RED:** `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.187s and failed 12. The failures are `AssertionError: False is not true : the page has no update dialog`. The failure is the missing update dialog. Import and setup succeeded. R3 source and path-mismatch already pass because those starts currently show no `[UPDATE]` and make no request. First review `0c773c7b-72cd-4d1e-ba82-8b00f30e8e52` found dialog choices asserted on the whole page, SHA256SUMS observed only on the API fixture, a later start that stayed in the same interpreter, and a mid-dialog fixture change. Those were fixed. Second review `5aa8a883-2435-45d2-9248-71d504af44ab` found a cached prerelease recheck, Skip that did not clear page-level `[UPDATE]`, and weaker failed-recheck and `[OK]` assertions. Those were fixed. Remaining: Task 1 does not import Task 2 updater seams; R3 observes that Studio still answers after the start. Tests are ready to lock. No product code.
+- **2026-12-19 / Task 1 RED lock:** Commit `b33dd238e8413ccb8c28762a76e75137635b1061`. Locked path `tests/test_rel02_update_dialog.py`.
+- **2026-12-19 / Task 1 GREEN stopped:** The dialog, checkboxes, [Skip], prerelease recheck, [OK], and failed recheck cases pass. `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.877s and failed 2. R1 and R5 Skip fail `AssertionError` because `_workspace_snapshot()` after Studio start contains `product_repos.json`, which existing `/project` writes when the workspace has no repos file. That write is not the update dialog. REL-01 snapshots only the product tree. The locked test cannot pass without editing the locked path or changing the existing `/project` write. The locked path was restored to `b33dd238e8413ccb8c28762a76e75137635b1061` after a mistaken snapshot edit. Plan status BLOCKED. Task 2 not started.
+- **2026-12-19 / Task 1 replacement evidence:** Before start, the workspace contains only `product/curbpack.json` and `product/curbpack/packs/house-policy/1/pack.json`. After REL-02 `/project` start, added files are `product_repos.json` and `registered_sources.json`; nothing is removed or changed. After [Skip], those two files are unchanged. HEAD without the REL-02 dialog adds the same two files. A source start adds the same two files. The fixture now writes those two files before the before-snapshot. R1 and R5 still compare the whole workspace. Negative control: a temporary write of `rel02-dialog-write.txt` from the dialog page made corrected R1 and R5 fail `AssertionError` on the workspace snapshot. That write was restored. Review `c98b2a94-9100-4028-8a9f-6327967347f4` found no Critical or Important issue. A fixture comment was added. Replacement RED: `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.231s and failed 12. The failures are `AssertionError: False is not true : the page has no update dialog`. The failure is the missing update dialog. Import and setup succeeded. Tests are ready to lock. No product code in this lock.
