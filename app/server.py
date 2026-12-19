@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import re
@@ -42,6 +43,7 @@ from claims.bind import (
     read_claims,
 )
 from common.paths import default_workspace, install_root
+from common.releases import ReleaseCheck
 from common.errors import CheckError, ModelError, SigningUnavailable
 from common.jsonio import read_json, write_json
 from common.keystore import trust_store
@@ -274,6 +276,9 @@ def _discover_unknown_pack(path: str, query: dict, exc: ModelError) -> str:
 
 
 def make_handler(ws: Workspace):
+    release_check = ReleaseCheck()
+    release_check.begin()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
             return
@@ -535,15 +540,12 @@ def make_handler(ws: Workspace):
                 self._post(parsed.path, form)
             except ModelError as exc:
                 if parsed.path == "/project":
-                    self._send(
-                        200,
-                        project_selector.project_page(
-                            project_selector.project_model(
-                                ws.root,
-                                error=_escape(str(exc)),
-                            )
-                        ),
+                    model = project_selector.project_model(
+                        ws.root,
+                        error=_escape(str(exc)),
                     )
+                    model["release_notice"] = _release_notice_html(release_check.snapshot())
+                    self._send(200, project_selector.project_page(model))
                     return
                 target = _requirement_editor_for_error(exc, form)
                 if target:
@@ -566,7 +568,7 @@ def make_handler(ws: Workspace):
             if path == "/home":
                 return cover(_home_chrome(ws), message=_home_message(query))
             if path in {"/", "/project"}:
-                return _project_page_bytes(ws, query, home=path == "/")
+                return _project_page_bytes(ws, query, home=path == "/", release=release_check.snapshot())
             if path == "/requirements":
                 document_id = (query.get("document") or [""])[0].strip()
                 if document_id:
@@ -855,16 +857,39 @@ def _home_message(query: dict) -> str:
     return ""
 
 
-def _project_page_bytes(ws: Workspace, query: dict, *, home: bool) -> bytes:
+def _release_notice_html(release: dict | None) -> str:
+    if not release:
+        return ""
+    kind = release.get("kind")
+    if kind == "unregistered":
+        return "<p>This run is not an installed release.</p>"
+    if kind == "failed":
+        tag = html.escape(str(release.get("tag") or ""))
+        named = f"<p>Installed release {tag}.</p>" if tag else ""
+        return named + "<p>The release check did not complete.</p>"
+    if kind != "installed":
+        return ""
+    tag = html.escape(str(release.get("tag") or ""))
+    parts = [f"<p>Installed release {tag}.</p>"]
+    newer = release.get("newer")
+    if isinstance(newer, dict):
+        newer_tag = html.escape(str(newer.get("tag") or ""))
+        body = html.escape(str(newer.get("body") or ""))
+        parts.append(f"<p>Newer release {newer_tag}.</p>")
+        parts.append(f"<pre>{body}</pre>")
+    return "".join(parts)
+
+
+def _project_page_bytes(ws: Workspace, query: dict, *, home: bool, release: dict | None = None) -> bytes:
     """Start page and /project are the same project screen."""
     message = _home_message(query) if home else ""
     if (query.get("added") or [""])[0]:
         message = "Project added."
     if (query.get("saved") or [""])[0]:
         message = "Saved curbpack.json in the repo."
-    return project_selector.project_page(
-        project_selector.project_model(ws.root, message=message)
-    )
+    model = project_selector.project_model(ws.root, message=message)
+    model["release_notice"] = _release_notice_html(release)
+    return project_selector.project_page(model)
 
 
 def _sync_adapter_for_pack(ws: Workspace, pack_id: str) -> None:
