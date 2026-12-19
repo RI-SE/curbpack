@@ -11,21 +11,21 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | DRAFT |
-| Approved by | EP-20 decisions locked 2026-12-19. The four plan completions were approved 2026-12-19. This plan is not approved. |
-| Current task | Task 0 — plan validation after the approved completions, then the maintainer approves or rejects |
-| Last completed task | None |
-| Last verified tests | Not run |
+| Plan status | APPROVED |
+| Approved by | Maintainer, 2026-12-19. Plan approved for implementation according to the locked contract and the verified plan completions. |
+| Current task | Task 1 — an installed start shows the tag, or says it is not installed |
+| Last completed task | Task 0 — plan approved |
+| Last verified tests | `python3 -m unittest tests.test_rel01_release_notice -v`: 9 tests, 14 failures. Missing `/project` notice and no fixture request. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-01.md`. |
-| RED commit | none |
+| RED commit | pending lock commit |
 | Locked tests | none |
-| Test model | n/a |
+| Test model | Grok |
 | Code model | n/a |
 | Planted fault | n/a |
 | Requirements | Story REL-01 R1–R10. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
-| Blockers | This plan is not approved. |
-| **Exact next action** | Wait for the maintainer to approve or reject this plan. Do not start Task 1. Do not write product code. |
+| Blockers | None |
+| **Exact next action** | Commit the Task 1 lock: `tests/test_rel01_release_notice.py` and this work-log line. |
 
 ## Requirements and acceptance mapping
 
@@ -54,6 +54,7 @@
 - [x] Independent plan review, paths only, reviewer edits nothing.
 - [x] One re-review after the first blocking findings.
 - [x] `python3 scripts/check_story_plan.py REL-01 --phase draft` has been run. `--phase ready` only after approval, and only as the gate before Build.
+- [x] Maintainer approved this plan on 2026-12-19 for implementation according to the locked contract and the verified plan completions.
 
 ### Task 1 — an installed start shows the tag, or says it is not installed
 
@@ -62,7 +63,8 @@
 **Test first:** `python3 -m unittest tests.test_rel01_release_notice`. Expected RED: the `/project` page has no release notice, and a blocked fixture does not show that the local URL was printed before the release check finished. Import failures are not RED. The R5 case starts Studio against a fixture that stays blocked until the test releases it. The test observes the printed local URL while that fixture is still blocked. A sleep or timeout guess is not that evidence.
 **Stop if:** a path mismatch or a missing installation field would offer [UPDATE], a missing or invalid `published_at` would offer an update, `releases.check_for_updates` `false` would still ask GitHub, or the check would ignore `include_prerelease`.
 
-- [ ] RED observed for the missing notice.
+- [x] IMPL-START: REL-R01, REL-R02, REL-R04, REL-R05, REL-R07, REL-R09, REL-R10. Files: `common/paths.py`, a module under `common/` for the release read, `app/server.py`, `app/project_selector.py`, `tests/test_rel01_release_notice.py`. Test: `python3 -m unittest tests.test_rel01_release_notice`. Test model Grok.
+- [x] RED observed for the missing notice.
 - [ ] When a new test was added: it was reviewed against the story and committed as the lock.
 - [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
 - [ ] One planted fault was caught by the locked test and then reverted.
@@ -97,3 +99,6 @@
 - **2026-12-19 / Task 0:** Second plan review still found blocking gaps: Task 1 does not name `releases.check_for_updates`; R5 URL-without-waiting is not in the RED step; packaged-start tests have no named seam; installed standalone `curbcheck` with `check_for_updates` `false` is uncovered. Plan status BLOCKED. No third review. No product code. No tests run.
 - **2026-12-19 / Task 0:** Maintainer approved the four plan completions. Task 1 names `releases.check_for_updates`. R5 RED uses a blocked fixture and observes the local URL before the check finishes. Packaged tests use `common.paths.running_program()` and do not build a PyInstaller binary. Installed standalone `curbcheck` with `check_for_updates` `false` makes no GitHub request and prints no warning. Plan status DRAFT. No product code. No tests run.
 - **2026-12-19 / Status sync:** REL-03 is implemented and closed. The blocker that REL-03 was not implemented is removed. This plan remains DRAFT and is not approved. No product code. No tests run.
+- **2026-12-19 / Task 0:** Maintainer approved this plan for implementation according to the locked contract and the verified plan completions. Plan status APPROVED. No product code. No tests run.
+- **2026-12-19 / Task 1:** `python3 scripts/check_story_plan.py REL-01 --phase ready` → `OK: .../plan/REL-01.md (ready; structural contract only; actual test/security evidence is not verified)`.
+- **2026-12-19 / Task 1 RED:** `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.606s and failed 14 assertions. R1/R2/R9/R10 failed because the fixture was never answered (`AssertionError: False is not true` on `_ReleaseFixture.answered.wait(2)`). R4 failed because `/project` does not say `not an installed release`. R5 failed because the blocked fixture was never contacted. R7 failed because the page does not name `installed-T`. The failure is the missing release notice. Import and setup succeeded. Test reviews recorded remaining findings that stay inside the story: R1 names no sentence for “does not treat T as proof that every installed program matches T”; that clause is locked by naming T, not presenting `0.0.1a`, and showing no `[UPDATE]`. Task 2 will use a new test file because this path is locked after this commit.
