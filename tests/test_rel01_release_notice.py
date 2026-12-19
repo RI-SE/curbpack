@@ -46,20 +46,20 @@ class _ReleaseFixture(BaseHTTPRequestHandler):
     releases: list[dict] = []
     latest: dict | None = None
     requests: list[str] = []
-    block = threading.Event()
-    blocked = threading.Event()
+    request_started = threading.Event()
+    release_check = threading.Event()
     answered = threading.Event()
     refuse = False
+    hold = False
 
     def log_message(self, format, *args):
         return
 
     def do_GET(self):
         type(self).requests.append(self.path)
-        if type(self).block.is_set():
-            type(self).blocked.set()
-            type(self).block.wait(5)
-            type(self).block.clear()
+        type(self).request_started.set()
+        if type(self).hold:
+            type(self).release_check.wait()
         if type(self).refuse:
             self.send_response(503)
             self.end_headers()
@@ -106,15 +106,18 @@ class Rel01ReleaseNoticeTest(unittest.TestCase):
         _ReleaseFixture.releases = []
         _ReleaseFixture.latest = None
         _ReleaseFixture.requests = []
-        _ReleaseFixture.block = threading.Event()
-        _ReleaseFixture.blocked = threading.Event()
+        _ReleaseFixture.request_started = threading.Event()
+        _ReleaseFixture.release_check = threading.Event()
+        _ReleaseFixture.release_check.set()
         _ReleaseFixture.answered = threading.Event()
         _ReleaseFixture.refuse = False
+        _ReleaseFixture.hold = False
         self.fixture = ThreadingHTTPServer(("127.0.0.1", 0), _ReleaseFixture)
         self.fixture_thread = threading.Thread(target=self.fixture.serve_forever, daemon=True)
         self.fixture_thread.start()
         self.addCleanup(self.fixture.shutdown)
         self.addCleanup(self.fixture.server_close)
+        self.addCleanup(_ReleaseFixture.release_check.set)
         self.api_base = f"http://127.0.0.1:{self.fixture.server_address[1]}"
 
     def _write_user(self, **overrides) -> Path:
@@ -287,17 +290,19 @@ class Rel01ReleaseNoticeTest(unittest.TestCase):
         )
         _ReleaseFixture.releases = [self._release(_TAG, _PUBLISHED)]
         before = self._product_snapshot()
-        _ReleaseFixture.block.set()
+        _ReleaseFixture.hold = True
+        _ReleaseFixture.release_check.clear()
         printed: list[str] = []
         with self._packaged(), self._api():
             url = self._start_studio(printed)
             reader = threading.Thread(target=self._get_project, args=(url,), daemon=True)
             reader.start()
-            self.assertTrue(_ReleaseFixture.blocked.wait(2))
-            self.assertTrue(_ReleaseFixture.block.is_set())
+            self.assertTrue(_ReleaseFixture.request_started.wait(2))
             self.assertTrue(any("Curbpack Studio at http://" in line for line in printed))
+            self.assertFalse(_ReleaseFixture.release_check.is_set())
+            self.assertFalse(_ReleaseFixture.answered.is_set())
             _ReleaseFixture.refuse = True
-            _ReleaseFixture.block.clear()
+            _ReleaseFixture.release_check.set()
             self.assertTrue(_ReleaseFixture.answered.wait(2))
             reader.join(2)
             page = self._get_project(url)
