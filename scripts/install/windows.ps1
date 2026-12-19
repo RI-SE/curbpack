@@ -11,6 +11,72 @@ function Set-InstallPath([string]$Directory) {
     }
 }
 
+function Test-PublishedAt([string]$Value) {
+    return $Value -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$'
+}
+
+function Get-CreatedUserStudio {
+    return [ordered]@{
+        bind = [ordered]@{ host = '127.0.0.1'; port = 8770 }
+        model = [ordered]@{
+            endpoint = 'http://127.0.0.1:11434'
+            api_key = ''
+            name = 'qwen3-coder:30b'
+            temperature = 0.2
+        }
+        prompts = [ordered]@{ interpret = $null; discovery_hints = $null }
+        paths = [ordered]@{
+            temp_dir = '.curbpack/tmp'
+            extract_work_dir = '.curbpack/extract'
+            keys_file = $null
+        }
+        researcher_mode = $false
+        releases = [ordered]@{
+            check_for_updates = $true
+            include_prerelease = $true
+        }
+    }
+}
+
+function Write-UserInstallation([string]$Tag, [string]$PublishedAt, [string]$Directory, [string[]]$Programs) {
+    if (-not $env:USERPROFILE) { throw 'USERPROFILE is not set.' }
+    $userDir = Join-Path $env:USERPROFILE '.curbpack'
+    $userFile = Join-Path $userDir 'curbpack-studio.json'
+    if (Test-Path -LiteralPath $userFile -PathType Leaf) {
+        $utf8 = New-Object System.Text.UTF8Encoding $false
+        $document = [IO.File]::ReadAllText($userFile, $utf8) | ConvertFrom-Json
+    }
+    else {
+        $document = [pscustomobject](Get-CreatedUserStudio)
+    }
+    $installation = [pscustomobject]@{
+        tag = $Tag
+        published_at = $PublishedAt
+        directory = $Directory
+        programs = @($Programs)
+    }
+    $document | Add-Member -NotePropertyName format_version -NotePropertyValue 1 -Force
+    $document | Add-Member -NotePropertyName installation -NotePropertyValue $installation -Force
+    if (-not (Test-Path -LiteralPath $userDir)) {
+        New-Item -ItemType Directory -Path $userDir | Out-Null
+    }
+    $temporary = Join-Path $userDir ('.curbpack-studio.json.' + [Guid]::NewGuid() + '.tmp')
+    try {
+        $json = $document | ConvertTo-Json -Depth 8
+        if (@($Programs).Count -eq 1) {
+            $escaped = [regex]::Escape($Programs[0])
+            $json = [regex]::Replace($json, '"programs"\s*:\s*"' + $escaped + '"', '"programs": ["' + $Programs[0] + '"]')
+        }
+        $utf8 = New-Object System.Text.UTF8Encoding $false
+        [IO.File]::WriteAllText($temporary, $json + [Environment]::NewLine, $utf8)
+        Move-Item -Force -LiteralPath $temporary -Destination $userFile
+    }
+    catch {
+        if (Test-Path -LiteralPath $temporary) { Remove-Item -Force -LiteralPath $temporary }
+        throw
+    }
+}
+
 function Install-Programs([string[]]$Programs) {
     $architecture = $env:PROCESSOR_ARCHITEW6432
     if (-not $architecture) { $architecture = $env:PROCESSOR_ARCHITECTURE }
@@ -44,6 +110,15 @@ function Install-Programs([string[]]$Programs) {
             if ($actual -ine $expected) { throw "Checksum mismatch for $asset" }
             Write-Host "${asset}: OK"
         }
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/RI-SE/curbpack/releases/tags/$version"
+        $publishedAt = $release.published_at
+        if ($publishedAt -is [datetime]) {
+            $publishedAt = $publishedAt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        }
+        else {
+            $publishedAt = [string]$publishedAt
+        }
+        if (-not (Test-PublishedAt $publishedAt)) { throw 'Could not read a valid release published_at.' }
         foreach ($program in $Programs) {
             $target = Join-Path $installDir "$program.exe"
             if (Test-Path -LiteralPath $target -PathType Container) { throw "Cannot replace directory $target" }
@@ -58,6 +133,12 @@ function Install-Programs([string[]]$Programs) {
             $target = Join-Path $installDir "$program.exe"
             Move-Item -Force -LiteralPath (Join-Path $staging "$program.exe") -Destination $target
             Write-Host "Installed: $target"
+        }
+        try {
+            Write-UserInstallation $version $publishedAt $installDir $Programs
+        }
+        catch {
+            throw 'Could not save the installation metadata.'
         }
         Set-InstallPath $installDir
         Write-Host 'Installation complete. Open a new terminal if the commands are not yet available.'
