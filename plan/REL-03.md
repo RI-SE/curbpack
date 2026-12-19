@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer LEVEL 1, 2026-12-19. REL-03 plan approved from the recorded R05 and R06 completions. Resume authorized 2026-12-19 after the workflow change. |
-| Current task | Task 1 — load and create the release settings |
-| Last completed task | Task 0 — plan approved |
-| Last verified tests | `python3 -m unittest tests.test_rel03_studio_file -v`: Ran 8 tests, FAILED (errors=9). REL3-R03 and REL3-R07 already pass. |
-| Last checkpoint commit | a3c59fb0930f322a0bb23fdbaf9038b492033e68 |
-| RED commit | none |
-| Locked tests | none |
+| Current task | Task 2 — the installer writes installation only after success |
+| Last completed task | Task 1 — load and create the release settings |
+| Last verified tests | `python3 -m unittest tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest`: Ran 19 tests, OK. `make test`: Summary: 906 PASS, 0 FAIL. |
+| Last checkpoint commit | 6ef6baf6b1f329f0f0c1fcd08414a08b9c80c6ed |
+| RED commit | 6ef6baf6b1f329f0f0c1fcd08414a08b9c80c6ed |
+| Locked tests | tests/test_rel03_studio_file.py |
 | Test model | Grok |
 | Code model | Grok |
-| Planted fault | n/a |
+| Planted fault | Changed missing-release default from `True` to `False`. `python3 -m unittest tests.test_rel03_studio_file.Rel03StudioFileTest.test_rel3_r01_missing_release_keys_mean_true_and_bytes_stay -v` — FAILED (failures=4), `AssertionError: False is not True`. Restored `True`. |
 | Requirements | Story REL-03 REL3-R01–REL3-R08. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
 | Blockers | None |
-| **Exact next action** | Commit the Task 1 RED lock: `tests/test_rel03_studio_file.py` and this work-log line. |
+| **Exact next action** | Task 2: write the installer RED tests, then lock them. |
 
 ## Requirements and acceptance mapping
 
@@ -66,12 +66,12 @@
 
 - [x] IMPL-START: REL3-R01, REL3-R02, REL3-R03, REL3-R04, REL3-R07, REL3-R08. Files: `discovery/studio.py`, `app/studio_model.py`, `tests/test_rel03_studio_file.py`. Test: `python3 -m unittest tests.test_rel03_studio_file`. Test model Grok.
 - [x] RED observed for the missing defaults or the missing rejection.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok. Code model Grok.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — the installer writes installation only after success
 
@@ -102,3 +102,5 @@
 - **2026-12-19 / Task 1 RED:** `python3 -m unittest tests.test_rel03_studio_file` ran 8 tests and failed with 6 errors. `test_rel3_r01_missing_release_keys_mean_true_and_bytes_stay` raised `KeyError: 'releases'`. `test_rel3_r02_created_user_file_writes_format_version_and_both_keys` raised `KeyError: 'format_version'`. `test_rel3_r04_check_for_updates_false_loads_and_bytes_stay` raised `ModelError: curbpack-studio.json: field releases: expected one of ['bind', 'model', 'prompts', 'paths']`. `test_load_accepts_format_version_1_and_installation` raised `ModelError: curbpack-studio.json: field format_version: expected one of ['bind', 'model', 'prompts', 'paths']`. `test_rel3_r08_missing_format_version_is_version_0_and_bytes_stay` raised `KeyError: 'format_version'`. `test_studio_settings_save_keeps_installation_and_releases` raised `KeyError: 'format_version'`. Those failures are the missing Task 1 loader and writer behavior. They are not import or setup failures. `test_rel3_r03_product_file_cannot_set_installation_or_release_keys` and `test_rel3_r07_missing_installation_invents_no_tag` already passed. No product code.
 - **2026-12-19 / Task 1 test re-review:** Independent read-only review of `tests/test_rel03_studio_file.py`. No Critical findings. Important: REL3-R01 loads only a file with no `releases` object, so a loader that defaults both keys only when `releases` is absent would pass; REL3-R07 already passes and does not show the story start; REL3-R03 already passes on the current product-file loader. Minor: `format_version` equality accepts booleans; REL3-R04 does not assert loaded `include_prerelease`; REL3-R02 does not re-check the current required user-file blocks. No third review. Task 1 is BLOCKED. Tests are not locked. No product code.
 - **2026-12-19 / Task 1 resume:** Workflow change `a3c59fb0930f322a0bb23fdbaf9038b492033e68`. Plan status APPROVED. Task 1 reopened. Tests aligned to the story: REL3-R01 now covers a missing `releases` object, an empty object, and each omitted key; REL3-R02 checks integer `format_version` and the current required blocks; REL3-R03 also rejects product-file `format_version`; REL3-R04 asserts `include_prerelease`; REL3-R07 checks unchanged bytes; REL3-R08 checks integer `0`. REL3-R04 and REL3-R07 start-time behavior stays REL-01. `python3 scripts/check_story_plan.py REL-03 --phase ready` — OK. `python3 -m unittest tests.test_rel03_studio_file -v` ran 8 tests and failed with 9 errors. Failures are the missing loader and writer behavior: `KeyError: 'releases'`, `KeyError: 'format_version'`, and `ModelError` for unknown `releases` or `format_version`. REL3-R03 and REL3-R07 already pass. Independent test review `fd5bcbcf-7e3c-49d5-b27a-c673d730acfb`: no Critical or Important. Minors recorded: boolean `format_version` on two assertions, later tightened; REL3-R02 does not reload the created file; settings save does not call `_save_studio`. Tests are ready to lock. No product code.
+- **2026-12-19 / Task 1 RED lock:** Commit `6ef6baf6b1f329f0f0c1fcd08414a08b9c80c6ed` contains `tests/test_rel03_studio_file.py` and this work log. The failure is the missing Task 1 loader and writer behavior.
+- **2026-12-19 / Task 1 GREEN:** Code model Grok. `discovery/studio.py` loads `format_version`, `installation`, and `releases` on the user file. Missing release keys mean `true`. Missing `format_version` is `0`. Load does not rewrite bytes. `save_user_studio` writes `format_version` 1, defaults both release keys to `true`, and keeps existing `installation` and `releases`. Product-file validation is unchanged. A partial `installation` block loads and does not invent missing fields. `python3 -m unittest tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest` — Ran 19 tests, OK. `make test` — Summary: 906 PASS, 0 FAIL. Planted fault: missing-release default `True` changed to `False`. `python3 -m unittest tests.test_rel03_studio_file.Rel03StudioFileTest.test_rel3_r01_missing_release_keys_mean_true_and_bytes_stay -v` — FAILED (failures=4), `AssertionError: False is not True`. Restored `True`. Locked tests match `6ef6baf6b1f329f0f0c1fcd08414a08b9c80c6ed`. Code review `53e4b0fd-d968-442d-a82d-36f0bad7f29e` Important: partial `installation` rejected on load. Fixed in `_installation_block`. Unrelated dirty docs were not part of this step. Re-review `e7ca3eb9-0f44-43a1-a948-1c2b363c3df7`: no Critical or Important. Minors left: any integer `format_version` loads; `"releases": null` is treated as omitted; `created_studio_config()` still omits the new keys; locked tests do not load a partial installation block.
