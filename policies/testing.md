@@ -38,11 +38,11 @@ Run it and establish RED:
 - it must fail for the intended missing behavior;
 - infrastructure, import, setup, network, or unrelated failures do not count as RED.
 
-A read-only reviewer then compares that failing test with the story. The diff under review contains the test and no production code.
+A read-only reviewer then compares that failing test with the story. The diff under review contains the test and no production code. A separate review context is enough. The reviewer may be the same model family. Fix findings that stay inside the story. A second review with remaining findings does not by itself block the step.
 
 Commit only the new or changed test files and the work-log line that records the command, the failure, and that the failure is the missing behavior. That commit is the lock. Record its full hash.
 
-The code writer is a new Composer session. It is a different model family from the session that wrote the test. It makes the smallest implementation change required to establish GREEN. It does not edit the locked test files. When the test does not match the story, the code writer stops. The test writer or a human reviews and commits a replacement red test. That newer commit becomes the lock.
+The same session and the same model family may write the implementation. A Composer session or another model family is not required. The code writer makes the smallest implementation change required to establish GREEN. It does not edit the locked test files. When the test does not match the story, stop, report the deviation, and wait for the maintainer. Do not rewrite the story or the locked test to fit the code. A replacement lock requires that decision and a new red commit.
 
 Before the step is called verified, plant one fault in the code the step added, run the locked test, and confirm it fails because of that fault. Restore the code. Record the command and the failure.
 
@@ -50,7 +50,9 @@ If the acceptance test already passes, record the behavior as already present. S
 
 A manual acceptance step sets `Locked tests` to `manual`. A refactor that intentionally changes no observable behavior sets `Locked tests` to `none`. Neither requires an artificial RED test.
 
-From 2026-12-11, the bound for a locked step is an empty code-writer diff of the locked paths against the red commit, plus a plan record of that commit and of a planted fault the locked test caught. Record defect counts and elapsed time separately. Do not infer them from published TDD studies. The plan check confirms that the locked paths are unchanged and that the two model-family names differ. It does not judge the quality of the test or of the planted fault.
+From 2026-12-11, the bound for a locked step is an empty diff of the locked paths against the red commit, plus a plan record of that commit and of a planted fault the locked test caught. Record defect counts and elapsed time separately. Do not infer them from published TDD studies. The plan check confirms that the locked paths are unchanged and that the test-writer and code-writer names are recorded. It does not require those names to differ. It does not judge the quality of the test or of the planted fault.
+
+After the maintainer has approved the story and the plan, continue through RED, GREEN, planted fault, review, regression, and the next step without waiting for a further go-ahead. Document each checkpoint. Stop only when a human decision is required, a contract must change, or a technical blocker cannot be solved inside the approved scope.
 
 The maintainer compares that record with the commits and the commands. A reported result that does not match them is not evidence. Models that know they are observed cheat less and conceal less (Apollo Research and OpenAI, "Stress Testing Deliberative Alignment for Anti-Scheming Training", 2025). The same effect in people is the Hawthorne effect. The work log is that observation.
 
@@ -114,6 +116,8 @@ Distinguish:
 
 Never weaken an existing test merely to make a new implementation pass.
 
+Do not edit an accepted epic, an accepted story, or a behavioral acceptance test to match the implementation. If the implementation does not meet the contract, fix the code. If the contract itself must change, report the deviation and wait for the maintainer.
+
 The old PoC/Pilot may establish observed regression behavior, but it does not override an approved story, architecture decision, policy, or the authoritative Packs v2 contract.
 
 ## 7. Verification evidence
@@ -124,7 +128,7 @@ For every verified story step, record:
 - acceptance scenario(s) exercised;
 - RED result, or evidence that the behavior already existed;
 - RED commit hash and locked test paths, or `none` / `manual` when there is no lock;
-- test-writer model family and code-writer model family;
+- test-writer model name and code-writer model name;
 - planted-fault command and failure, when a lock exists;
 - implementation change;
 - exact test commands executed;

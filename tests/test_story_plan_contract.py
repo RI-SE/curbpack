@@ -89,15 +89,14 @@ class StoryPlanTest(unittest.TestCase):
         self.assertEqual([], module.validate_plan(template, "draft"))
         self.assertTrue(module.validate_plan(template, "ready"))
 
-    def test_locked_step_rejects_one_model_family(self):
-        changed = self.locked_sample(test_model="Composer", code_model="Composer")
-        errors = module.validate_plan(changed, "checkpoint")
-        self.assertIn("Test model and Code model must be different families", errors)
+    def test_locked_step_accepts_one_model_family(self):
+        changed = self.locked_sample(test_model="Grok", code_model="Grok")
+        self.assertEqual([], module.validate_plan(changed, "checkpoint"))
 
     def test_locked_step_accepts_two_families_and_a_full_hash(self):
         self.assertEqual([], module.validate_plan(self.locked_sample(), "checkpoint"))
 
-    def test_locked_step_accepts_one_family_when_the_maintainer_records_a_waiver(self):
+    def test_locked_step_accepts_a_recorded_family_waiver_without_requiring_one(self):
         changed = self.locked_sample(test_model="Grok", code_model="Grok")
         changed = changed.replace(
             "| Code model | Grok |",
@@ -105,14 +104,10 @@ class StoryPlanTest(unittest.TestCase):
         )
         self.assertEqual([], module.validate_plan(changed, "checkpoint"))
 
-    def test_locked_step_rejects_one_family_when_the_waiver_is_empty(self):
-        changed = self.locked_sample(test_model="Grok", code_model="Grok")
-        changed = changed.replace(
-            "| Code model | Grok |",
-            "| Code model | Grok |\n| Family waiver | n/a |",
-        )
+    def test_locked_step_rejects_missing_model_names(self):
+        changed = self.locked_sample(test_model="n/a", code_model="Grok")
         errors = module.validate_plan(changed, "checkpoint")
-        self.assertIn("Test model and Code model must be different families", errors)
+        self.assertIn("Record the test writer's model family and the code writer's model family", errors)
 
     def test_locked_step_rejects_a_short_hash_and_an_unsafe_path(self):
         short = self.locked_sample(red="abc1234", locked="../tests/test_checks.py")
