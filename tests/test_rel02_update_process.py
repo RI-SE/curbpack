@@ -207,6 +207,7 @@ class Rel02UpdateProcessTest(unittest.TestCase):
         self.exe_existed_when_sys05_ran: bool | None = None
         self.sys05_version: str | None = None
         self.sys05_install_dir: str | None = None
+        self.sys05_run_finished = False
 
     def _updater(self):
         try:
@@ -418,6 +419,7 @@ class Rel02UpdateProcessTest(unittest.TestCase):
                 self.sys05_version = version_file.read_text(encoding="utf-8").strip()
             if directory_file.is_file():
                 self.sys05_install_dir = directory_file.read_text(encoding="utf-8").strip()
+            self.sys05_run_finished = True
             return result
 
         def show_update_failure(text):
@@ -583,6 +585,13 @@ class Rel02UpdateProcessTest(unittest.TestCase):
             while time.time() < deadline and self._studio_answers(url):
                 time.sleep(0.01)
             self.assertFalse(self._studio_answers(url), "ordinary Studio does not exit")
+            deadline = time.time() + 2
+            while time.time() < deadline and not self.sys05_run_finished:
+                time.sleep(0.01)
+            self.assertTrue(
+                self.sys05_run_finished,
+                "the already fetched script run does not finish after Studio exits",
+            )
         run = next((call for call in self.calls if call[0] == "run_sys05_install"), None)
         self.assertIsNotNone(run, "the already fetched script is not run after Studio exits")
         self.assertEqual(run[1], _NEWER_TAG, "SYS-05 receives latest instead of U")
