@@ -140,8 +140,10 @@ def project_page(model: dict) -> bytes:
         )
     )
     flash = _flash(str(model.get("message") or ""), str(model.get("error") or ""))
+    notice = str(model.get("release_notice") or "")
     body = f"""
 <h1>Project</h1>
+{notice}
 <p class="muted">Choose the product repository Studio works in. Paths come from that
 repository's <code>curbpack.json</code>.</p>
 {flash}

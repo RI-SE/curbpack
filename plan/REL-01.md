@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-19. Plan approved for implementation according to the locked contract and the verified plan completions. On 2026-12-19 the maintainer authorized replacing the faulty R5 lock. R5 accepted behavior is unchanged. |
-| Current task | Task 1 — an installed start shows the tag, or says it is not installed |
-| Last completed task | Task 0 — plan approved |
-| Last verified tests | Replacement R5 RED: `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.605s and failed 14 assertions. The failure is the missing release notice. |
+| Current task | Task 2 — a source start, a checker command, and standalone curbcheck |
+| Last completed task | Task 1 — an installed start shows the tag, or says it is not installed |
+| Last verified tests | `python3 -m unittest tests.test_rel01_release_notice -v`: Ran 9 tests in 4.660s, OK. `make test`: Summary: 924 PASS, 0 FAIL. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-01.md`. |
-| RED commit | Replacement lock pending. Previous lock 71190583936be4ea0babeb0a13958101a51923b2 is superseded for the R5 fixture only. |
-| Locked tests | tests/test_rel01_release_notice.py (replacement lock pending) |
+| RED commit | 26ef47ffc683175a9099e2d9f47cef24e9383483 |
+| Locked tests | tests/test_rel01_release_notice.py |
 | Test model | Grok |
 | Code model | Grok |
-| Planted fault | n/a |
+| Planted fault | Waited on `release_check.snapshot()` before printing the local URL. `python3 -m unittest tests.test_rel01_release_notice.Rel01ReleaseNoticeTest.test_rel01_r5_url_prints_before_blocked_check_finishes -v` — FAILED (failures=1), `AssertionError: Studio did not print the local URL`. Restored the print-before-wait order. |
 | Requirements | Story REL-01 R1–R10. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
-| Blockers | None. Maintainer authorized the replacement R5 lock on 2026-12-19. |
-| **Exact next action** | Review the corrected R5 test, commit the replacement lock, then restore GREEN and finish Task 1. |
+| Blockers | None |
+| **Exact next action** | Write Task 2 tests in a new file. Do not edit the locked Task 1 path. |
 
 ## Requirements and acceptance mapping
 
@@ -66,11 +66,11 @@
 - [x] IMPL-START: REL-R01, REL-R02, REL-R04, REL-R05, REL-R07, REL-R09, REL-R10. Files: `common/paths.py`, a module under `common/` for the release read, `app/server.py`, `app/project_selector.py`, `tests/test_rel01_release_notice.py`. Test: `python3 -m unittest tests.test_rel01_release_notice`. Test model Grok.
 - [x] RED observed for the missing notice.
 - [x] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok. Code model Grok.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok. Code model Grok.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — a source start, a checker command, and standalone curbcheck
 
@@ -106,3 +106,5 @@
 - **2026-12-19 / Task 1 GREEN stopped:** Implementation names the installed tag, shows a newer body, and starts the check without delaying the local URL. `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 4.680s: 8 ok, R5 failed `AssertionError: False is not true` at `self.assertTrue(_ReleaseFixture.block.is_set())`. The locked fixture sets `block`, then `do_GET` calls `block.wait(5)` on that already-set event, which returns immediately, then `block.clear()`. The story requires a fixture that stays blocked until the test releases it. The locked test cannot observe that. Plan status BLOCKED. Locked path unchanged. Task 2 and REL-02 not started.
 - **2026-12-19 / Task 1 replacement authorized:** Maintainer authorized replacing the faulty R5 lock. R5 accepted behavior is unchanged: Studio writes the local URL without waiting on the GitHub check. The replacement uses `request_started` and `release_check`. Plan status APPROVED. Story, epic, and other accepted contracts unchanged.
 - **2026-12-19 / Task 1 replacement RED:** `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.605s and failed 14 assertions. R1/R2/R9/R10 failed because the fixture was never answered (`AssertionError: False is not true` on `_ReleaseFixture.answered.wait(2)`). R4 failed because `/project` does not say `not an installed release`. R5 failed because `request_started` was never set (`AssertionError: False is not true` on `_ReleaseFixture.request_started.wait(2)`). R7 failed because the page does not name `installed-T`. The failure is the missing release notice. Import and setup succeeded. First independent review of the replacement test found no Critical issue. The Important finding was that the plan still said BLOCKED; that is resolved by the maintainer authorization. Minor: the fixture used `release_check.wait(5)`, which could auto-release. The fixture now waits until the test sets `release_check`, and R5 also asserts `answered` is unset while the URL is observed. Second independent review found no Critical issue. Remaining Important findings stay outside this authorized R5 mechanism correction and were already present in lock `71190583936be4ea0babeb0a13958101a51923b2`: R4 asserts `_TAG` is absent only when the stored tag is hidden; R4 and R7 assert `requests == []` immediately after the first page. Those cases are not reopened here. R1 still names no sentence for “does not treat T as proof that every installed program matches T”.
+- **2026-12-19 / Task 1 replacement lock:** RED commit `26ef47ffc683175a9099e2d9f47cef24e9383483`. Locked path `tests/test_rel01_release_notice.py`.
+- **2026-12-19 / Task 1 GREEN:** Code model Grok. `common.paths.running_program()` returns packaged flag and real executable path. `common/releases.py` reads the user file, compares `published_at`, and starts one background check. Studio prints the local URL without waiting on that check. `/project` names the installed tag, shows a newer escaped body, or says the check did not complete. `python3 -m unittest tests.test_rel01_release_notice -v` — Ran 9 tests in 4.660s, OK. `make test` — Summary: 924 PASS, 0 FAIL. Planted fault: waited on the check before printing the local URL. Locked R5 failed `AssertionError: Studio did not print the local URL`. Restored. First code review found `common/` importing `discovery`. The release module now reads `~/.curbpack/curbpack-studio.json` through `common.jsonio`. Second code review found no Critical issue. Remaining findings: `/project` waits for the check result before rendering, which the locked tests and R5 URL clause allow; unrelated dirty architecture and config docs stay unstaged. Locked tests match `26ef47ffc683175a9099e2d9f47cef24e9383483`.

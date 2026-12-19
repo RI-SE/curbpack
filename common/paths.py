@@ -17,3 +17,8 @@ def install_root() -> Path:
 def default_workspace() -> Path:
     """Mutable Studio state. A checkout and a frozen app use the same directory."""
     return Path.home() / "curbpack-studio" / "workspace"
+
+
+def running_program() -> tuple[bool, Path]:
+    """Whether this process is packaged, and the real path of the running executable."""
+    return bool(getattr(sys, "frozen", False)), Path(sys.executable).resolve()
