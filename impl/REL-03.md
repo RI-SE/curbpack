@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/REL-03-release-settings.md`
+- **Story:** `docs/agile/epics/20-release-check/stories/done/REL-03-release-settings.md`
 - **Goal:** `~/.curbpack/curbpack-studio.json` holds `format_version` 1, `installation` including `published_at`, and the release settings. Missing `releases.check_for_updates` and `releases.include_prerelease` mean `true`. A missing `format_version` is version 0. A successful install writes the installation block, preserves existing user settings, and updates only the installation metadata and the required format version. A failed install does not write a new tag. If the programs were installed but the metadata could not be saved, the installer reports failure.
 - **Scope / exclusions:** EP-20 locked decisions 2026-12-19, items 1, 3, 4, and 7, plus the same-day REL-03 clarifications for preserved settings and a failed metadata save. No `curbpack-install.txt`. No Packs v2 field. Current loader. EP-22 is not required. REL-01 and REL-02 are later stories. How a release is judged newer is not this story. No rollback.
 - **Baseline:** Not run for this story. Read 2026-12-19: the installer scripts do not write `installation`. `discovery/studio.py` `validate_studio_config` accepts only `bind`, `model`, `prompts`, `paths`, and `researcher_mode`, and rejects unknown keys. `CREATED_STUDIO` has no `format_version`, `installation`, or `releases`. Installer tests use fixture downloads and a temporary destination. They do not set a fixture `HOME` today.

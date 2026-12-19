@@ -1,0 +1,99 @@
+# REL-01 — Show the release we came from, and the latest notes
+
+## Summary
+
+- **Story:** `docs/agile/epics/20-release-check/stories/REL-01-show-next-release.md`
+- **Goal:** An installed Studio names `installation.tag` and, when a newer published release exists, shows that release body. A source start names its commit and makes no request. An older latest release is not offered as an update.
+- **Scope / exclusions:** EP-20 locked decisions 2026-12-19. REL-01 does not install. [UPDATE] is REL-02. CLI `curbcheck` never installs. Installed identity is a packaged executable whose real path is in `installation.directory`, with `installation.tag`, `published_at`, `directory`, and `programs` present. The Studio file started as a checker command makes no request. Standalone `curbcheck` may warn. No `curbpack-install.txt`. No request from a checkout. No Packs v2 field. Starts after REL-03.
+- **Baseline:** Not run for this story. REL-03 is implemented: the user file holds `format_version`, `installation`, and the release settings, and a successful install writes `installation`. `common/paths.py` `install_root()` returns `_MEIPASS` when frozen. `policies/testing.md` bars a deterministic test from calling live GitHub.
+
+## Current checkpoint
+
+| Field | Value |
+| --- | --- |
+| Plan status | DRAFT |
+| Approved by | EP-20 decisions locked 2026-12-19. The four plan completions were approved 2026-12-19. This plan is not approved. |
+| Current task | Task 0 — plan validation after the approved completions, then the maintainer approves or rejects |
+| Last completed task | None |
+| Last verified tests | Not run |
+| Last checkpoint commit | See `git log -1 -- plan/REL-01.md`. |
+| RED commit | none |
+| Locked tests | none |
+| Test model | n/a |
+| Code model | n/a |
+| Planted fault | n/a |
+| Requirements | Story REL-01 R1–R10. No `docs/req/` document. |
+| Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
+| Blockers | This plan is not approved. |
+| **Exact next action** | Wait for the maintainer to approve or reject this plan. Do not start Task 1. Do not write product code. |
+
+## Requirements and acceptance mapping
+
+| Requirement ID | Story | Test / observed evidence | Status |
+| --- | --- | --- | --- |
+| REL-R01 | REL-01 R1 | Packaged start, path matches `installation.directory`, tag T, `published_at` P, fixture release T with the same time. Page names T, not `0.0.1a`. The page does not treat T as proof that every installed program matches T. | DRAFT |
+| REL-R02 | REL-01 R2 | Fixture release U with later `published_at` and body B. Page names T and U. Visible text is B. HTML escapes `&`, `<`, and `>`. | DRAFT |
+| REL-R03 | REL-01 R3 | `sys.frozen` false. Page says source checkout and names commit C. No request, no [UPDATE], no install directory. | DRAFT |
+| REL-R04 | REL-01 R4 | Packaged start, missing `installation`, path mismatch, or missing `tag`, `published_at`, `directory`, or `programs`. Not an installed release. No request, no invented tag, no [UPDATE]. | DRAFT |
+| REL-R05 | REL-01 R5 | Blocked fixture, not a timed guess. Studio prints the local URL while the fixture is still blocked. After release or refusal, the page says the check did not complete. Product repository, `curbpack.json`, and any Pack unchanged. | DRAFT |
+| REL-R06 | REL-01 R6 | Packaged Studio file started as `curbcheck-exist`. No release request. | DRAFT |
+| REL-R07 | REL-01 R7 | Studio `releases.check_for_updates` `false`. No request, no dialog. Installed standalone `curbcheck` with the same `false` makes no GitHub request and prints no update warning. | DRAFT |
+| REL-R08 | REL-01 R8 | Installed standalone `curbcheck`, directory equals `installation.directory`, newer release, check on. Prints the three-line epic notice. Successful read writes the day stamp in `~/.curbpack/`. Same day does not repeat. Failed read writes nothing. No install, no [UPDATE]. An uninstalled standalone `curbcheck` makes no request. | DRAFT |
+| REL-R09 | REL-01 R9 | Fixture `published_at` earlier than `installation.published_at`. Not offered as an update. No [UPDATE]. | DRAFT |
+| REL-R10 | REL-01 R10 | Invalid `installation.published_at`, or missing or invalid fixture `published_at`. No update. No [UPDATE]. Missing `installation.published_at` is R4. | DRAFT |
+
+## Tasks
+
+### Task 0 — approve this plan
+
+**Inputs / contracts:** `docs/agile/epics/20-release-check/EPIC.md`, the REL-01 story, `policies/testing.md`.
+**Change files:** this plan only.
+**Acceptance / stop:** the maintainer approves this plan, or sends it back. No product code.
+
+- [x] EP-20 decisions locked 2026-12-19.
+- [x] Independent plan review, paths only, reviewer edits nothing.
+- [x] One re-review after the first blocking findings.
+- [x] `python3 scripts/check_story_plan.py REL-01 --phase draft` has been run. `--phase ready` only after approval, and only as the gate before Build.
+
+### Task 1 — an installed start shows the tag, or says it is not installed
+
+**Requirements:** REL-R01, REL-R02, REL-R04, REL-R05, REL-R07, REL-R09, REL-R10
+**Files:** a module under `common/` for the release read, the start page in `app/server.py`, `tests/test_rel01_release_notice.py`. `/` redirects to `/project` when no project is open. The first page on that start is `/project`. Tests observe `/project`. Read `installation`, `releases.check_for_updates`, and `releases.include_prerelease` from the user file. When `releases.check_for_updates` is `false`, Studio makes no GitHub request and shows no update dialog. Absent `include_prerelease` means `true` and reads the first object from `GET /repos/RI-SE/curbpack/releases`. `false` reads `GET /repos/RI-SE/curbpack/releases/latest`. Tests use a fixture. They do not call live GitHub. Packaged identity uses the seam `common.paths.running_program()`, which returns whether the process is packaged and the real path of the running executable. Production reads `sys.frozen` and the real path of `sys.executable`. Tests set that seam. They do not build a PyInstaller binary. Compare that real executable directory with `installation.directory`. Compare GitHub `published_at` with `installation.published_at`. Do not read `_MEIPASS` as the install directory. Do not change `install_root()`. `checks/` does not import `app`.
+**Test first:** `python3 -m unittest tests.test_rel01_release_notice`. Expected RED: the `/project` page has no release notice, and a blocked fixture does not show that the local URL was printed before the release check finished. Import failures are not RED. The R5 case starts Studio against a fixture that stays blocked until the test releases it. The test observes the printed local URL while that fixture is still blocked. A sleep or timeout guess is not that evidence.
+**Stop if:** a path mismatch or a missing installation field would offer [UPDATE], a missing or invalid `published_at` would offer an update, `releases.check_for_updates` `false` would still ask GitHub, or the check would ignore `include_prerelease`.
+
+- [ ] RED observed for the missing notice.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 2 — a source start, a checker command, and standalone curbcheck
+
+**Requirements:** REL-R03, REL-R06, REL-R07, REL-R08
+**Files:** the same `common/` release-read module and `common.paths.running_program()` seam, `checks/__main__.py` for the standalone warning, `tests/test_rel01_release_notice.py`, and the curbcheck suite under `tests/check/` for R8 and the standalone `check_for_updates` `false` case. `checks/` may import `common/`. It does not import `app`. The notice text is the three lines in EP-20 decision 2. A successful standalone read writes the day stamp in `~/.curbpack/` and is not repeated until the next day. A failed read writes nothing. Installed standalone `curbcheck` with `releases.check_for_updates` `false` makes no GitHub request and prints no update warning.
+**Test first:** the new cases. Expected RED: a source start does not say it is a source checkout, the Studio file started as `curbcheck-exist` is treated like standalone `curbcheck`, standalone `curbcheck` prints no warning, or installed standalone `curbcheck` with `check_for_updates` `false` still contacts GitHub or prints the warning.
+**Validation:** `make test-curbcheck` for the standalone warning and the check-off case.
+**Stop if:** the Studio file started as `curbcheck-exist` would ask GitHub, standalone `curbcheck` would be treated the same way, installed standalone `curbcheck` with `check_for_updates` `false` would ask GitHub or print the warning, an uninstalled standalone `curbcheck` would ask, a Check would ask GitHub, or `curbcheck` would install.
+
+- [ ] RED observed for the missing checkout sentence and the missing warning.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+## Work log
+
+- **2026-12-17 / Task 0:** Drafted from EP-20. No product code.
+- **2026-12-18 / Task 0:** Plan followed `curbpack-install.txt`. Reviews recorded on the previous draft.
+- **2026-12-19 / Task 0:** Rewritten for the locked decisions: one user file, `check_for_updates`, no older release offered as an update. Previous review approval does not cover this draft. No product code. No tests run.
+- **2026-12-19 / Task 0:** Newer means a later GitHub `published_at`. Missing or invalid time offers no update. Previous review approval does not cover this draft. No product code. No tests run.
+- **2026-12-19 / Task 0:** R4 now treats a missing `tag`, `published_at`, `directory`, or `programs` as an unregistered installation. R6 is the Studio file started as a checker command. R8 is the standalone `curbcheck` program. Previous review approval does not cover this draft. No product code. No tests run.
+- **2026-12-19 / Task 0:** Independent plan review found blocking gaps: `/` is not always the first page, `checks/` cannot import `app`, `include_prerelease` endpoints were unnamed, the curbcheck notice and day stamp were unnamed, mapping omitted some Then-clauses, and uninstalled standalone `curbcheck` was uncovered. Plan updated for those findings. No product code. No tests run.
+- **2026-12-19 / Task 0:** Second plan review still found blocking gaps: Task 1 does not name `releases.check_for_updates`; R5 URL-without-waiting is not in the RED step; packaged-start tests have no named seam; installed standalone `curbcheck` with `check_for_updates` `false` is uncovered. Plan status BLOCKED. No third review. No product code. No tests run.
+- **2026-12-19 / Task 0:** Maintainer approved the four plan completions. Task 1 names `releases.check_for_updates`. R5 RED uses a blocked fixture and observes the local URL before the check finishes. Packaged tests use `common.paths.running_program()` and do not build a PyInstaller binary. Installed standalone `curbcheck` with `check_for_updates` `false` makes no GitHub request and prints no warning. Plan status DRAFT. No product code. No tests run.
+- **2026-12-19 / Status sync:** REL-03 is implemented and closed. The blocker that REL-03 was not implemented is removed. This plan remains DRAFT and is not approved. No product code. No tests run.

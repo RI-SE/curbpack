@@ -13,7 +13,7 @@ Pilot: while `curbpack-studio.json` is absent, Studio keeps today's bind/model/p
 | File | Read by | Job |
 |------|---------|-----|
 | `curbpack.json` | `curbcheck`, Studio Check / Compile / Discover | Pack selection, requirement exclude/include, `search_hints`, directory paths for packs / claims / results / reports |
-| `~/.curbpack/curbpack-studio.json` | Studio | Installation values: bind, model, prompts, paths. On Windows this is `%USERPROFILE%\.curbpack\curbpack-studio.json`. |
+| `~/.curbpack/curbpack-studio.json` | Studio | User settings: bind, model, prompts, paths, `format_version`, `installation`, and `releases`. On Windows this is `%USERPROFILE%\.curbpack\curbpack-studio.json`. |
 | `<product-repo>/curbpack-studio.json` | Studio | Allowed project overrides only |
 
 `model.api_key` is empty or a `$NAME` placeholder. The value is read from `~/.curbpack/.env`. A missing name yields an empty key. A literal key is rejected and not written. The key is sent only when the effective `model.endpoint` comes from the user file. A project endpoint and the built-in endpoint do not receive it.
@@ -149,9 +149,9 @@ Compile copies the run-result object into the review report under `reports_dir` 
 
 ### 4.1 Two levels
 
-The user file holds the blocks below. While it is absent, Studio uses the created-file values (`127.0.0.1:8770`, Ollama `http://127.0.0.1:11434`, model `qwen3-coder:30b`, adapter prompts, workspace keys).
+The user file holds the blocks below. While it is absent, Studio uses the created-file values (`127.0.0.1:8770`, Ollama `http://127.0.0.1:11434`, model `qwen3-coder:30b`, adapter prompts, workspace keys). A missing `format_version` loads as version 0. A missing `releases.check_for_updates` or `releases.include_prerelease` loads as `true`. Load does not rewrite the file. A missing `installation` block invents no tag.
 
-The product file may contain only `model.endpoint`, `model.name`, `model.temperature`, `prompts.interpret`, `prompts.discovery_hints`, `paths.extract_work_dir`, and `researcher_mode`. Any other field is an error that names every such field and says it belongs in the user file. Nothing is copied or ignored.
+The product file may contain only `model.endpoint`, `model.name`, `model.temperature`, `prompts.interpret`, `prompts.discovery_hints`, `paths.extract_work_dir`, and `researcher_mode`. Any other field is an error that names every such field and says it belongs in the user file. Nothing is copied or ignored. The product file cannot set `format_version`, `installation`, or `releases`.
 
 `bind` is read from the user file at process start. An omitted `--host` or `--port` does not replace it. A flag that is present does, for that process. `--workspace` still selects the Studio workspace. A checkout and a frozen app both use `~/curbpack-studio/workspace` when that flag is omitted. That directory holds `open-repo.json`, `product_repos.json`, and the other Studio files that are not the product repository. `~/.curbpack/` stays the user settings file. The product file cannot set `bind`.
 
@@ -159,12 +159,13 @@ The product file may contain only `model.endpoint`, `model.name`, `model.tempera
 
 Switching repository reads that repository's product file and does not write the user file.
 
-Studio may offer to create the file; the created values match the pilot numbers below.
+Studio may offer to create the file; a Studio save writes `format_version` 1 and both release keys. A successful install writes `installation` and keeps existing user settings. The created values match the pilot numbers below.
 
 ### 4.2 Created-file example (today's values)
 
 ```json
 {
+  "format_version": 1,
   "bind": {
     "host": "127.0.0.1",
     "port": 8770
@@ -184,7 +185,11 @@ Studio may offer to create the file; the created values match the pilot numbers 
     "extract_work_dir": ".curbpack/extract",
     "keys_file": null
   },
-  "researcher_mode": false
+  "researcher_mode": false,
+  "releases": {
+    "check_for_updates": true,
+    "include_prerelease": true
+  }
 }
 ```
 
@@ -200,6 +205,13 @@ Studio may offer to create the file; the created values match the pilot numbers 
 | `paths.extract_work_dir` | Extract work trees. |
 | `paths.keys_file` | Signing keys JSON, or `null` for the pilot workspace `keys/keys.json`. |
 | `researcher_mode` | Optional boolean. `true` shows the Review column on a Discover requirement and Useful/Poor on the Claims list; `false` hides them. An explicit project value overrides the user setting. Default: `false`. |
+| `format_version` | User file only. Integer. Absent means version 0. Load does not rewrite the file. A Studio save and a successful install write `1`. The product file cannot set it. |
+| `installation.tag` | User file only. Last tag written after a successful install. A missing `installation` block invents no tag. |
+| `installation.published_at` | User file only. GitHub `published_at` of that installed release. |
+| `installation.directory` | User file only. Directory the programs were installed into. |
+| `installation.programs` | User file only. Programs that install selected. |
+| `releases.check_for_updates` | User file only. Absent means `true`. A created or saved user file writes the current value, or `true` when the key is absent. The product file cannot set it. |
+| `releases.include_prerelease` | User file only. Absent means `true`. A created or saved user file writes the current value, or `true` when the key is absent. The product file cannot set it. |
 
 `~/.curbpack/.env`:
 
