@@ -14,18 +14,18 @@
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-19. Plan approved for implementation according to the locked contract and the verified plan completions. On 2026-12-19 the maintainer authorized replacing the faulty R5 lock. R5 accepted behavior is unchanged. |
 | Current task | Task 2 — a source start, a checker command, and standalone curbcheck |
-| Last completed task | Task 1 — an installed start shows the tag, or says it is not installed |
-| Last verified tests | `python3 -m unittest tests.test_rel01_release_notice -v`: Ran 9 tests in 4.660s, OK. `make test`: Summary: 924 PASS, 0 FAIL. |
+| Last completed task | Task 2 — a source start, a checker command, and standalone curbcheck |
+| Last verified tests | `python3 -m unittest tests.test_rel01_source_and_curbcheck tests.test_rel01_release_notice -v`: Ran 15 tests in 7.746s, OK. `make test`: Summary: 930 PASS, 0 FAIL. `make test-curbcheck`: claims 13 exit 0; PASS 17, FAIL 0. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-01.md`. |
-| RED commit | 26ef47ffc683175a9099e2d9f47cef24e9383483 |
-| Locked tests | tests/test_rel01_release_notice.py |
+| RED commit | 0b16eef6f9d58a18214e4fc81944c9b58d61c668 |
+| Locked tests | tests/test_rel01_source_and_curbcheck.py tests/test_rel01_release_notice.py |
 | Test model | Grok |
 | Code model | Grok |
-| Planted fault | Waited on `release_check.snapshot()` before printing the local URL. `python3 -m unittest tests.test_rel01_release_notice.Rel01ReleaseNoticeTest.test_rel01_r5_url_prints_before_blocked_check_finishes -v` — FAILED (failures=1), `AssertionError: Studio did not print the local URL`. Restored the print-before-wait order. |
+| Planted fault | Removed the standalone `warn_standalone()` call. `python3 -m unittest tests.test_rel01_source_and_curbcheck.Rel01SourceAndCurbcheckTest.test_rel01_r8_installed_standalone_curbcheck_warns_and_stamps_the_day -v` — FAILED (failures=1), `AssertionError: '[notice] A new release of curbcheck is available: installed-T -> newer-U' not found in 'claims 0 exit 1\n'`. Restored the call. |
 | Requirements | Story REL-01 R1–R10. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
 | Blockers | None |
-| **Exact next action** | Write Task 2 tests in a new file. Do not edit the locked Task 1 path. |
+| **Exact next action** | Close REL-01. Then start REL-02. |
 
 ## Requirements and acceptance mapping
 
@@ -82,12 +82,12 @@
 
 - [x] IMPL-START: REL-R03, REL-R06, REL-R07, REL-R08. Files: `common/releases.py`, `common/paths.py`, `app/server.py`, `app/__main__.py`, `checks/__main__.py`, `tests/test_rel01_source_and_curbcheck.py`. Task 1 locked `tests/test_rel01_release_notice.py` and that path stays unchanged. Test model Grok.
 - [x] RED observed for the missing checkout sentence and the missing warning.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok. Code model Grok.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ## Work log
 
@@ -110,3 +110,5 @@
 - **2026-12-19 / Task 1 replacement lock:** RED commit `26ef47ffc683175a9099e2d9f47cef24e9383483`. Locked path `tests/test_rel01_release_notice.py`.
 - **2026-12-19 / Task 1 GREEN:** Code model Grok. `common.paths.running_program()` returns packaged flag and real executable path. `common/releases.py` reads the user file, compares `published_at`, and starts one background check. Studio prints the local URL without waiting on that check. `/project` names the installed tag, shows a newer escaped body, or says the check did not complete. `python3 -m unittest tests.test_rel01_release_notice -v` — Ran 9 tests in 4.660s, OK. `make test` — Summary: 924 PASS, 0 FAIL. Planted fault: waited on the check before printing the local URL. Locked R5 failed `AssertionError: Studio did not print the local URL`. Restored. First code review found `common/` importing `discovery`. The release module now reads `~/.curbpack/curbpack-studio.json` through `common.jsonio`. Second code review found no Critical issue. Remaining findings: `/project` waits for the check result before rendering, which the locked tests and R5 URL clause allow; unrelated dirty architecture and config docs stay unstaged. Locked tests match `26ef47ffc683175a9099e2d9f47cef24e9383483`. Green commit `5deef69558180aee492c894252ddaa4859582786`.
 - **2026-12-19 / Task 2 RED:** `python3 -m unittest tests.test_rel01_source_and_curbcheck -v` ran 6 tests in 3.048s and failed 3. R3 failed because `/project` does not say `source checkout`. R8 installed standalone failed because the notice line was not printed. R8 failed-read failed because the fixture was never contacted (`[] != ['/repos/RI-SE/curbpack/releases']`). The failure is the missing checkout sentence and the missing warning. Import and setup succeeded. R6, standalone R7, and uninstalled R8 already pass because those starts currently make no request. First review asked the failed-read case to prove a request, R8 to snapshot the install directory, the same-day second run to make no further request, and a packaged path mismatch. Those checks were added. Second review asked the stamp to be the retained record; deleting the new `~/.curbpack/` names now requires the notice again. Next-day repeat has no named clock seam and is not locked. Task 1 locked path unchanged.
+- **2026-12-19 / Task 2 RED lock:** Commit `0b16eef6f9d58a18214e4fc81944c9b58d61c668` contains `tests/test_rel01_source_and_curbcheck.py` and this work log. The failure is the missing source checkout sentence and the missing curbcheck warning. Task 1 locked path `tests/test_rel01_release_notice.py` stayed unchanged.
+- **2026-12-19 / Task 2 GREEN:** Code model Grok. A source start names the checkout commit and makes no request. The Studio file started as `curbcheck-exist` makes no request. Installed standalone `curbcheck` prints the three EP-20 notice lines, writes `~/.curbpack/curbcheck-release-day` after a successful read, and never installs. A failed read writes nothing. `check_for_updates` false makes no request. `python3 -m unittest tests.test_rel01_source_and_curbcheck tests.test_rel01_release_notice -v` — Ran 15 tests in 7.746s, OK. `make test` — Summary: 930 PASS, 0 FAIL. `make test-curbcheck` — claims 13 exit 0; PASS 17, FAIL 0. That product run is a source-checkout regression, not packaged R8 evidence. Planted fault: removed the standalone `warn_standalone()` call. `python3 -m unittest tests.test_rel01_source_and_curbcheck.Rel01SourceAndCurbcheckTest.test_rel01_r8_installed_standalone_curbcheck_warns_and_stamps_the_day -v` — FAILED (failures=1), `AssertionError: '[notice] A new release of curbcheck is available: installed-T -> newer-U' not found in 'claims 0 exit 1\n'`. Restored the call. First code review `db29bdb0-70f4-4370-b8cc-99f6eb8e4afa` Important: installed `curbcheck --defaults` prefixed CHK-07 JSON with the notice on stdout. The notice now goes to stderr when `--defaults` is present. A stamp write failure no longer suppresses the notice. Second code review `c2f558d0-f69b-4ab5-93d0-b76ed66ddef1`: no Critical or Important. Minors left: a source page can omit the commit if Git fails; `git rev-parse` has no timeout; standalone check waits on GitHub; `--defaults` detection is raw argv membership; the CLI reference omits the notice; User-Agent is always `curbpack-studio`. Next-day stamp repeat is not locked. Locked tests match `0b16eef6f9d58a18214e4fc81944c9b58d61c668`. Unrelated dirty docs stay unstaged.

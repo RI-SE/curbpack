@@ -33,7 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     command = Path(raw[0]).name
     if command in registered_commands():
         return _tool(command, raw[1:])
-    return _cli(raw if argv is not None else raw[1:])
+    from common.releases import warn_standalone
+
+    cli_argv = raw if argv is not None else raw[1:]
+    warn_standalone(stream=sys.stderr if "--defaults" in cli_argv else sys.stdout)
+    return _cli(cli_argv)
 
 
 _ID_LIST_ERROR = object()

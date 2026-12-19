@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from common import paths
@@ -17,6 +19,8 @@ _RELEASES = "/repos/RI-SE/curbpack/releases"
 _LATEST = "/repos/RI-SE/curbpack/releases/latest"
 _INSTALLATION_KEYS = ("tag", "published_at", "directory", "programs")
 _USER_FILE = Path(".curbpack") / "curbpack-studio.json"
+_STAMP_FILE = Path(".curbpack") / "curbcheck-release-day"
+_NOTICE_URL = "https://github.com/RI-SE/curbpack/releases/latest"
 
 
 def parse_published_at(value: object) -> datetime | None:
@@ -151,7 +155,7 @@ class ReleaseCheck:
     def _evaluate(self) -> dict:
         packaged, _executable = paths.running_program()
         if not packaged:
-            return {"kind": "source"}
+            return {"kind": "source", "commit": checkout_commit()}
         installation = installed_identity()
         if installation is None:
             return {"kind": "unregistered"}
@@ -164,3 +168,66 @@ class ReleaseCheck:
         except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
             return {"kind": "failed", "tag": tag}
         return {"kind": "installed", "tag": tag, "newer": newer_release(installation, release)}
+
+
+def checkout_commit() -> str:
+    root = paths.install_root()
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return done.stdout.strip()
+
+
+def _stamp_path(home: Path | None = None) -> Path:
+    return (Path.home() if home is None else Path(home)) / _STAMP_FILE
+
+
+def _stamp_is_today(home: Path | None = None) -> bool:
+    path = _stamp_path(home)
+    try:
+        return path.is_file() and path.read_text(encoding="utf-8").strip() == date.today().isoformat()
+    except OSError:
+        return False
+
+
+def _write_stamp(home: Path | None = None) -> None:
+    path = _stamp_path(home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(date.today().isoformat() + "\n", encoding="utf-8")
+
+
+def warn_standalone(home: Path | None = None, stream=None) -> None:
+    """Print the epic notice for an installed standalone curbcheck. Never installs."""
+    packaged, _executable = paths.running_program()
+    if not packaged:
+        return
+    installation = installed_identity(home)
+    if installation is None:
+        return
+    settings = release_settings(home)
+    if not settings["check_for_updates"]:
+        return
+    if _stamp_is_today(home):
+        return
+    try:
+        release = fetch_release(settings["include_prerelease"])
+    except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
+        return
+    newer = newer_release(installation, release)
+    try:
+        _write_stamp(home)
+    except OSError:
+        pass
+    if newer is None:
+        return
+    tag = str(installation["tag"])
+    out = sys.stdout if stream is None else stream
+    print(f"[notice] A new release of curbcheck is available: {tag} -> {newer['tag']}", file=out)
+    print(f"[notice] Update as soon as possible at {_NOTICE_URL}", file=out)
+    print("[notice] This notice will not be repeated until tomorrow.", file=out)
