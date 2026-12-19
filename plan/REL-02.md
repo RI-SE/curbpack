@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer LEVEL 1, 2026-12-19, after the reservation that the SYS-05 installer script is fetched and available before ordinary Studio exits. |
-| Current task | Task 0 complete. Implementation waits for REL-01. |
+| Current task | Task 1 — the dialog offers [UPDATE] and [Skip] |
 | Last completed task | Task 0 — plan approved |
-| Last verified tests | Not run. Plan approval is not implementation evidence. |
+| Last verified tests | Not run. REL-01 is closed in `impl/REL-01.md`. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-02.md`. |
 | RED commit | none |
 | Locked tests | none |
-| Test model | n/a |
+| Test model | Grok |
 | Code model | n/a |
 | Planted fault | n/a |
 | Requirements | Story REL-02 R1–R8. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
-| Blockers | REL-01 is not implemented. |
-| **Exact next action** | Do not start Task 1. REL-01 must be implemented first. Do not write product code. |
+| Blockers | None |
+| **Exact next action** | Write Task 1 tests in `tests/test_rel02_update_dialog.py`. Do not write product code. |
 
 ## Requirements and acceptance mapping
 
@@ -64,7 +64,8 @@
 **Validation:** `python3 -m unittest tests.test_rel02_update_dialog` and `make test`.
 **Stop if:** unchecking the look-for-updates box would remove [UPDATE] or [Skip] from the current dialog, a source start would offer [UPDATE], or a failed prerelease recheck would keep offering a release the new setting no longer allows.
 
-- [ ] RED observed for the missing dialog.
+- [x] IMPL-START: REL2-R01, REL2-R03, REL2-R04, REL2-R05, REL2-R06. Files: `app/server.py`, `app/project_selector.py`, `tests/test_rel02_update_dialog.py`. Test: `python3 -m unittest tests.test_rel02_update_dialog`. Test model Grok.
+- [x] RED observed for the missing dialog.
 - [ ] When a new test was added: it was reviewed against the story and committed as the lock.
 - [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
 - [ ] One planted fault was caught by the locked test and then reverted.
@@ -112,3 +113,5 @@ The fetch case uses a simulated Studio process that stays alive until the test r
 - **2026-12-19 / Task 0:** Re-review found remaining Test-first gaps: the locked R6 sentence and R8 failure text were unnamed; R6 user-file writes, R3 no download and no restart, and R7 no Studio restart were missing from Expected RED. Those story Then-clauses were then written into Task 1 and Task 2. R7 is `tests/test_rel02_curbcheck_no_install.py`, collected by `make test`. No third review. `python3 scripts/check_story_plan.py REL-02 --phase draft` returned `OK: /Users/DanielFl/Documents/aProjects/aslak/curbpack/plan/REL-02.md (draft; structural contract only; actual test/security evidence is not verified)`. Plan status DRAFT. No product code. No tests run.
 - **2026-12-19 / Task 0:** Maintainer LEVEL 1 approved the plan, with the reservation that the SYS-05 installer script must be fetched and available before ordinary Studio exits. That reservation was not already covered: Task 2 fetched and ran the script together, and the wait test required that `run_sys05_install` had not been called while Studio was still alive. Story R2, the epic updater flow, and Task 2 now fetch the script before Studio exits and run it only after Studio has exited. Plan status APPROVED. Implementation remains blocked by REL-03 and REL-01. No product code. No tests run.
 - **2026-12-19 / Status sync:** REL-03 is implemented and closed. Implementation still waits for REL-01. Plan status remains APPROVED. No product code. No tests run.
+- **2026-12-19 / Unblock:** REL-01 is closed (`impl/REL-01.md`). Blockers set to None. Task 1 starts. No product code. No tests run.
+- **2026-12-19 / Task 1 RED:** `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.187s and failed 12. The failures are `AssertionError: False is not true : the page has no update dialog`. The failure is the missing update dialog. Import and setup succeeded. R3 source and path-mismatch already pass because those starts currently show no `[UPDATE]` and make no request. First review `0c773c7b-72cd-4d1e-ba82-8b00f30e8e52` found dialog choices asserted on the whole page, SHA256SUMS observed only on the API fixture, a later start that stayed in the same interpreter, and a mid-dialog fixture change. Those were fixed. Second review `5aa8a883-2435-45d2-9248-71d504af44ab` found a cached prerelease recheck, Skip that did not clear page-level `[UPDATE]`, and weaker failed-recheck and `[OK]` assertions. Those were fixed. Remaining: Task 1 does not import Task 2 updater seams; R3 observes that Studio still answers after the start. Tests are ready to lock. No product code.
