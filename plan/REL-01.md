@@ -12,20 +12,20 @@
 | Field | Value |
 | --- | --- |
 | Plan status | APPROVED |
-| Approved by | Maintainer, 2026-12-19. Plan approved for implementation according to the locked contract and the verified plan completions. |
+| Approved by | Maintainer, 2026-12-19. Plan approved for implementation according to the locked contract and the verified plan completions. On 2026-12-19 the maintainer authorized replacing the faulty R5 lock. R5 accepted behavior is unchanged. |
 | Current task | Task 1 — an installed start shows the tag, or says it is not installed |
 | Last completed task | Task 0 — plan approved |
-| Last verified tests | `python3 -m unittest tests.test_rel01_release_notice -v`: 9 tests, 14 failures. Missing `/project` notice and no fixture request. |
+| Last verified tests | Replacement R5 RED: `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.605s and failed 14 assertions. The failure is the missing release notice. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-01.md`. |
-| RED commit | pending lock commit |
-| Locked tests | none |
+| RED commit | Replacement lock pending. Previous lock 71190583936be4ea0babeb0a13958101a51923b2 is superseded for the R5 fixture only. |
+| Locked tests | tests/test_rel01_release_notice.py (replacement lock pending) |
 | Test model | Grok |
-| Code model | n/a |
+| Code model | Grok |
 | Planted fault | n/a |
 | Requirements | Story REL-01 R1–R10. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
-| Blockers | None |
-| **Exact next action** | Commit the Task 1 lock: `tests/test_rel01_release_notice.py` and this work-log line. |
+| Blockers | None. Maintainer authorized the replacement R5 lock on 2026-12-19. |
+| **Exact next action** | Review the corrected R5 test, commit the replacement lock, then restore GREEN and finish Task 1. |
 
 ## Requirements and acceptance mapping
 
@@ -65,8 +65,8 @@
 
 - [x] IMPL-START: REL-R01, REL-R02, REL-R04, REL-R05, REL-R07, REL-R09, REL-R10. Files: `common/paths.py`, a module under `common/` for the release read, `app/server.py`, `app/project_selector.py`, `tests/test_rel01_release_notice.py`. Test: `python3 -m unittest tests.test_rel01_release_notice`. Test model Grok.
 - [x] RED observed for the missing notice.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok. Code model Grok.
 - [ ] One planted fault was caught by the locked test and then reverted.
 - [ ] Minimal implementation and GREEN verified.
 - [ ] Relevant regressions and code review complete.
@@ -102,3 +102,7 @@
 - **2026-12-19 / Task 0:** Maintainer approved this plan for implementation according to the locked contract and the verified plan completions. Plan status APPROVED. No product code. No tests run.
 - **2026-12-19 / Task 1:** `python3 scripts/check_story_plan.py REL-01 --phase ready` → `OK: .../plan/REL-01.md (ready; structural contract only; actual test/security evidence is not verified)`.
 - **2026-12-19 / Task 1 RED:** `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.606s and failed 14 assertions. R1/R2/R9/R10 failed because the fixture was never answered (`AssertionError: False is not true` on `_ReleaseFixture.answered.wait(2)`). R4 failed because `/project` does not say `not an installed release`. R5 failed because the blocked fixture was never contacted. R7 failed because the page does not name `installed-T`. The failure is the missing release notice. Import and setup succeeded. Test reviews recorded remaining findings that stay inside the story: R1 names no sentence for “does not treat T as proof that every installed program matches T”; that clause is locked by naming T, not presenting `0.0.1a`, and showing no `[UPDATE]`. Task 2 will use a new test file because this path is locked after this commit.
+- **2026-12-19 / Task 1 lock:** RED commit `71190583936be4ea0babeb0a13958101a51923b2`. Locked path `tests/test_rel01_release_notice.py`.
+- **2026-12-19 / Task 1 GREEN stopped:** Implementation names the installed tag, shows a newer body, and starts the check without delaying the local URL. `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 4.680s: 8 ok, R5 failed `AssertionError: False is not true` at `self.assertTrue(_ReleaseFixture.block.is_set())`. The locked fixture sets `block`, then `do_GET` calls `block.wait(5)` on that already-set event, which returns immediately, then `block.clear()`. The story requires a fixture that stays blocked until the test releases it. The locked test cannot observe that. Plan status BLOCKED. Locked path unchanged. Task 2 and REL-02 not started.
+- **2026-12-19 / Task 1 replacement authorized:** Maintainer authorized replacing the faulty R5 lock. R5 accepted behavior is unchanged: Studio writes the local URL without waiting on the GitHub check. The replacement uses `request_started` and `release_check`. Plan status APPROVED. Story, epic, and other accepted contracts unchanged.
+- **2026-12-19 / Task 1 replacement RED:** `python3 -m unittest tests.test_rel01_release_notice -v` ran 9 tests in 16.605s and failed 14 assertions. R1/R2/R9/R10 failed because the fixture was never answered (`AssertionError: False is not true` on `_ReleaseFixture.answered.wait(2)`). R4 failed because `/project` does not say `not an installed release`. R5 failed because `request_started` was never set (`AssertionError: False is not true` on `_ReleaseFixture.request_started.wait(2)`). R7 failed because the page does not name `installed-T`. The failure is the missing release notice. Import and setup succeeded. First independent review of the replacement test found no Critical issue. The Important finding was that the plan still said BLOCKED; that is resolved by the maintainer authorization. Minor: the fixture used `release_check.wait(5)`, which could auto-release. The fixture now waits until the test sets `release_check`, and R5 also asserts `answered` is unset while the URL is observed. Second independent review found no Critical issue. Remaining Important findings stay outside this authorized R5 mechanism correction and were already present in lock `71190583936be4ea0babeb0a13958101a51923b2`: R4 asserts `_TAG` is absent only when the stored tag is hidden; R4 and R7 assert `requests == []` immediately after the first page. Those cases are not reopened here. R1 still names no sentence for “does not treat T as proof that every installed program matches T”.
