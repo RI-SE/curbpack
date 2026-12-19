@@ -861,6 +861,10 @@ def _release_notice_html(release: dict | None) -> str:
     if not release:
         return ""
     kind = release.get("kind")
+    if kind == "source":
+        commit = html.escape(str(release.get("commit") or ""))
+        named = f" {commit}" if commit else ""
+        return f"<p>This run is a source checkout{named}.</p>"
     if kind == "unregistered":
         return "<p>This run is not an installed release.</p>"
     if kind == "failed":
