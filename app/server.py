@@ -43,7 +43,7 @@ from claims.bind import (
     read_claims,
 )
 from common.paths import default_workspace, install_root
-from common.releases import ReleaseCheck
+from common.releases import ReleaseCheck, release_settings
 from common.errors import CheckError, ModelError, SigningUnavailable
 from common.jsonio import read_json, write_json
 from common.keystore import trust_store
@@ -66,6 +66,7 @@ from discovery.door import (
     selected_pack_requirements,
     set_open_repo,
 )
+from discovery.studio import user_studio_file
 from discovery.repos import add_repo, find_repo, load_repos, resolve_repo_path, save_repos
 from discovery.try_run import read_try_job
 from requirements.extract.adapter import (
@@ -275,9 +276,16 @@ def _discover_unknown_pack(path: str, query: dict, exc: ModelError) -> str:
     return target
 
 
+_STOP_LOOKING = (
+    "Studio will stop looking for new releases. To look again later, open "
+    "~/.curbpack/curbpack-studio.json and set check_for_updates to true."
+)
+
+
 def make_handler(ws: Workspace):
     release_check = ReleaseCheck()
     release_check.begin()
+    dialog_state = {"skipped": False}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
@@ -544,7 +552,9 @@ def make_handler(ws: Workspace):
                         ws.root,
                         error=_escape(str(exc)),
                     )
-                    model["release_notice"] = _release_notice_html(release_check.snapshot())
+                    model["release_notice"] = _release_notice_html(
+                        release_check.snapshot(), skipped=dialog_state["skipped"]
+                    )
                     self._send(200, project_selector.project_page(model))
                     return
                 target = _requirement_editor_for_error(exc, form)
@@ -568,7 +578,13 @@ def make_handler(ws: Workspace):
             if path == "/home":
                 return cover(_home_chrome(ws), message=_home_message(query))
             if path in {"/", "/project"}:
-                return _project_page_bytes(ws, query, home=path == "/", release=release_check.snapshot())
+                return _project_page_bytes(
+                    ws,
+                    query,
+                    home=path == "/",
+                    release=release_check.snapshot(),
+                    skipped=dialog_state["skipped"],
+                )
             if path == "/requirements":
                 document_id = (query.get("document") or [""])[0].strip()
                 if document_id:
@@ -642,6 +658,12 @@ def make_handler(ws: Workspace):
                 self._redirect(apply_format_upgrade(ws, form))
                 return
             if path == "/project":
+                action = (form.get("action") or [""])[0].strip()
+                if action == "release-dialog":
+                    self._redirect(
+                        _handle_release_dialog(form, release_check, dialog_state)
+                    )
+                    return
                 self._redirect(project_selector.handle_project_post(ws.root, form))
                 return
             researcher = claim_http.handle_post(
@@ -857,7 +879,7 @@ def _home_message(query: dict) -> str:
     return ""
 
 
-def _release_notice_html(release: dict | None) -> str:
+def _release_notice_html(release: dict | None, *, skipped: bool = False) -> str:
     if not release:
         return ""
     kind = release.get("kind")
@@ -870,7 +892,10 @@ def _release_notice_html(release: dict | None) -> str:
     if kind == "failed":
         tag = html.escape(str(release.get("tag") or ""))
         named = f"<p>Installed release {tag}.</p>" if tag else ""
-        return named + "<p>The release check did not complete.</p>"
+        failed = named + "<p>The release check did not complete.</p>"
+        if release.get("dialog"):
+            failed += _update_dialog_html(release, skipped=skipped)
+        return failed
     if kind != "installed":
         return ""
     tag = html.escape(str(release.get("tag") or ""))
@@ -881,10 +906,93 @@ def _release_notice_html(release: dict | None) -> str:
         body = html.escape(str(newer.get("body") or ""))
         parts.append(f"<p>Newer release {newer_tag}.</p>")
         parts.append(f"<pre>{body}</pre>")
+        if not skipped:
+            parts.append(_update_dialog_html(release, skipped=skipped))
+    elif release.get("dialog"):
+        parts.append(_update_dialog_html(release, skipped=skipped))
     return "".join(parts)
 
 
-def _project_page_bytes(ws: Workspace, query: dict, *, home: bool, release: dict | None = None) -> bytes:
+def _update_dialog_html(release: dict, *, skipped: bool) -> str:
+    settings = release_settings()
+    look_checked = " checked" if settings["check_for_updates"] else ""
+    pre_checked = " checked" if settings["include_prerelease"] else ""
+    stop = ""
+    if not settings["check_for_updates"]:
+        stop = f"<p>{html.escape(_STOP_LOOKING)}</p>"
+    newer = release.get("newer") if isinstance(release.get("newer"), dict) else None
+    kind = release.get("kind")
+    if kind == "failed":
+        body = "<p>The release check did not complete.</p>"
+        actions = ""
+    elif newer is None:
+        body = "<p>No newer release is available.</p>"
+        actions = '<button type="submit" name="choice" value="[OK]">[OK]</button>'
+    else:
+        newer_tag = html.escape(str(newer.get("tag") or ""))
+        notes = html.escape(str(newer.get("body") or ""))
+        body = (
+            "<p>An update is available.</p>"
+            f"<p>{newer_tag}</p>"
+            f"<pre>{notes}</pre>"
+        )
+        actions = (
+            '<button type="submit" name="choice" value="[UPDATE]">[UPDATE]</button>'
+            '<button type="submit" name="choice" value="[Skip]">[Skip]</button>'
+        )
+    return (
+        '<dialog open class="update-dialog">'
+        '<form method="post" action="/project">'
+        '<input type="hidden" name="action" value="release-dialog">'
+        f"{body}{stop}"
+        '<label><input type="checkbox" name="check_for_updates" value="on"'
+        f'{look_checked} onchange="this.form.submit()"> Look for new releases when Studio starts</label>'
+        '<label><input type="checkbox" name="include_prerelease" value="on"'
+        f'{pre_checked} onchange="this.form.submit()"> Include pre-releases</label>'
+        f'<p class="actions">{actions}</p>'
+        "</form></dialog>"
+    )
+
+
+def _write_release_settings(*, check_for_updates: bool, include_prerelease: bool) -> None:
+    path = user_studio_file()
+    if not path.is_file():
+        return
+    document = read_json(path)
+    if not isinstance(document, dict):
+        return
+    document["releases"] = {
+        "check_for_updates": check_for_updates,
+        "include_prerelease": include_prerelease,
+    }
+    write_json(path, document)
+
+
+def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state: dict) -> str:
+    choice = (form.get("choice") or [""])[0]
+    if choice == "[Skip]":
+        dialog_state["skipped"] = True
+        return "/project"
+    settings = release_settings()
+    look = "check_for_updates" in form
+    pre = "include_prerelease" in form
+    changed_pre = pre != settings["include_prerelease"]
+    if look != settings["check_for_updates"] or changed_pre:
+        _write_release_settings(check_for_updates=look, include_prerelease=pre)
+    if changed_pre:
+        release_check.recheck()
+        release_check.result["dialog"] = True
+    return "/project"
+
+
+def _project_page_bytes(
+    ws: Workspace,
+    query: dict,
+    *,
+    home: bool,
+    release: dict | None = None,
+    skipped: bool = False,
+) -> bytes:
     """Start page and /project are the same project screen."""
     message = _home_message(query) if home else ""
     if (query.get("added") or [""])[0]:
@@ -892,7 +1000,7 @@ def _project_page_bytes(ws: Workspace, query: dict, *, home: bool, release: dict
     if (query.get("saved") or [""])[0]:
         message = "Saved curbpack.json in the repo."
     model = project_selector.project_model(ws.root, message=message)
-    model["release_notice"] = _release_notice_html(release)
+    model["release_notice"] = _release_notice_html(release, skipped=skipped)
     return project_selector.project_page(model)
 
 
