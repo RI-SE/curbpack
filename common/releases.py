@@ -142,9 +142,16 @@ class ReleaseCheck:
         self._done.wait()
         return dict(self.result)
 
-    def _run(self) -> None:
+    def recheck(self) -> dict:
+        """Run the release read again after a dialog setting change."""
+        with self._lock:
+            self._done.clear()
+        self._run(dialog_recheck=True)
+        return dict(self.result)
+
+    def _run(self, dialog_recheck: bool = False) -> None:
         try:
-            self.result = self._evaluate()
+            self.result = self._evaluate(dialog_recheck=dialog_recheck)
         except Exception:
             identity = installed_identity()
             tag = str(identity["tag"]) if identity is not None else ""
@@ -152,7 +159,7 @@ class ReleaseCheck:
         finally:
             self._done.set()
 
-    def _evaluate(self) -> dict:
+    def _evaluate(self, dialog_recheck: bool = False) -> dict:
         packaged, _executable = paths.running_program()
         if not packaged:
             return {"kind": "source", "commit": checkout_commit()}
@@ -161,7 +168,7 @@ class ReleaseCheck:
             return {"kind": "unregistered"}
         tag = str(installation["tag"])
         settings = release_settings()
-        if not settings["check_for_updates"]:
+        if not dialog_recheck and not settings["check_for_updates"]:
             return {"kind": "installed", "tag": tag, "newer": None}
         try:
             release = fetch_release(settings["include_prerelease"])

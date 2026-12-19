@@ -13,30 +13,30 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer LEVEL 1, 2026-12-19, after the reservation that the SYS-05 installer script is fetched and available before ordinary Studio exits. Replacement R1/R5 lock authorized 2026-12-19 after snapshot evidence and a negative control. |
-| Current task | Task 1 — the dialog offers [UPDATE] and [Skip] |
-| Last completed task | Task 0 — plan approved |
-| Last verified tests | Replacement RED: `python3 -m unittest tests.test_rel02_update_dialog -v`: Ran 14 tests in 7.231s, FAILED (failures=12). Failures are `AssertionError: False is not true : the page has no update dialog`. |
+| Current task | Task 2 — [UPDATE] starts a temporary Studio copy in updater mode |
+| Last completed task | Task 1 — the dialog offers [UPDATE] and [Skip] |
+| Last verified tests | `python3 -m unittest tests.test_rel02_update_dialog -v`: Ran 14 tests in 8.047s, OK. Impacted: `python3 -m unittest tests.test_rel02_update_dialog tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_project_page`: Ran 33 tests in 17.454s, OK. `make test`: Summary: 944 PASS, 0 FAIL. |
 | Last checkpoint commit | See `git log -1 -- plan/REL-02.md`. |
-| RED commit | b33dd238e8413ccb8c28762a76e75137635b1061 |
+| RED commit | dbb6f524b25f1d044abf3745dba865a91bb134ec |
 | Locked tests | tests/test_rel02_update_dialog.py |
 | Test model | Grok |
 | Code model | Grok |
-| Planted fault | n/a |
+| Planted fault | Set `[Skip]` so `dialog_state["skipped"]` stayed false. `python3 -m unittest tests.test_rel02_update_dialog.Rel02UpdateDialogTest.test_rel02_r5_skip_hides_the_update_action_for_this_process -v` — FAILED (failures=1), `AssertionError: '[UPDATE]' unexpectedly found`. Restored `skipped` true. |
 | Requirements | Story REL-02 R1–R8. No `docs/req/` document. |
 | Packs v2 | Not applicable. No Pack, Requirement, Claim, signature, or run-result field. |
 | Blockers | None |
-| **Exact next action** | Commit the replacement Task 1 lock, then restore the dialog implementation and continue GREEN. |
+| **Exact next action** | Write Task 2 tests for the updater process and for curbcheck not installing. Do not write product code. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| REL2-R01 | REL-02 R1 | Installed start, newer release U. Dialog says an update is available, shows that update's notes, the checkbox `Look for new releases when Studio starts`, the checkbox `Include pre-releases`, [UPDATE] and [Skip]. Workspace unchanged. | DRAFT |
+| REL2-R01 | REL-02 R1 | Installed start, newer release U. Dialog says an update is available, shows that update's notes, the checkbox `Look for new releases when Studio starts`, the checkbox `Include pre-releases`, [UPDATE] and [Skip]. Workspace unchanged. | VERIFIED |
 | REL2-R02 | REL-02 R2 | [UPDATE] starts a temporary copy of the Studio executable in updater mode with tag U, `installation.directory`, and `installation.programs`. The SYS-05 installer script for tag U is fetched and available before ordinary Studio exits. Ordinary Studio exits. The copy waits until that process has exited. The copy then runs that already available script with explicit tag U, not `latest`, `CURBPACK_INSTALL_DIR` equal to `installation.directory`, and programs equal to `installation.programs`. The copy can start that script even when the installed Studio executable can no longer start. Selected assets are checksum-verified before replacement. Success writes `installation.tag` U and that release's `published_at`, then starts the new Studio. No extra permanent updater. `curbcheck` does not install. Workspace unchanged. Tests use fixtures and simulated processes. | DRAFT |
-| REL2-R03 | REL-02 R3 | Source start or path mismatch: no [UPDATE], no download, no updater copy, no restart for an update. | DRAFT |
-| REL2-R04 | REL-02 R4 | Notes shown. Transport log has no `SHA256SUMS` URL for the decision to show them. | DRAFT |
-| REL2-R05 | REL-02 R5 | [Skip] hides the update action for this process. The installed tag and the notes stay. Nothing written. Release settings unchanged. Next process shows the dialog again when a newer release is still offered. | DRAFT |
-| REL2-R06 | REL-02 R6 | Uncheck look-for-updates: writes `check_for_updates` `false`, shows the customer sentence, keeps [UPDATE] and [Skip]. Recheck writes `true` and removes that sentence. Uncheck or recheck `Include pre-releases`: writes the setting, checks again, shows a newer allowed release's notes, or offers [OK] and does not offer [UPDATE] when none is allowed. A failed recheck says the release check did not complete and does not keep a release the new setting no longer allows. `check_for_updates` `false` does not remove the current dialog. A later start with that value `false` remains REL-01 R7. | DRAFT |
+| REL2-R03 | REL-02 R3 | Source start or path mismatch: no [UPDATE], no download, no updater copy, no restart for an update. | VERIFIED |
+| REL2-R04 | REL-02 R4 | Notes shown. Transport log has no `SHA256SUMS` URL for the decision to show them. | VERIFIED |
+| REL2-R05 | REL-02 R5 | [Skip] hides the update action for this process. The installed tag and the notes stay. Nothing written. Release settings unchanged. Next process shows the dialog again when a newer release is still offered. | VERIFIED |
+| REL2-R06 | REL-02 R6 | Uncheck look-for-updates: writes `check_for_updates` `false`, shows the customer sentence, keeps [UPDATE] and [Skip]. Recheck writes `true` and removes that sentence. Uncheck or recheck `Include pre-releases`: writes the setting, checks again, shows a newer allowed release's notes, or offers [OK] and does not offer [UPDATE] when none is allowed. A failed recheck says the release check did not complete and does not keep a release the new setting no longer allows. `check_for_updates` `false` does not remove the current dialog. A later start with that value `false` remains REL-01 R7. | VERIFIED |
 | REL2-R07 | REL-02 R7 | Installed standalone `curbcheck` warns and does not install, restart Studio, or start the updater copy. | DRAFT |
 | REL2-R08 | REL-02 R8 | Failed [UPDATE] leaves the previous `installation.tag` and `published_at`. The updater copy shows the locked failure text, including when Studio can no longer start. Automated tests observe that text through `show_update_failure`. A manual step records the Windows error window, or the Unix dialog or terminal fallback. A missing asset or bad checksum replaces no installed program. A failure after a file was replaced still does not write the new tag. No automatic restore. The old tag is not treated as proof of a consistent installation. | DRAFT |
 
@@ -67,11 +67,11 @@
 - [x] IMPL-START: REL2-R01, REL2-R03, REL2-R04, REL2-R05, REL2-R06. Files: `app/server.py`, `app/project_selector.py`, `tests/test_rel02_update_dialog.py`. Test: `python3 -m unittest tests.test_rel02_update_dialog`. Test model Grok.
 - [x] RED observed for the missing dialog.
 - [x] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Code written with locked test paths unchanged. The same model family may write the tests and the code. Test model Grok.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — [UPDATE] starts a temporary Studio copy in updater mode
 
@@ -118,3 +118,5 @@ The fetch case uses a simulated Studio process that stays alive until the test r
 - **2026-12-19 / Task 1 RED lock:** Commit `b33dd238e8413ccb8c28762a76e75137635b1061`. Locked path `tests/test_rel02_update_dialog.py`.
 - **2026-12-19 / Task 1 GREEN stopped:** The dialog, checkboxes, [Skip], prerelease recheck, [OK], and failed recheck cases pass. `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.877s and failed 2. R1 and R5 Skip fail `AssertionError` because `_workspace_snapshot()` after Studio start contains `product_repos.json`, which existing `/project` writes when the workspace has no repos file. That write is not the update dialog. REL-01 snapshots only the product tree. The locked test cannot pass without editing the locked path or changing the existing `/project` write. The locked path was restored to `b33dd238e8413ccb8c28762a76e75137635b1061` after a mistaken snapshot edit. Plan status BLOCKED. Task 2 not started.
 - **2026-12-19 / Task 1 replacement evidence:** Before start, the workspace contains only `product/curbpack.json` and `product/curbpack/packs/house-policy/1/pack.json`. After REL-02 `/project` start, added files are `product_repos.json` and `registered_sources.json`; nothing is removed or changed. After [Skip], those two files are unchanged. HEAD without the REL-02 dialog adds the same two files. A source start adds the same two files. The fixture now writes those two files before the before-snapshot. R1 and R5 still compare the whole workspace. Negative control: a temporary write of `rel02-dialog-write.txt` from the dialog page made corrected R1 and R5 fail `AssertionError` on the workspace snapshot. That write was restored. Review `c98b2a94-9100-4028-8a9f-6327967347f4` found no Critical or Important issue. A fixture comment was added. Replacement RED: `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 7.231s and failed 12. The failures are `AssertionError: False is not true : the page has no update dialog`. The failure is the missing update dialog. Import and setup succeeded. Tests are ready to lock. No product code in this lock.
+- **2026-12-19 / Task 1 replacement lock:** Commit `dbb6f524b25f1d044abf3745dba865a91bb134ec`. Locked path `tests/test_rel02_update_dialog.py`.
+- **2026-12-19 / Task 1 GREEN:** Dialog, [Skip], and the two settings are on `/project`. `python3 -m unittest tests.test_rel02_update_dialog -v` ran 14 tests in 8.047s and passed. Planted fault: `[Skip]` left `dialog_state["skipped"]` false. The locked R5 Skip test failed `AssertionError: '[UPDATE]' unexpectedly found`. The fault was restored. First code review `b541854b-c8f9-4100-ab9a-92d730c462d1` found Important gaps: checkboxes did not submit, `[Skip]` could write settings, and a prerelease recheck after look-for-updates was off skipped GitHub. Those were fixed. Re-review `3443921e-1ed1-432c-ae22-350eb610dd11` found no Critical or Important issue. Minor: unused `skipped` argument, checkbox submit uses `onchange`, raw user-file write, `[OK]` leaves the dialog open. Impacted tests ran 33 and passed. `make test`: Summary: 944 PASS, 0 FAIL. Locked path matches `dbb6f524b25f1d044abf3745dba865a91bb134ec`. Task 2 not started.
