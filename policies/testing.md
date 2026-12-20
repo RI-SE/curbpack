@@ -42,7 +42,24 @@ A read-only reviewer then compares that failing test with the story. The diff un
 
 Commit only the new or changed test files and the work-log line that records the command, the failure, and that the failure is the missing behavior. That commit is the lock. Record its full hash.
 
-The same session and the same model family may write the implementation. A Composer session or another model family is not required. The code writer makes the smallest implementation change required to establish GREEN. It does not edit the locked test files. When the test does not match the story, stop, report the deviation, and wait for the maintainer. Do not rewrite the story or the locked test to fit the code. A replacement lock requires that decision and a new red commit.
+The same session and the same model family may write the implementation. A Composer session or another model family is not required. The code writer makes the smallest implementation change required to establish GREEN. It does not edit the locked test files to make the current code look correct. Do not rewrite the story or change what a locked test requires.
+
+When a locked test fails because its fixture, synchronization, or observation mechanism is defective, the agent may correct that mechanism without maintainer approval, provided that:
+
+1. The story's acceptance criteria remain unchanged.
+2. The correction does not weaken the test's assertions or coverage of required behavior.
+3. A negative control demonstrates that the corrected test detects the forbidden behavior.
+4. The original and replacement test locks remain traceable in Git history.
+
+Then follow this sequence:
+
+1. Correct the observation.
+2. Verify that the corrected test passes with the correct implementation.
+3. Verify that it fails with an intentionally incorrect implementation.
+4. Restore the implementation.
+5. Commit the replacement lock.
+
+If the implementation does not yet meet the story, the corrected test must still fail for the missing behavior before that lock. Record the replacement hash as `RED commit`. Record the pass, the negative-control failure, and the restoration in the work log. The plan check compares the locked paths with that recorded commit. It does not verify the negative control or the quality of the correction. Stop if these conditions cannot be demonstrated, if the required behavior itself needs to change, or if the test does not match the story for any other reason. Report that deviation and wait for the maintainer.
 
 Before the step is called verified, plant one fault in the code the step added, run the locked test, and confirm it fails because of that fault. Restore the code. Record the command and the failure.
 
@@ -50,7 +67,7 @@ If the acceptance test already passes, record the behavior as already present. S
 
 A manual acceptance step sets `Locked tests` to `manual`. A refactor that intentionally changes no observable behavior sets `Locked tests` to `none`. Neither requires an artificial RED test.
 
-From 2026-12-11, the bound for a locked step is an empty diff of the locked paths against the red commit, plus a plan record of that commit and of a planted fault the locked test caught. Record defect counts and elapsed time separately. Do not infer them from published TDD studies. The plan check confirms that the locked paths are unchanged and that the test-writer and code-writer names are recorded. It does not require those names to differ. It does not judge the quality of the test or of the planted fault.
+From 2026-12-11, the bound for a locked step is an empty diff of the locked paths against the red commit, plus a plan record of that commit and of a planted fault the locked test caught. Record defect counts and elapsed time separately. Do not infer them from published TDD studies. The plan check confirms that the locked paths are unchanged and that the test-writer and code-writer names are recorded. It does not require those names to differ. It does not judge the quality of the test, the planted fault, or a replacement lock's negative control.
 
 After the maintainer has approved the story and the plan, continue through RED, GREEN, planted fault, review, regression, and the next step without waiting for a further go-ahead. Document each checkpoint. Stop only when a human decision is required, a contract must change, or a technical blocker cannot be solved inside the approved scope.
 
@@ -116,7 +133,7 @@ Distinguish:
 
 Never weaken an existing test merely to make a new implementation pass.
 
-Do not edit an accepted epic, an accepted story, or a behavioral acceptance test to match the implementation. If the implementation does not meet the contract, fix the code. If the contract itself must change, report the deviation and wait for the maintainer.
+Do not edit an accepted epic, an accepted story, or a behavioral acceptance test to match the implementation. If the implementation does not meet the contract, fix the code. If the contract itself must change, report the deviation and wait for the maintainer. A defective fixture, synchronization, or observation mechanism may be corrected under the rule in section 2.
 
 The old PoC/Pilot may establish observed regression behavior, but it does not override an approved story, architecture decision, policy, or the authoritative Packs v2 contract.
 

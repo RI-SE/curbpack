@@ -71,4 +71,5 @@
 <!-- After the red test is reviewed, commit only the test files and a work-log line.
      The RED commit hash is written into the checkpoint after that commit, so it
      lands in the later green commit. A commit cannot record its own hash.
-     The green commit contains the code and the checkpoint, not edits to locked tests. -->
+     The green commit contains the code and the checkpoint, not edits to locked tests.
+     A verified observation correction is its own replacement lock: pass on the correct implementation, fail on an intentional fault, restore, then commit. Record that newer hash as RED commit. -->

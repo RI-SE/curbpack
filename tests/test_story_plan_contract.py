@@ -113,6 +113,7 @@ class StoryPlanTest(unittest.TestCase):
         short = self.locked_sample(red="abc1234", locked="../tests/test_checks.py")
         errors = module.validate_plan(short, "checkpoint")
         self.assertTrue(any("40-character" in error for error in errors))
+        self.assertTrue(any("latest locked test commit" in error for error in errors))
         self.assertTrue(any("inside the repository" in error for error in errors))
 
     def test_locked_files_must_match_the_red_commit(self):
@@ -136,6 +137,42 @@ class StoryPlanTest(unittest.TestCase):
             path.write_text("def test_missing():\n    assert True\n")
             errors = module.git_lock_errors(root, commit, ["tests/test_story.py"])
             self.assertTrue(any(commit in error for error in errors))
+
+    def test_replacement_red_lock_is_accepted_when_the_plan_records_the_new_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "tests" / "test_story.py"
+            path.parent.mkdir()
+            path.write_text("def test_missing():\n    assert False  # observation waits on the wrong event\n")
+            subprocess.run(["git", "init", "-b", "main"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "add", "tests/test_story.py"], cwd=root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-m", "red"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
+            original = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+            path.write_text("def test_missing():\n    assert False  # observation waits until the script finishes\n")
+            subprocess.run(["git", "add", "tests/test_story.py"], cwd=root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-m", "replacement red"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
+            replacement = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+            self.assertNotEqual(original, replacement)
+            self.assertTrue(module.git_lock_errors(root, original, ["tests/test_story.py"]))
+            self.assertEqual([], module.git_lock_errors(root, replacement, ["tests/test_story.py"]))
+            self.assertEqual(
+                [],
+                module.validate_plan(self.locked_sample(red=replacement), "checkpoint"),
+            )
 
     def locked_sample(self, red="0123456789abcdef0123456789abcdef01234567", locked="tests/test_checks.py", test_model="Composer", code_model="Opus"):
         changed = SAMPLE

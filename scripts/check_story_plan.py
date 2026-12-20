@@ -2,7 +2,8 @@
 """Check story-plan structure, and a declared test lock.
 
 A plan that does not name locked tests is unchanged. Closed stories stay valid.
-This does not judge test quality, security, or SSDF compliance.
+The RED commit is the latest lock of those paths, including a replacement lock.
+This does not judge test quality, a replacement lock's negative control, security, or SSDF compliance.
 """
 from __future__ import annotations
 
@@ -135,7 +136,7 @@ def lock_field_errors(fields: dict[str, str]) -> list[str]:
     errors.extend(path_errors)
     red = fields.get("RED commit", "")
     if not re.fullmatch(r"[0-9a-f]{40}", red.strip()):
-        errors.append("RED commit must be the 40-character hash of the locked test commit")
+        errors.append("RED commit must be the 40-character hash of the latest locked test commit")
     test_model = fields.get("Test model", "").strip()
     code_model = fields.get("Code model", "").strip()
     if (
