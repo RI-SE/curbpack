@@ -1,17 +1,23 @@
 # EP-23 — A saved document loads by version
 
-**Status:** Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and GEN-01 LEVEL 1 the same day. This page is part (a) of [EP-22](../22-config-classes/EPIC.md). It is not authorization to implement. The architecture below is locked. A later change returns here before any story. Parts (b) through (e) of EP-22 may be planned after this lock. They are not started by it.
+**Status:** Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and GEN-01 LEVEL 1 the same day. On 2026-12-20 the maintainer authorized a temporary compatibility search when the first 32 bytes do not contain `format_version`, locked in-memory `upgraded` and `dirty` on the Pydantic class, kept the load path on the object, made the class the only reader and writer of its file, and moved the upgrade question from open to save. This page is part (a) of [EP-22](../22-config-classes/EPIC.md). It is not authorization to implement. The architecture below is locked. A later change returns here before any story. Parts (b) through (e) of EP-22 may be planned after this lock. They are not started by it.
 
 ## Locked architecture
 
 Locked 2026-12-19.
 
-- One saved document is one Pydantic class. The class loads and saves its own file.
+- One saved document is one Pydantic class. The class loads and saves its own file. No other module reads or writes that file.
+- The loaded object is kept. A change goes through that object. Assignment uses the same setter. The setter sets `dirty`.
 - The class owns its format version and each convert function. There is no central migration table and no second migration framework.
 - Each convert function owns one version step, calls the previous step when the data is still older, and returns a plain dict.
 - The class is built from that dict. That construction is the current-version validation.
 - A missing `format_version` is version 0. A named `format_version` that is not an integer is rejected. A version greater than the class constant is rejected.
-- Save writes `format_version` first.
+- The reader takes the integer from the first 32 bytes when those bytes contain `format_version`. If those bytes do not contain the key, one temporary compatibility function searches the whole file, still within 1 MiB. That function lives in one module. A later story removes it.
+- The class holds `upgraded`, `dirty`, and the load path in memory only. Convert sets `upgraded`. Create starts `dirty` and not `upgraded`. Seal and any other in-memory change set `dirty`. A load from a file keeps that path. A later FastAPI body has no disk path. None of those values is written to the file.
+- A signed document that was converted in memory and is not dirty stays signed. Version digest ignores `format_version`. A change to a signed object removes `signed`. Seal adds `signed` and sets `dirty`.
+- Opening a file does not ask and does not write. Without a change there is no save. The caller that writes to disk gives the path. Save writes the newest format, with `format_version` first. Nothing is written in an older format. A save of a dirty upgraded object asks first. The dialog recommends the upgrade. Declining does not write. If the object has a load path, the person can revert, and revert loads the object again from that path. If the object has no load path, revert is not offered and the in-memory object is left as it is. A diff view is later. After a successful save, `dirty` and `upgraded` are false. The dialog may offer a checkbox that stops asking for the rest of the Studio process. If that box is checked and the person accepts, that process asks only once and later dirty upgraded saves write the newest format. If that box is checked and the person declines, later dirty upgraded saves in that process do not ask and do not write, and a warning is logged. A later start of the process asks again.
+- Seal saves every document that receives a seal in that action, each by its own class, in the newest format, by the same save procedure. Pack Seal saves `pack.json` and does not write Requirement files. Review Sign saves the report and `review-report_<tid>.items.json`, and keeps today's `review_locked` write on `review_items.json`. Sign Off keeps today's `remedy_locked` write on that file. When a signed report has `remove_retired_checks` true, Sign still updates the Claim files that report named.
+- `curbcheck --add-check` refuses an older `curbpack.json`. It writes nothing and exits non-zero. The message says the file must be updated.
 - The same load applies to a file and to a later FastAPI body.
 
 ## The general case
@@ -22,7 +28,7 @@ One saved document is one Pydantic class. The class loads and saves its own file
 
 Load does these steps and no others:
 
-1. Read a bounded prefix and take only the version number.
+1. Read a bounded prefix and take only the version number. If the first 32 bytes do not contain `format_version`, call the one temporary compatibility search of the whole file.
 2. Check that the incoming value is safe to handle. This check does not require the current schema.
 3. If the version is greater than the class constant, reject the file. Do not construct the class.
 4. If the version is older than the class constant, call that class's convert function for the current version.
@@ -30,9 +36,9 @@ Load does these steps and no others:
 6. The function adds or transforms the fields that belong to its version and returns a plain dict.
 7. The class builds itself from that dict. That construction is the validation against the current version.
 
-A file that is already the current version skips the convert functions. The dict still passes through the class constructor.
+A file that is already the current version skips the convert functions. The dict still passes through the class constructor. After load, `upgraded` is true only when a convert function ran, and `dirty` is false. A load from a file keeps that path on the object. Create starts `dirty` and not `upgraded`. Seal sets `dirty`. Opening does not ask and does not write.
 
-Save writes the current version. `format_version` is the first key, so the next load can read it from the prefix.
+Without a change there is no save. The caller that writes to disk gives the path. Save writes the newest format. `format_version` is the first key, so the next load can read it from the prefix. Nothing is written in an older format. The in-memory flags and the load path stay off the file. A save of a dirty upgraded object asks first. Declining does not write. If the object has a load path, the person can revert from that path. If it has no load path, the in-memory object is left as it is. After a successful save, `dirty` and `upgraded` are false.
 
 The class has this shape. The version is the integer `format_version`. A missing key is 0. `convert_0_to_1` adds only the fields introduced at version 1 and returns a dict. `convert_1_to_2` calls `convert_0_to_1` when the data is still older than 1, then adds only the fields of version 2. `load` calls the newest function. No central table walks the steps.
 
@@ -94,7 +100,7 @@ The file homes were decided on the canvas and recorded in [EP-21](../21-config-f
 
 ### The prefix
 
-The first key is `format_version`. The reader looks at no more than 32 bytes, enough for `{"format_version":` and the integer. It parses that integer and nothing else in the prefix. A file that has no `format_version` key is version 0. That is the old file. A file that names `format_version` and does not yield an integer is rejected. A truncated value, a string, a boolean, and a missing number are that case. Those files are not version 0. A file whose `format_version` is greater than the class constant is rejected. The class is not built from that file. The rest of the file is read only after the number is known, and only under the existing bound of 1 MiB.
+The first key is `format_version`. The reader looks at no more than 32 bytes, enough for `{"format_version":` and the integer. It parses that integer and nothing else in the prefix. If those bytes do not contain `format_version`, one temporary compatibility function searches the whole file, still under the existing bound of 1 MiB. That function lives in one module. No document class copies it. A later story removes it, so the reader stays on the prefix. A file that has no `format_version` key is version 0. That is the old file. A file that names `format_version` and does not yield an integer is rejected. A truncated value, a string, a boolean, and a missing number are that case. Those files are not version 0. A file whose `format_version` is greater than the class constant is rejected. The class is not built from that file. When the prefix yielded the number, the rest of the file is read only after that number, and only under the existing bound of 1 MiB.
 
 The same prefix is what a later FastAPI body uses. The route does not bind the body to the current model until the convert functions have returned the dict.
 

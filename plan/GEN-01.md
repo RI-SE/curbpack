@@ -1,0 +1,282 @@
+# GEN-01 — A document reads its version first
+
+## Summary
+
+- **Story:** `docs/agile/epics/23-versioned-load/stories/GEN-01-versioned-document.md`
+- **Goal:** Each of the eight existing document classes is the only reader and the only writer of its file. Load reads `format_version` from a 32-byte prefix, or from one temporary whole-file search when those bytes lack the key, migrates one version at a time, constructs the class, and keeps the load path in memory. Opening does not ask and does not write. Without a change there is no save. A save of a dirty upgraded object asks before it writes the newest format. After a successful save, `dirty` and `upgraded` are false.
+- **Scope / exclusions:** The generic load and save pattern for every Pydantic document class. GEN-01 switches the eight that exist, one class at a time: Pack, Requirement, Claim, CurbpackConfig, RunResult, ReviewItems, ReviewReport, RemedyReport. Later classes use the same pattern. The compatibility search lives in one module and is removed in a later story. Out of scope: EP-25, CFG-01 studio class, EP-21 file moves, CLN-02–04, `provisions.json`, `coverage.json`, `CurbpackStudioConfig`, run-files sidecar class, discover-abort flake fix, removing the compatibility function. No EP-02 work. No new Packs v2 field.
+- **Baseline:** `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK. Observed 2026-12-20 on `dd12cbad4ad8dc3890e9b6549f7d807b982652b1`.
+
+## Current checkpoint
+
+| Field | Value |
+| --- | --- |
+| Plan status | APPROVED |
+| Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
+| Current task | Task 1 — shared Document load, path, setters, and save dialog |
+| Last completed task | Task 0 — derive requirements and get plan approval |
+| Last verified tests | `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK |
+| Last checkpoint commit | none |
+| RED commit | none |
+| Locked tests | none |
+| Test model | n/a |
+| Code model | n/a |
+| Planted fault | n/a |
+| Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No `docs/req/` document. |
+| Packs v2 | `docs/reference/packs2.md` at `be6ce24abc02532ffa90106c806295570db02b8c`. Absent `format_version` means version 0. Present stored value is only integer `1`. A JSON boolean is not an integer. Version digest ignores `format_version`. No new field. |
+| Blockers | None |
+| **Exact next action** | Task 1 IMPL-START: write `tests/test_gen01_document.py`, observe RED, review, lock. |
+
+## Current behavior
+
+`Document.from_file` in `models/pydantic/base.py` calls `read_json`, which reads the whole file after the 1 MiB check. The path is not kept on the object. `_load` runs `_shape` first. `_shape` calls the current validator, including `validate_format_version`, which accepts only integer 1 or an absent key. `_upgrade` then runs `PRODUCTION_FORMAT_STEPS`. `upgrade_format_0_to_1` sets `format_version` to 1 and changes no other field. The class is constructed after that validator-first path. Assignment does not validate: `Pack.name = 8` currently stores an int.
+
+Production load does not go through `Document.from_file`. `read_pack`, `read_requirement`, `read_claim`, `read_run_result`, `read_curbpack`, `read_review_items`, `read_review_report`, and `read_remedy_report` call `read_json` and then `_load`. `load_pack`, `load_requirement`, `load_claim`, and `load_curbpack` return `model_dump()`, so the caller loses the class instance. Other modules still call `read_json` on `pack.json`, Requirement files, Claim files, `curbpack.json`, run results, review items, review reports, and remedy reports. Claim also runs `upgrade_stored_claim` for the retired `{check, args}` shape.
+
+Opening an older Requirement, Pack, Claim, `curbpack.json`, or review-items file shows the FMT-01 Convert form in `studio/format_prompt.py`. Convert writes `format_version` 1. A normal save of a version-0 Requirement or an existing Claim without the key keeps the key absent.
+
+`write_json` / `dump_text` in `common/jsonio.py` use `sort_keys=True`. A save stamps `format_version` 1, then sorts keys. A Claim file therefore starts with `args`. `curbpack.json` starts with `bind` or `claims_dir`. A Pack with `description` starts with `description`. `2026-12-10-Pilot` already wrote those version-1 files.
+
+Writers still outside the classes: `save_pack`, `save_requirement`, `save_claim`, `save_run_result` in `common/store.py`; `save_curbpack` in `common/validate.py`; `save_review_items`, `write_items`, and `save_remedy_report` in `studio/review/impl/items.py`; `write_report` in `studio/compile/impl/report.py`; `studio/review/impl/decision.py` writes sealed `review-report_*.items.json`; `studio/pack/documents_model.py` writes `pack.json` and `curbpack.json`; `app/server.py` `_write_curbpack`; `app/project_selector.py` writes `curbpack.json` on create; `discovery/door.py` `save_directory_fields`; `checks/schema.py` writes `curbpack.json`; `save_working_requirement` and `write_claim`; `studio/pack/impl/editing.py` writes pending `pack.json` during seal; remediation rollback `write_json` of a Claim snapshot; `studio/format_prompt.py` Convert.
+
+Digests use `canonical.canonical_json`, not disk bytes. Version digest ignores `format_version`, so a signed version-0 object that load converted to version 1 in memory still verifies. Pack directory digest ignores `format_version` on a Requirement file only when the stored bytes equal `dump_text` of that object, which today means `sort_keys=True`. A save that writes `format_version` first will miss that matcher unless `common/canonical.py` accepts both the old sorted pretty JSON and the new pretty JSON with `format_version` first.
+
+The eight Pydantic classes have no `upgraded` or `dirty` flag today. `is_signed()` is true when the `signed` block is present.
+
+## Requirements and acceptance mapping
+
+| Requirement ID | Story | Test / observed evidence | Status |
+| --- | --- | --- | --- |
+| GEN1-R01 | GEN-01 prefix, compatibility search, version 0, reject non-integer, reject newer than the class constant, 1 MiB, rest of file after the number when the prefix yielded it, class is the only reader | Planned per-class prefix tests: that class loads through `from_file`; prefix integer; whole-file search when the prefix lacks the key; absent key is version 0; sorted version-1 file still loads; non-integer and boolean rejected; file over 1 MiB refused; no remaining production `read_json` of that file | DRAFT |
+| GEN1-R02 | GEN-01 convert then construct; `upgraded` after convert; `dirty` false after load; load path kept in memory; flags and path not on the file | Planned per-class convert tests: older dict accepted by the safety check; convert returns a dict; class constructed from that dict; `upgraded` true only after convert; `dirty` false after load; load path present after `from_file` and absent after `from_json`; flags and path absent from `model_dump()` | DRAFT |
+| GEN1-R03 | GEN-01 save writes `format_version` first to the kept load path; class is the only writer | Planned per-class save tests: saved bytes start with `format_version`; save writes the kept path; every remaining writer of that file calls the class; pack digest still ignores `format_version` for old sorted files and new prefix-first files; flags and path stay off the file | DRAFT |
+| GEN1-R04 | GEN-01 change goes through the object and sets dirty; create dirty and not upgraded; seal sets dirty and saves every document that receives a seal in that action; Review Sign keeps `review_locked`; retire-sign still updates named Claims; open does not ask or write; no change means no save; save of a dirty upgraded object asks; decline does not write; revert only when a load path exists; accept writes newest format and clears both flags; process checkbox plus accept writes later without asking; process checkbox plus decline skips later asks and writes and logs a warning | Planned per-class save tests plus the save dialog: setter or assignment sets dirty; invalid assignment rejected; open leaves bytes and shows no Convert form; unchanged save leaves bytes; dirty upgraded save asks; decline leaves bytes; revert reloads from the path when a path exists; without a path the object stays; accept writes newest format and both flags are false; checkbox plus accept skips the next ask until restart; checkbox plus decline skips later asks and writes, logs a warning, and asks again after restart | DRAFT |
+
+## Load and save to implement after approval
+
+1. Refuse a file larger than 1 MiB.
+2. Read the first 32 bytes. If those bytes contain `format_version` and yield an integer, use that integer and parse nothing else in the prefix. Then read the rest of the file, still within 1 MiB.
+3. If those bytes contain `format_version` and do not yield an integer, reject. Do not treat that file as version 0. A JSON boolean is not an integer. Keep `type(value) is not int`.
+4. If those bytes do not contain `format_version`, call the one temporary compatibility search of the whole file, still within 1 MiB. The search parses that bounded file and reads the `format_version` key. If the key is absent, the file is version 0. If the key is present and is not an integer, reject.
+5. If the version is greater than the class constant, reject. Do not construct the class. Packs v2 still accepts only a present value of integer `1`. A present integer other than `1`, including stored `0`, is rejected. Keep the locked FMT-01 rejection shape: field `format_version`, expected `1, or absent`.
+6. Run the safety check without requiring the current schema. The safety check still rejects a non-object. Claim runs `upgrade_stored_claim` after the version is known and before convert, as a shape change. If the version is older, call that class's convert function. Each function owns one step, calls the previous step when the data is still older, and returns a plain dict.
+7. Construct the class from that dict. That construction is the current-version validation, including `sealed`, `published`, and Claim `extra_checks`. A current-version file skips convert and still constructs. After load, `upgraded` is true only when a convert function ran, and `dirty` is false. A load from a file keeps that path on the object. `from_json` keeps no disk path. Create starts `dirty` and not `upgraded`. The caller that writes the file to disk gives the path. Seal and any other in-memory change set `dirty`. Change goes through the object. Assignment uses the same setter and validates. Neither flag nor the path is a saved field. `studio/pack/documents_model.py` is a page view-model, not a second Pack or `CurbpackConfig`. Those two classes stay the only document models for `pack.json` and `curbpack.json`.
+8. Each class `save` writes the path kept from load, or the path the create caller gave. Opening does not ask and does not write. Without a change there is no save. A save of a dirty upgraded object asks first. The dialog recommends the upgrade. Decline does not write. If the object has a load path, the person can revert, and revert loads the object again from that path. If the object has no load path, revert is not offered and the in-memory object is left as it is. A diff view is later. Accept writes the newest format, with `format_version` first. After that successful save, `dirty` and `upgraded` are false. The dialog may offer a checkbox that stops asking for the rest of the Studio process. If that box is checked and the person accepts, that process asks only once and later dirty upgraded saves write the newest format. If that box is checked and the person declines, later dirty upgraded saves in that process do not ask and do not write, and a warning is logged. A later start of the process asks again. Seal saves every document that receives a seal in that action, each by its own class, in the newest format, by this same save procedure. Pack Seal saves `pack.json` and does not write Requirement files. Review Sign saves the report and `review-report_<tid>.items.json`, and keeps today's `review_locked` write on `review_items.json`. Sign Off keeps today's `remedy_locked` write on that file. When a signed report has `remove_retired_checks` true, Sign still updates the Claim files that report named. Nothing is written in an older format. Remaining keys may stay sorted after `format_version`. Digests stay canonical. A document writer must not send the object through today's `sort_keys=True` dump. `common/canonical.py` must still ignore `format_version` for an old sorted pretty file and for a new prefix-first pretty file. A curbcheck run writes a new run-result file. It does not rewrite Pack, Requirement, or Claim files.
+9. A change to a signed object removes `signed`. The object is then dirty and unsigned. Seal adds `signed` and sets `dirty`. A signed converted object stays signed while `dirty` is false.
+
+The compatibility function lives only in `models/pydantic/legacy_format.py`. `Document.from_file` and `Document.from_json` are the only callers. The eight classes do not copy it.
+
+Work is one class at a time. Task 1 puts the shared load, path, setters, and save dialog on `Document`. Each later task takes one class, finds every production read and write of that file, moves those calls onto the class, locks that class's tests, commits, and only then starts the next class.
+
+`read_pack`, `read_requirement`, `read_claim`, `read_run_result`, `read_curbpack`, `read_review_items`, `read_review_report`, and `read_remedy_report` keep returning `(model, read_version, current_version)` so the locked ARCH-02 and FMT-01 load tests stay. `load_pack`, `load_requirement`, `load_claim`, and `load_curbpack` may still return `model_dump()` for a caller that only reads fields. A path that later changes or saves that document keeps the class instance.
+
+## Decisions recorded
+
+- 2026-12-20 maintainer: if `format_version` is not in the first 32 bytes, load calls one temporary compatibility search of the whole file. One module. Later story removes it.
+- Missing key everywhere is version 0.
+- `format_version` is written and read first when save writes the newest format.
+- 2026-12-20 maintainer: the loaded class instance is kept. A change goes through that object. Assignment uses the setter. The setter sets `dirty`.
+- 2026-12-20 maintainer: the object keeps the load path in memory. Save writes to that path. The path is not written to the file. A later FastAPI body has no disk path.
+- 2026-12-20 maintainer: opening does not ask and does not write. Without a change there is no save. A save of a dirty upgraded object asks first. The dialog recommends the upgrade. Declining does not write. If the object has a load path, the person can revert from that path. If it has no load path, revert is not offered and the in-memory object is left as it is. A diff view is later. After a successful save, `dirty` and `upgraded` are false. The dialog may offer a checkbox that stops asking for the rest of the Studio process. If that box is checked and the person accepts, that process asks only once. If that box is checked and the person declines, later dirty upgraded saves in that process do not ask and do not write, and a warning is logged. A later start of the process asks again.
+- 2026-12-20 maintainer: the caller that writes to disk gives the path. `studio/pack/documents_model.py` is not a second document model.
+- 2026-12-20 maintainer: seal saves every document that receives a seal in that action, each by its own class, in the newest format, by the same save procedure. Pack Seal saves `pack.json`. Review Sign saves the report and the sealed items snapshot, and keeps today's lock writes on `review_items.json`. Retire-sign still updates the named Claim files.
+- 2026-12-20 maintainer: the class is the only reader and the only writer of its file. Remaining raw `read_json` of that file is in GEN-01, not deferred.
+- 2026-12-20 maintainer: implement one class at a time, finish that class, commit, then the next.
+- 2026-12-20 maintainer: `upgraded` and `dirty` live only on the Pydantic class. Convert sets `upgraded`. Create starts `dirty` and not `upgraded`. Seal sets `dirty`. A signed converted object stays signed while `dirty` is false. A change to a signed object removes `signed`.
+- 2026-12-20 maintainer: locked FMT-01 save tests may be updated so they follow GEN-01. Locked FMT-01 prompt tests that still ask on open, or that Convert writes on open, are updated so opening does not ask and a save without change does not write. Each class task updates that class's FMT-01 rows.
+- 2026-12-20 maintainer: locked CC-02 `--add-check` tests may be updated so `--add-check` refuses an older `curbpack.json`, writes nothing, and exits non-zero.
+- GEN-01 includes `CurbpackConfig` as the only reader and writer of `curbpack.json`. CFG-01 still creates `CurbpackStudioConfig`. CFG-03 still covers studio-config upgrade-on-save after CFG-01.
+- 2026-12-20 maintainer: there is no separate headless save rule. A save of an upgraded object asks. A curbcheck run writes a new run-result and does not rewrite Pack, Requirement, or Claim files.
+- 2026-12-20 maintainer: `curbcheck --add-check` refuses an older `curbpack.json`. It writes nothing, exits non-zero, and the message says the file must be updated. A format-update command is not decided.
+- 2026-12-20 maintainer: a change goes through the object. Assignment and replacing a whole field set `dirty`. Nested in-place mutation of a raw dict is not a change through the object.
+- 2026-12-20 maintainer: plan approved. Run GEN-01.
+- Task 1 test observation: `Document.save(ask=...)` is the save-dialog seam. The callback receives `recommend_upgrade` and `can_revert`, and returns `upgrade`, `stop_asking`, and `revert`. `Document.reset_save_session()` stands for a later process start. A skipped decline-after-checkbox logs a warning.
+
+## Risks
+
+- A prefix-only reader would reject or mis-version existing pilot files whose `format_version` is not first. The compatibility search is the recorded mitigation.
+- Putting `format_version` first changes on-disk bytes. `common/canonical.py` currently recognizes only `dump_text` with sorted keys. The Pack task must update that matcher, or `tests/test_vr00_pack_seal.py` fails and existing seals break.
+- Convert-before-validate can accept a dict the current schema would reject, until construction. The safety check must still reject a non-object and a non-integer version.
+- Signature verification uses the version digest with `format_version` removed. Adding or moving the key must not break an existing signature.
+- Unrelated dirty files stay untouched: `CONTRIBUTING.md`, `docs/development/README.md`, `docs/development/testing.md`, `scripts/ci/pr.py`, `tests/test_ci_pr.py`.
+
+## Tasks
+
+### Task 0 — derive and approve requirements and plan
+
+**Inputs / contracts:** GEN-01 story and EP-23 as amended 2026-12-20; EP-22 pointer; `docs/reference/packs2.md`; current load in `models/pydantic/base.py` and `common/store.py`.
+**Change files:** contract pages already updated; `plan/GEN-01.md`.
+**Acceptance / stop:** human approval recorded; conflicts resolved. No product code in Task 0.
+
+- [x] Requirements derived from the story, including the 2026-12-20 load path, only-reader rule, and upgrade-on-save.
+- [x] Baseline observed. Opening does not ask. Save of an upgraded object asks.
+- [x] Maintainer authorized updating the locked FMT-01 save and prompt tests so they follow GEN-01.
+- [x] Maintainer authorized updating the locked CC-02 `--add-check` tests so they refuse an older `curbpack.json`.
+- [x] Plan approved by the maintainer.
+
+### Task 1 — shared Document load, path, setters, and save dialog
+
+**IMPL-START:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04. Test writer: Grok 4.7. Files: `models/pydantic/legacy_format.py`, `models/pydantic/base.py`, `common/jsonio.py` if needed, the save dialog, `tests/test_gen01_document.py`.
+**Files:** `models/pydantic/legacy_format.py`, `models/pydantic/base.py`, `common/jsonio.py` only if a document writer needs a dump that keeps `format_version` first, the save dialog used by `Document.save`, `tests/test_gen01_document.py`. The eight classes do not gain a copy of the search. `PRODUCTION_FORMAT_STEPS` and `apply_format_chain` stay in `common/store.py` so locked `tests/test_fmt01_chain.py` still passes, including `PRODUCTION_FORMAT_STEPS == ((0, 1, upgrade_format_0_to_1),)`. This task does not yet vacuum every caller of Pack or the other classes.
+**Test first:** `python3 -m unittest tests.test_gen01_document -v`. Expected RED: `from_file` still reads the whole file before the version is known; the load path is missing after `from_file`; `from_json` keeps a disk path; assignment of an invalid value is accepted; a field change does not set `dirty`; flags or the path appear in `model_dump()`; an unchanged save writes; a dirty upgraded save writes without asking; a successful save leaves `dirty` or `upgraded` true; checkbox plus decline still asks or writes later in the same process; or a document class contains its own search.
+**Validation:** `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v`.
+**Stop if:** the search is copied into a document class; the load path is written to the file; assignment bypasses the setter; a locked FMT-01 chain test must be edited; or locked `tests/test_arch02_documents.py` fails.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 2 — Pack
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/pack.py`; every production read and write of `pack.json`, including `read_pack`, `load_pack`, `save_pack`, `studio/pack/documents_model.py`, `studio/pack/impl/editing.py` seal write, `studio/check/check_model.py`, `studio/pack/impl/workspace.py`, and `studio/format_prompt.py` Pack Convert; `common/canonical.py` so the pack digest accepts both old sorted pretty JSON and new prefix-first pretty JSON; `tests/test_gen01_pack.py`. Find remaining `pack.json` readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_pack -v`. Expected RED: a production Pack read still bypasses `Pack`; a Pack edit or save still starts from `load_pack()` dict; opening an older `pack.json` asks or writes; an unchanged Pack save writes; a dirty upgraded Pack save writes without asking; seal writes a file other than `pack.json`; `format_version` is not first; a prefix-first Pack file changes the pack directory digest; or a Pack writer still writes the file itself.
+**Validation:** Task 1 tests plus `python3 -m unittest tests.test_gen01_pack tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_arch02_read_pack -v`.
+**Stop if:** a production `pack.json` read or write still bypasses `Pack`; opening still asks; an unchanged save writes; a digest changes because `format_version` moved; or the next class is started before this commit. Locked FMT-01 Pack rows that still save after load with no edit, or still ask on open, are updated in this task under the 2026-12-20 authorization.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 3 — Requirement
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/requirement.py`; every production read and write of a Requirement file, including `read_requirement`, `load_requirement`, `save_requirement`, `save_working_requirement`, and `studio/format_prompt.py` Requirement Convert; `tests/test_gen01_requirement.py`. Find remaining Requirement readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_requirement -v`. Expected RED: a production Requirement read still bypasses `Requirement`; a Requirement edit or save still starts from `load_requirement()` dict; opening an older Requirement asks or writes; `save_working_requirement` still keeps `format_version` absent; a dirty Requirement save writes an older format; or a Requirement writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_requirement tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal -v`.
+**Stop if:** a production Requirement read or write still bypasses `Requirement`; a save writes an older format; an unchanged save writes; or the next class is started before this commit. Locked FMT-01 Requirement rows that still save after load with no edit, keep an older format, or ask on open, are updated in this task under the 2026-12-20 authorization.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 4 — Claim
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/claim.py`; every production read and write of a Claim file, including `read_claim`, `load_claim`, `save_claim`, `write_claim`, Claim snapshot rollback, and `studio/format_prompt.py` Claim Convert; `tests/test_gen01_claim.py`. Find remaining Claim readers and writers before editing. `upgrade_stored_claim` still runs after the version is known and before convert.
+**Test first:** `python3 -m unittest tests.test_gen01_claim -v`. Expected RED: a production Claim read still bypasses `Claim`; a Claim edit or save still starts from `load_claim()` dict; opening an older Claim asks or writes; `write_claim` still keeps `format_version` absent; rollback still writes the snapshot itself; or a Claim writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_claim tests.test_fmt01_load tests.test_fmt01_prompt tests.test_arch02_claim -v`.
+**Stop if:** a production Claim read or write still bypasses `Claim`; a save writes an older format; an unchanged save writes; or the next class is started before this commit. Locked FMT-01 Claim rows that still save after load with no edit, or still ask on open, are updated in this task under the 2026-12-20 authorization.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 5 — CurbpackConfig
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/curbpack.py`; every production read and write of `curbpack.json`, including `read_curbpack`, `load_curbpack`, `save_curbpack`, `studio/pack/documents_model.py`, `app/server.py`, `app/project_selector.py`, `discovery/door.py`, `checks/schema.py`, `checks/run.py`, `studio/check/check_model.py`, `studio/claim/discover_model.py`, `claims/ui/http.py`, `app/review_model.py`, `studio/review/resolve.py`, and `studio/format_prompt.py` curbpack Convert; `tests/test_gen01_curbpack.py`. Find remaining `curbpack.json` readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_curbpack -v`. Expected RED: a production `curbpack.json` read still bypasses `CurbpackConfig`; a curbpack edit or save still starts from `load_curbpack()` dict; opening an older `curbpack.json` asks or writes; a writer still writes `curbpack.json` itself; `checks/schema.py` still leaves `format_version` absent on a dirty save; or `--add-check` still rewrites an older `curbpack.json`.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_curbpack tests.test_fmt01_load tests.test_fmt01_prompt tests.test_cc02_check_configs -v`.
+**Stop if:** a production `curbpack.json` read or write still bypasses `CurbpackConfig`; `--add-check` writes an older `curbpack.json`; an unchanged save writes; or the next class is started before this commit. Locked FMT-01 curbpack rows and locked CC-02 `--add-check` tests that still expect a rewrite of an unversioned `curbpack.json` are updated in this task under the 2026-12-20 authorization.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 6 — RunResult
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/run_result.py`; every production read and write of a run-result file, including `read_run_result`, `save_run_result`; `tests/test_gen01_run_result.py`. Find remaining run-result readers and writers before editing. The run-files sidecar stays out of this story.
+**Test first:** `python3 -m unittest tests.test_gen01_run_result -v`. Expected RED: a production run-result read still bypasses `RunResult`; opening an older run result asks or writes; a run-result save does not write `format_version` first; or a writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result -v`.
+**Stop if:** a production run-result read or write still bypasses `RunResult`; or the next class is started before this commit.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 7 — ReviewItems
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/review_items.py`; every production read and write of `review_items.json` and sealed `review-report_*.items.json`, including `read_review_items`, `save_review_items`, `write_items`, `studio/review/impl/decision.py`, and `studio/format_prompt.py` review-items Convert; `tests/test_gen01_review_items.py`. Find remaining review-items readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_review_items -v`. Expected RED: a production review-items read still bypasses `ReviewItems`; opening an older items file asks or writes; `write_items` still keeps `format_version` absent; Review Sign still writes `review-report_*.items.json` itself; or a writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_review_items tests.test_fmt01_load tests.test_fmt01_prompt -v`.
+**Stop if:** a production review-items read or write still bypasses `ReviewItems`; or the next class is started before this commit.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 8 — ReviewReport
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/review_report.py`; every production read and write of a review-report file, including `read_review_report` and `write_report`; `tests/test_gen01_review_report.py`. Find remaining review-report readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_review_report -v`. Expected RED: a production review-report read still bypasses `ReviewReport`; a save does not write `format_version` first; Review Sign does not save the sealed items snapshot through `ReviewItems`; or a writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_review_report tests.test_fmt01_load tests.test_arch02_remaining_docs -v`.
+**Stop if:** a production review-report read or write still bypasses `ReviewReport`; or the next class is started before this commit.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+### Task 9 — RemedyReport
+
+**Requirements:** GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04
+**Files:** `models/pydantic/remedy_report.py`; every production read and write of a remedy-report file, including `read_remedy_report` and `save_remedy_report`; `tests/test_gen01_remedy_report.py`. Find remaining remedy-report readers and writers before editing.
+**Test first:** `python3 -m unittest tests.test_gen01_remedy_report -v`. Expected RED: a production remedy-report read still bypasses `RemedyReport`; a save does not write `format_version` first; or a writer still writes the file itself.
+**Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_remedy_report tests.test_fmt01_load tests.test_fmt01_chain tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_vr00_signature -v`. Then `make test`.
+**Stop if:** a production remedy-report read or write still bypasses `RemedyReport`; a named writer still writes the file; a flag or the load path is written to the file; or a save writes an older format. Locked FMT-01 save and prompt tests that still expect an old-format write, an ask on open, or Convert writing on open, are updated under the 2026-12-20 authorization.
+
+- [ ] RED observed for the intended behavior.
+- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
+- [ ] Code written with locked test paths unchanged.
+- [ ] One planted fault was caught by the locked test and then reverted.
+- [ ] Minimal implementation and GREEN verified.
+- [ ] Relevant regressions and code review complete.
+- [ ] Checkpoint saved and the green commit created.
+
+## Work log
+
+- **2026-12-20 / Task 0:** Maintainer authorized the temporary compatibility search and the contract pages were updated. Baseline `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK. No product code. No implementation tests.
+- **2026-12-20 / Task 0 review:** Independent plan review found blocking Issues: production readers bypass `Document.from_file`; prefix read order was unstated; Task 3 omitted writers and `common/canonical.py`; GEN1-R03 conflicts with locked FMT-01 saves. Plan updated. FMT-01 conflict left OPEN. Plan status BLOCKED.
+- **2026-12-20 / Task 0 re-review:** Second review still found the OPEN FMT-01 save conflict, two omitted writers (`app/project_selector.py`, `studio/review/impl/decision.py`), and an unstated Task 2 rule that production load leaves `PRODUCTION_FORMAT_STEPS` in place for the locked chain test. Those plan gaps were fixed. The FMT-01 conflict remains OPEN. `python3 scripts/check_story_plan.py GEN-01 --phase draft` — OK.
+- **2026-12-20 / Task 0 maintainer flags:** Maintainer locked in-memory `upgraded` and `dirty`, signature kept until a dirty object is saved, and save-time warning or upgrade offer. Contract pages updated. A normal save that keeps an older format still leaves `format_version` absent. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 save rule:** Maintainer replaced the warning and upgrade-offer save path. Save writes the newest format only when `dirty` and `upgraded` are both true. Otherwise save does not write. Contract pages and this plan updated. No product code.
+- **2026-12-20 / Task 0 review after save rule:** Independent plan review found blocking Issues: GEN1-R04 conflicts with locked FMT-01 saves in `tests/test_fmt01_load.py` and `tests/test_fmt01_prompt.py`; dict writers have no recorded way to keep `dirty` and `upgraded`; create and seal writes are not covered by the two-flag rule. Those findings need a maintainer decision. Plan status BLOCKED. `python3 scripts/check_story_plan.py GEN-01 --phase draft` was OK before this status change.
+- **2026-12-20 / Task 0 create and seal:** Maintainer said create starts dirty and not upgraded, seal sets dirty, convert sets upgraded, nothing is saved in an older format, and a dirty change is saved as the newest format or given up. A dirty signed object must be signed again. Callers keep the loaded class instance until save. Contract pages updated. Locked FMT-01 save tests still need authorization before they can change. Plan status BLOCKED. No product code.
+- **2026-12-20 / Task 0 FMT-01 tests:** Maintainer authorized updating the locked FMT-01 save tests so they follow GEN-01. Plan status DRAFT. `python3 scripts/check_story_plan.py GEN-01 --phase draft` — OK. No product code.
+- **2026-12-20 / Task 0 delayed review:** A delayed review still described the earlier two-flag save rule. That rule was replaced: create is dirty, seal sets dirty, dirty save writes the newest format, and locked FMT-01 save tests may be updated. Task 1 RED no longer uses the already-rejected newer-version case. Plan status remains DRAFT. No product code.
+- **2026-12-20 / Task 0 object, path, and save ask:** Maintainer said the loaded object is kept, changes go through setters, the load path stays on the object and save writes to that path, opening does not ask, a save of an upgraded object asks, a session checkbox may stop asking, the class is the only reader and writer, and work proceeds one class at a time. Contract pages and this plan updated. No product code.
+- **2026-12-20 / Task 0 review after object rule:** Independent plan review found blocking Issues: changing `load_*` to stop returning dicts would break locked ARCH-02 tests; `read_*` must keep the current tuple; Task 1 omitted locked `tests/test_arch02_documents.py`; seal and headless writes have no recorded answer to the upgrade ask. The first three were fixed in the plan. The headless ask stays OPEN. Plan status BLOCKED. `python3 scripts/check_story_plan.py GEN-01 --phase draft` — OK. No product code.
+- **2026-12-20 / Task 0 save ask decided:** Maintainer said a save of an upgraded object asks, the session checkbox means the session asks only once and then updates for the rest of the session, and there is no separate headless save rule. A curbcheck run writes a new run-result. Plan status DRAFT. `python3 scripts/check_story_plan.py GEN-01 --phase draft` — OK. No product code.
+- **2026-12-20 / Task 0 add-check refuses older file:** Maintainer said `--add-check` refuses an older `curbpack.json`. Contract pages and this plan updated. Locked `tests/test_cc02_check_configs.py` still expects that rewrite of an unversioned file. Plan status BLOCKED until those tests may be updated. No product code.
+- **2026-12-20 / Task 0 CC-02 tests:** Maintainer authorized updating the locked CC-02 `--add-check` tests so they follow GEN-01. Those tests are updated in the CurbpackConfig step, after plan approval. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 save, path, seal, process, revert:** Maintainer said without a change there is no save; the caller that writes to disk gives the path; `documents_model.py` is not a second document model; seal saves only the seal file in the newest format and touches no other file; the session is the Studio process; decline may ask to revert from the load path; a diff view is later. Contract pages and this plan updated. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 revert, flags, checkbox decline:** Maintainer said revert is offered only when the object has a load path, otherwise the in-memory object is left as it is; a successful save sets `dirty` and `upgraded` false; checkbox plus decline declines later dirty upgraded saves in that process without asking and logs a warning. Contract pages and this plan updated. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 signed change:** Maintainer said a signed object cannot stay signed after a change. Change removes `signed`. Contract pages and this plan updated. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 seal files:** Maintainer accepted that seal saves every document that receives a seal in that action. Review Sign keeps today's lock write on `review_items.json`. Retire-sign still updates the named Claim files. Contract pages and this plan updated. Plan status DRAFT. No product code.
+- **2026-12-20 / Task 0 approved:** Maintainer said nested change was already solved by the object rule and to run. Plan status APPROVED. `python3 scripts/check_story_plan.py GEN-01 --phase ready` — OK. No product code.
+- **2026-12-20 / Task 1 IMPL-START:** GEN1-R01–R04. Test writer: Grok 4.7. `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.025s, FAILED (failures=2, errors=17). Failures: truncated prefix `ModelError not raised`; `legacy_format.py` missing. Errors: missing `upgraded`, `dirty`, `load_path`, or `save`. That is the missing Document behavior. Guards already present: 1 MiB refuse, newer version reject, non-integer reject, stored 0 reject.
