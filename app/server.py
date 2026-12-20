@@ -47,7 +47,12 @@ from claims.bind import (
     read_claims,
 )
 from common.paths import default_workspace, install_root
-from common.releases import ReleaseCheck, installed_identity, release_settings
+from common.releases import (
+    ReleaseCheck,
+    installation_needs_reinstall,
+    installed_identity,
+    release_settings,
+)
 from common.errors import CheckError, ModelError, SigningUnavailable
 from common.jsonio import read_json, write_json
 from common.keystore import trust_store
@@ -897,17 +902,26 @@ def _release_notice_html(release: dict | None, *, skipped: bool = False) -> str:
         return f"<p>This run is a source checkout{named}.</p>"
     if kind == "unregistered":
         return "<p>This run is not an installed release.</p>"
+    reinstall = (
+        "<p>To restore a working installation, reinstall Curbpack using the "
+        "installation instructions at https://github.com/RI-SE/curbpack.</p>"
+        if release.get("reinstall")
+        else ""
+    )
     if kind == "failed":
         tag = html.escape(str(release.get("tag") or ""))
         named = f"<p>Installed release {tag}.</p>" if tag else ""
-        failed = named + "<p>The release check did not complete.</p>"
-        if release.get("dialog"):
+        failed = named + reinstall + "<p>The release check did not complete.</p>"
+        if release.get("dialog") and not release.get("reinstall"):
             failed += _update_dialog_html(release, skipped=skipped)
         return failed
     if kind != "installed":
         return ""
     tag = html.escape(str(release.get("tag") or ""))
     parts = [f"<p>Installed release {tag}.</p>"]
+    if reinstall:
+        parts.append(reinstall)
+        return "".join(parts)
     newer = release.get("newer")
     if isinstance(newer, dict):
         newer_tag = html.escape(str(newer.get("tag") or ""))
@@ -1006,7 +1020,12 @@ def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state
             return "/project"
         identity = installed_identity()
         newer = release_check.snapshot().get("newer")
-        if identity is not None and isinstance(newer, dict) and newer.get("tag"):
+        if (
+            identity is not None
+            and not installation_needs_reinstall(identity)
+            and isinstance(newer, dict)
+            and newer.get("tag")
+        ):
             from app import updater
 
             dialog_state["updating"] = True

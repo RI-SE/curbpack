@@ -71,6 +71,14 @@ def installed_identity(home: Path | None = None) -> dict | None:
     return installation
 
 
+def installation_needs_reinstall(installation: dict) -> bool:
+    """True when installation.status is present and is not OK."""
+    if "status" not in installation:
+        return False
+    status = installation["status"]
+    return not (isinstance(status, str) and status.strip() == "OK")
+
+
 def release_settings(home: Path | None = None) -> dict:
     document = _load_user_file(home)
     releases = document.get("releases") if isinstance(document, dict) else None
@@ -156,6 +164,8 @@ class ReleaseCheck:
             identity = installed_identity()
             tag = str(identity["tag"]) if identity is not None else ""
             self.result = {"kind": "failed", "tag": tag} if tag else {"kind": "failed"}
+            if identity is not None and installation_needs_reinstall(identity):
+                self.result["reinstall"] = True
         finally:
             self._done.set()
 
@@ -168,13 +178,24 @@ class ReleaseCheck:
             return {"kind": "unregistered"}
         tag = str(installation["tag"])
         settings = release_settings()
+        reinstall = installation_needs_reinstall(installation)
         if not dialog_recheck and not settings["check_for_updates"]:
-            return {"kind": "installed", "tag": tag, "newer": None}
+            result = {"kind": "installed", "tag": tag, "newer": None}
+            if reinstall:
+                result["reinstall"] = True
+            return result
         try:
             release = fetch_release(settings["include_prerelease"])
         except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
-            return {"kind": "failed", "tag": tag}
-        return {"kind": "installed", "tag": tag, "newer": newer_release(installation, release)}
+            result = {"kind": "failed", "tag": tag}
+            if reinstall:
+                result["reinstall"] = True
+            return result
+        newer = None if reinstall else newer_release(installation, release)
+        result = {"kind": "installed", "tag": tag, "newer": newer}
+        if reinstall:
+            result["reinstall"] = True
+        return result
 
 
 def checkout_commit() -> str:
