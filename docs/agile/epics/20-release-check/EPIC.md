@@ -1,6 +1,6 @@
 # EP-20 — Release check at Studio start
 
-**Status:** Accepted 2026-12-18, narrowed. On 2026-12-19 the maintainer moved this epic ahead of EP-22 so an installed Studio can see the next release. The same day the maintainer locked the decisions below. Later the same day the maintainer replaced the partial-update requirement in decision 6, and locked release order, format version 1, and the failure text. This page is not authorization to implement. The current loader reads the user file. EP-22 is not required for this epic. [EP-25](../25-config-cleanup-ii/EPIC.md) comes after this epic. REL-03 is DONE (`impl/REL-03.md`). `plan/REL-01.md` is `DRAFT` and is not approved. `plan/REL-02.md` is `APPROVED` and waits for REL-01.
+**Status:** Accepted 2026-12-18, narrowed. On 2026-12-19 the maintainer moved this epic ahead of EP-22 so an installed Studio can see the next release. The same day the maintainer locked the decisions below. Later the same day the maintainer replaced the partial-update requirement in decision 6, and locked release order, format version 1, and the failure text. This page is not authorization to implement. The current loader reads the user file. EP-22 is not required for this epic. [EP-25](../25-config-cleanup-ii/EPIC.md) comes after this epic. REL-03 is DONE (`impl/REL-03.md`). REL-01 is DONE (`impl/REL-01.md`). REL-02 is DONE (`impl/REL-02.md`).
 
 ## Installation and settings, 2026-12-19
 
@@ -97,7 +97,7 @@ Release notes on GitHub are the notes `publish.py` generates. They are not a sep
 
 ## Stories
 
-The Given/When/Then blocks record the decisions above. REL-03 is DONE. `plan/REL-01.md` is `DRAFT` and is not approved. `plan/REL-02.md` is `APPROVED` and waits for REL-01.
+The Given/When/Then blocks record the decisions above. REL-03 is DONE. REL-01 is DONE. REL-02 is DONE.
 
 | Order | Story | Depends on |
 | --- | --- | --- |
