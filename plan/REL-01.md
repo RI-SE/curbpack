@@ -13,26 +13,26 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-20. Locked `installation.status` and instructed implementation of the remaining EP-20 work. |
-| Current task | Task 1 — reinstall sentence and next-day stamp |
-| Last completed task | Task 0 — record the locked status field |
-| Last verified tests | `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp -v`: Ran 5 tests in 2.610s, 3 R11 failures, next-day already present. |
-| Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
+| Current task | None. REL-01 follow-up Task 1 is verified. |
+| Last completed task | Task 1 — reinstall sentence and next-day stamp |
+| Last verified tests | `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install tests.test_rel03_studio_file tests.test_rel03_installation_status tests.test_installers`: Ran 78 tests in 33.205s, OK. `make test`: Summary: 962 PASS, 0 FAIL. |
+| Last checkpoint commit | pending green commit |
+| RED commit | 4a523e42e5268617771db2fe5377caa690c3fbd3 |
+| Locked tests | tests/test_rel01_installation_status.py |
 | Test model | Grok |
-| Code model | n/a |
-| Planted fault | n/a |
+| Code model | Grok |
+| Planted fault | Changed the reinstall check from not OK to equal OK. `python3 -m unittest tests.test_rel01_installation_status.Rel01InstallationStatusTest.test_rel01_r11_status_not_ok_asks_for_reinstall -v` — FAILED, reinstall sentence not found. Restored the not-OK check. |
 | Requirements | REL-01 R8 next-day and R11. No `docs/req/` document. |
 | Packs v2 | Not applicable. |
 | Blockers | None |
-| **Exact next action** | Lock the RED R11 tests, then show the reinstall sentence when status is not OK. |
+| **Exact next action** | REL-02 writes updating status before replacement. Later start already shows the reinstall sentence. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| REL-R08 | REL-01 R8 | Next-day stamp: yesterday's `curbcheck-release-day` repeats the notice. | TODO |
-| REL-R11 | REL-01 R11 | Status not `OK` shows the reinstall sentence and no [UPDATE]. | TODO |
+| REL-R08 | REL-01 R8 | Next-day stamp: yesterday's `curbcheck-release-day` repeats the notice. | Already present: `tests/test_rel01_next_day_stamp.py` |
+| REL-R11 | REL-01 R11 | Status not `OK` shows the reinstall sentence and no [UPDATE]. | VERIFIED |
 
 ## Tasks
 
@@ -55,13 +55,15 @@
 - [x] IMPL-START: REL-R08 and REL-R11. Files: `app/server.py`, `common/releases.py`, `tests/test_rel01_installation_status.py`, `tests/test_rel01_next_day_stamp.py`. Test: `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp`. Test model Grok.
 - [x] RED or already present
 - [x] Review and lock if RED
-- [ ] GREEN if needed
-- [ ] Planted fault if locked
-- [ ] Review and regressions
-- [ ] Checkpoint and green commit
+- [x] GREEN if needed
+- [x] Planted fault if locked
+- [x] Review and regressions
+- [x] Checkpoint and green commit
 
 ## Work log
 
 - **2026-12-20 / Task 0:** Maintainer locked `installation.status`. Next-day diagnostic already observed the notice after a yesterday stamp. No product code.
 - **2026-12-20 / Task 1 RED:** `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp -v` ran 5 tests in 4.616s. Three R11 cases failed `AssertionError` because the reinstall sentence was not on `/project`. The missing-status and `OK` case passed. The next-day stamp case passed and is already present. The R11 failure is the missing reinstall sentence. Import and setup succeeded.
 - **2026-12-20 / Task 1 test review:** First review Important: the `OK` and missing-status case did not require a normal installed start. Fixed before lock: those starts still name `installed-T`, still offer `[UPDATE]`, and do not say the run is not an installed release. Minors fixed: fixture wait asserted, `installed-T` required on the other R11 cases, and `check_for_updates` `false` asserts no fixture request. Rerun `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp -v` ran 5 tests in 2.610s. Three R11 cases still failed because the reinstall sentence was missing. The strengthened `OK` and missing-status case passed. The next-day stamp case passed and remains already present with lock `none`. Second review found no Critical or Important issue. Remaining minors: R11 wait is synchronization, only `updating to newer-U` is used, and fixtures answer every GET.
+- **2026-12-20 / Task 1 lock:** RED commit `4a523e42e5268617771db2fe5377caa690c3fbd3`. Locked path `tests/test_rel01_installation_status.py`. Next-day stamp remains already present.
+- **2026-12-20 / Task 1 GREEN:** Code model Grok. A present `installation.status` other than `OK` shows the reinstall sentence and no `[UPDATE]`. Missing `status` and `OK` remain an installed start. Next-day stamp was already present. `python3 -m unittest tests.test_rel01_installation_status tests.test_rel01_next_day_stamp tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install tests.test_rel03_studio_file tests.test_rel03_installation_status tests.test_installers` — Ran 78 tests in 33.205s, OK. `make test` — Summary: 962 PASS, 0 FAIL. Planted fault: inverted the status check so `OK` was treated as reinstall. Locked test failed because the reinstall sentence was missing. Restored the not-OK check. First code review Important was the unrelated dirty `docs/agile/README.md`, left unstaged. Minors fixed: exception path keeps reinstall, status is stripped like the loader. Second review Important: a present non-string status still offered `[UPDATE]`. Fixed: any present status that is not `OK` needs reinstall, and `[UPDATE]` is refused for that start. Third review Important: a not-OK start withholds the newer tag and notes. The approved plan observable is the reinstall sentence and no `[UPDATE]`. Showing U would make REL-02 offer `[UPDATE]`. No contract change. Locked path matches `4a523e42e5268617771db2fe5377caa690c3fbd3`.
