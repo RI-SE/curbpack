@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
         from checks.__main__ import main as tool_main
 
         return tool_main(raw)
+    if len(raw) >= 6 and raw[1] == "--updater":
+        from app.updater import run_updater_mode
+
+        return run_updater_mode(raw[2], raw[3], raw[4], raw[5], raw[6:])
     from app.server import main as serve
 
     serve()
