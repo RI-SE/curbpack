@@ -115,7 +115,13 @@ No separate Publish service, mandatory `published/` workflow, persistent update 
 
 ## Runtime configuration
 
-`curbpack-studio.json` contains Studio application configuration, not private keys or runtime database contents. User-specific runtime secrets and certificates reside outside the repository. Product `curbpack.json` and configured directory roots follow `docs/reference/workspace.md` until VL-00 changes it. Do not invent config keys in EP-02.
+A configuration is one Pydantic class in one module. That class loads and saves its own files, including the file-format version and each translation to a newer format.
+
+`CurbpackStudioConfig` is that class for Studio settings. It loads `~/.curbpack/curbpack-studio.json` and then `<product-repo>/curbpack-studio.json`. The two documents stay separate. A reader returns the value that applies: a project key that is present, otherwise the user value, otherwise the built-in default. A writer takes the target, user or project, and writes only that file. One call looks like `set_model_name(value, target=User)`. The project file still accepts only the allowed override keys.
+
+`curbpack.json` is a different configuration. `CurbpackConfig` is its class. It has one file, the product repository root, and no user overlay. Packs, claims, results, and reports for that repository come from that file.
+
+These files hold no private keys. User-specific secrets stay outside the repository. Do not invent config keys in EP-02. Field names and paths stay in `docs/reference/workspace.md`.
 
 ## Migration rule (EP-02)
 
