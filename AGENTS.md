@@ -32,6 +32,8 @@ If the implementation does not meet the contract, fix the code.
 
 If the contract itself must change, report the deviation and wait for the maintainer's decision.
 
+When a locked test fails because its fixture, synchronization, or observation mechanism is defective, the agent may correct that mechanism without maintainer approval, provided that the story's acceptance criteria remain unchanged, the correction does not weaken the test's assertions or coverage of required behavior, a negative control demonstrates that the corrected test detects the forbidden behavior, and the original and replacement test locks remain traceable in Git history. Stop if these conditions cannot be demonstrated or if the required behavior itself needs to change.
+
 ## Authority and constraints
 
 Before changing affected code, inspect the applicable:
