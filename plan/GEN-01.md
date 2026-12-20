@@ -16,7 +16,7 @@
 | Current task | Task 2 — Pack |
 | Last completed task | Task 1 — shared Document load, path, setters, and save dialog |
 | Last verified tests | `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v` — Ran 35 tests in 0.087s, OK |
-| Last checkpoint commit | none |
+| Last checkpoint commit | e02ececdbedaeba3af8ff1d9cbc4c3bc655979d6 |
 | RED commit | bb44d0a0e2065ef47bdc43751890fe3eb3a50709 |
 | Locked tests | tests/test_gen01_document.py |
 | Test model | Grok 4.7 |
@@ -128,7 +128,7 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - [x] One planted fault was caught by the locked test and then reverted.
 - [x] Minimal implementation and GREEN verified.
 - [x] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — Pack
 
@@ -138,7 +138,7 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Validation:** Task 1 tests plus `python3 -m unittest tests.test_gen01_pack tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_arch02_read_pack -v`.
 **Stop if:** a production `pack.json` read or write still bypasses `Pack`; opening still asks; an unchanged save writes; a digest changes because `format_version` moved; or the next class is started before this commit. Locked FMT-01 Pack rows that still save after load with no edit, or still ask on open, are updated in this task under the 2026-12-20 authorization.
 
-- [ ] RED observed for the intended behavior.
+- [x] RED observed for the intended behavior.
 - [ ] When a new test was added: it was reviewed against the story and committed as the lock.
 - [ ] Code written with locked test paths unchanged.
 - [ ] One planted fault was caught by the locked test and then reverted.
@@ -285,3 +285,7 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-20 / Task 1 GREEN:** Code writer: Grok 4.7. Files: `models/pydantic/base.py`, `models/pydantic/legacy_format.py`, `common/jsonio.py`, `models/pydantic/claim.py`, `models/pydantic/requirement.py`, `models/pydantic/review_items.py`, `models/pydantic/remedy_report.py`. `is_signed()` treats a missing or null `signed` as unsigned. Review fixes kept in scope: extra-allow PrivateAttr writes, prefix key detection, nested dump order, `_load` flags, extra-allow revert, omit null `signed` from dump. A prefix that names `format_version` and does not yield the integer inside 32 bytes is rejected, matching GEN1-R01 and the locked truncated-prefix test. Compact `{"items": [], "format_version": 1}` is that same shape and is rejected. Production `read_*` / `save_*` stay for later class tasks. `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v` — Ran 35 tests in 0.087s, OK.
 - **2026-12-20 / Task 1 planted fault:** `_construct_current` set `_upgraded` false after convert. `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_absent_format_version_is_version_0_and_sets_upgraded -v` — FAIL: `AssertionError: False is not true`. Restored. Validation suite then OK.
 - **2026-12-20 / Task 1 review:** Independent reviews found extra-allow path loss, substring prefix match, `_load` dirty/upgraded, nested dump order, checkbox revert, dump of underscore extras, prefix value `"format_version"`, extra-allow revert leftovers, and dump of `signed: null`. Those were fixed in the shared Document path. Remaining review notes are later class tasks: vacuum `read_*`/`save_*`, Claim `upgrade_stored_claim` on `from_file`, Studio dialog wiring, and the locked 32-byte truncated-prefix reject. No contract change.
+- **2026-12-20 / Task 1 green commit:** `e02ececdbedaeba3af8ff1d9cbc4c3bc655979d6`. `python3 scripts/check_story_plan.py GEN-01 --phase checkpoint` — OK.
+- **2026-12-20 / Task 2 IMPL-START:** GEN1-R01–R04 for Pack. Test writer: Grok 4.7. Production `pack.json` reads still include `read_pack` via `read_json`, `documents_model.py`, `check_model.py`, `workspace.py`, and `app/server.py`. Writers still include `save_pack`, `documents_model.py`, seal `write_json`, and Pack Convert.
+- **2026-12-20 / Task 2 RED:** `python3 -m unittest tests.test_gen01_pack -v` — Ran 17 tests in 3.148s, FAILED (failures=16). Failures: `read_pack` keeps no load path; `read_pack` still accepts a truncated `format_version` prefix; Pack Sources still shows Convert and still lists a Pack-rejected `pack.json`; Pack Editor still lists a Pack-rejected `pack.json`; Check still reads a Pack-rejected `pack.json`; export still copies a Pack-rejected `pack.json`; create still writes without `format_version` first; update still writes without asking; unchanged `save_pack` writes; dirty upgraded `save_pack` and seal write without asking; prefix-first Requirement bytes change the pack directory digest. `test_accepted_pack_save_writes_format_version_first` already passed through Task 1 `Pack.save`. That is the missing Pack behavior.
+- **2026-12-20 / Task 2 test review:** Independent reviews required production-path observations, Pack Editor coverage, truncated-prefix fixtures, create that actually writes, seal decline, and `read_pack` prefix/search cases. Those were fixed in the test. Last review: Ready to lock. Minor notes: rejected-file pages accept either a rendered page or a Pack rejection; revert and checkbox stay on the Task 1 Document tests.
