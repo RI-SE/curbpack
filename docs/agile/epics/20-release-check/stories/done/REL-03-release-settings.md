@@ -55,6 +55,7 @@ The file is `~/.curbpack/curbpack-studio.json`. The product file cannot set `ins
 **And** it has `installation.published_at` equal to that release's GitHub `published_at`
 **And** it has `installation.directory` D
 **And** it has `installation.programs` naming those programs
+**And** it has `installation.status` `OK`
 **And** no `curbpack-install.txt` is written beside the programs
 **And** all existing user settings are preserved
 **And** the installer updates only the installation metadata and the required format version.
@@ -67,6 +68,7 @@ The file is `~/.curbpack/curbpack-studio.json`. The product file cannot set `ins
 **Then** `installation.tag` is still T
 **And** `installation.published_at` is unchanged
 **And** if a program file was already replaced, the new tag is still not written
+**And** if a program file was already replaced, `installation.status` is `updating to` the tag that install tried to write
 **And** if the program files were installed but the installation metadata could not be saved, the installer reports failure and does not report the installation as successful.
 
 ### REL3-R07 — A Pilot install without the block is unregistered

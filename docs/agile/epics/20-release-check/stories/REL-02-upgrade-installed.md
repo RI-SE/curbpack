@@ -34,6 +34,7 @@ An installed start is a packaged executable whose real path is in `installation.
 **And** the existing SYS-05 installer script for tag U is fetched and available before the ordinary Studio process exits
 **And** the ordinary Studio process exits
 **And** the copy waits until that Studio process has exited before it replaces any installed program
+**And** before any installed program is replaced, `installation.status` is `updating to U`
 **And** the copy runs that already available SYS-05 installer script with the explicit tag U, not `latest`
 **And** the copy can start that script even when the installed Studio executable can no longer start
 **And** `CURBPACK_INSTALL_DIR` is `installation.directory`
@@ -41,6 +42,7 @@ An installed start is a packaged executable whose real path is in `installation.
 **And** those scripts download and checksum-verify every selected release asset before replacing any installed program
 **And** the copy installs release U into `installation.directory`
 **And** after that successful install, `installation.tag` is U
+**And** `installation.status` is `OK`
 **And** `installation.published_at` is that release's GitHub `published_at`
 **And** the copy starts the new Studio
 **And** no extra permanent updater is installed
@@ -133,8 +135,10 @@ Your workspace and project files have not been modified.
 **And** on Unix the updater may use an available dialog, and prints the same text on the terminal when no dialog is available
 **And** if a required asset is missing or a checksum does not match, no installed program has been replaced
 **And** if a program file was already replaced, the new tag is still not written
+**And** if a program file was already replaced, `installation.status` is `updating to U`
 **And** the updater does not attempt to restore the installation automatically
-**And** Studio does not treat the unchanged tag as proof that the installation is consistent.
+**And** Studio does not treat the unchanged tag as proof that the installation is consistent
+**And** a later installed start, when `installation.status` is not `OK`, shows `To restore a working installation, reinstall Curbpack using the installation instructions at https://github.com/RI-SE/curbpack.`
 
 ## Open
 
