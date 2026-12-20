@@ -22,7 +22,7 @@ from .base import Document
 class RemedyReport(Document):
     """The remedy report document. Fields mirror the documented keys; unknown keys are kept."""
 
-    model_config = ConfigDict(strict=True, extra="allow")
+    model_config = ConfigDict(strict=True, extra="allow", validate_assignment=True)
 
     format_steps: ClassVar[tuple] = PRODUCTION_FORMAT_STEPS
 

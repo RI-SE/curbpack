@@ -48,6 +48,10 @@ class Requirement(Document):
 
     @classmethod
     def _load(cls, raw: object, *, sealed: bool = False, published: bool = False) -> "Requirement":
+        converted = isinstance(raw, dict) and "format_version" not in raw
         document = cls._shape(raw, sealed=sealed, published=published)
         document = cls._upgrade(document)
-        return cls.model_validate(document)
+        loaded = cls.model_validate(document)
+        loaded._set_private("_dirty", False)
+        loaded._set_private("_upgraded", converted)
+        return loaded

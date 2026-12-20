@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
-| Current task | Task 1 — shared Document load, path, setters, and save dialog |
-| Last completed task | Task 0 — derive requirements and get plan approval |
-| Last verified tests | `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK |
+| Current task | Task 2 — Pack |
+| Last completed task | Task 1 — shared Document load, path, setters, and save dialog |
+| Last verified tests | `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v` — Ran 35 tests in 0.087s, OK |
 | Last checkpoint commit | none |
-| RED commit | `8ef17a476cf03a158fa7972ce0a0184b0233a597` |
-| Locked tests | `tests/test_gen01_document.py` |
+| RED commit | bb44d0a0e2065ef47bdc43751890fe3eb3a50709 |
+| Locked tests | tests/test_gen01_document.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | n/a |
+| Planted fault | `_construct_current` set `_upgraded` false after convert. `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_absent_format_version_is_version_0_and_sets_upgraded -v` — FAIL: `AssertionError: False is not true`. Restored. |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No `docs/req/` document. |
 | Packs v2 | `docs/reference/packs2.md` at `be6ce24abc02532ffa90106c806295570db02b8c`. Absent `format_version` means version 0. Present stored value is only integer `1`. A JSON boolean is not an integer. Version digest ignores `format_version`. No new field. |
 | Blockers | None |
-| **Exact next action** | Task 1 IMPL-START: write `tests/test_gen01_document.py`, observe RED, review, lock. |
+| **Exact next action** | Task 2 IMPL-START: find every production read and write of `pack.json`, write `tests/test_gen01_pack.py`, observe RED, review, lock. |
 
 ## Current behavior
 
@@ -122,12 +122,12 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Validation:** `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v`.
 **Stop if:** the search is copied into a document class; the load path is written to the file; assignment bypasses the setter; a locked FMT-01 chain test must be edited; or locked `tests/test_arch02_documents.py` fails.
 
-- [ ] RED observed for the intended behavior.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
+- [x] RED observed for the intended behavior.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
 - [ ] Checkpoint saved and the green commit created.
 
 ### Task 2 — Pack
@@ -281,4 +281,7 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-20 / Task 0 approved:** Maintainer said nested change was already solved by the object rule and to run. Plan status APPROVED. `python3 scripts/check_story_plan.py GEN-01 --phase ready` — OK. No product code.
 - **2026-12-20 / Task 1 IMPL-START:** GEN1-R01–R04. Test writer: Grok 4.7. `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.025s, FAILED (failures=2, errors=17). Failures: truncated prefix `ModelError not raised`; `legacy_format.py` missing. Errors: missing `upgraded`, `dirty`, `load_path`, or `save`. That is the missing Document behavior. Guards already present: 1 MiB refuse, newer version reject, non-integer reject, stored 0 reject.
 - **2026-12-20 / Task 1 lock:** `8ef17a476cf03a158fa7972ce0a0184b0233a597` locked `tests/test_gen01_document.py`.
-- **2026-12-20 / Task 1 observation correction:** `read_pack_seal` returns `verifiable`, not `status`. The locked assertion `reading.get("status") == "valid"` could not observe a successful pack seal. Story criterion unchanged: a signed converted document stays signed while dirty is false. Correction: `self.assertTrue(reading.get("verifiable"))`. Corrected test passed: `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_signed_converted_pack_still_verifies -v` — Ran 1 test, OK. Negative control: `from_file` wrote `{}` after load; same command FAILED: `AssertionError: b'{}' != b'{\n  "id": "pack",\n  "name": "pack",\n  "[250 chars]n}\n'`. Implementation restored. Full suite: `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.031s, OK.
+- **2026-12-20 / Task 1 observation correction:** `read_pack_seal` returns `verifiable`, not `status`. The locked assertion `reading.get("status") == "valid"` could not observe a successful pack seal. Story criterion unchanged: a signed converted document stays signed while dirty is false. Correction: `self.assertTrue(reading.get("verifiable"))`. Corrected test passed: `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_signed_converted_pack_still_verifies -v` — Ran 1 test, OK. Negative control: `from_file` wrote `{}` after load; same command FAILED: `AssertionError: b'{}' != b'{\n  "id": "pack",\n  "name": "pack",\n  "[250 chars]n}\n'`. Implementation restored. Full suite: `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.031s, OK. Replacement lock `bb44d0a0e2065ef47bdc43751890fe3eb3a50709`.
+- **2026-12-20 / Task 1 GREEN:** Code writer: Grok 4.7. Files: `models/pydantic/base.py`, `models/pydantic/legacy_format.py`, `common/jsonio.py`, `models/pydantic/claim.py`, `models/pydantic/requirement.py`, `models/pydantic/review_items.py`, `models/pydantic/remedy_report.py`. `is_signed()` treats a missing or null `signed` as unsigned. Review fixes kept in scope: extra-allow PrivateAttr writes, prefix key detection, nested dump order, `_load` flags, extra-allow revert, omit null `signed` from dump. A prefix that names `format_version` and does not yield the integer inside 32 bytes is rejected, matching GEN1-R01 and the locked truncated-prefix test. Compact `{"items": [], "format_version": 1}` is that same shape and is rejected. Production `read_*` / `save_*` stay for later class tasks. `python3 -m unittest tests.test_gen01_document tests.test_fmt01_chain tests.test_arch02_documents -v` — Ran 35 tests in 0.087s, OK.
+- **2026-12-20 / Task 1 planted fault:** `_construct_current` set `_upgraded` false after convert. `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_absent_format_version_is_version_0_and_sets_upgraded -v` — FAIL: `AssertionError: False is not true`. Restored. Validation suite then OK.
+- **2026-12-20 / Task 1 review:** Independent reviews found extra-allow path loss, substring prefix match, `_load` dirty/upgraded, nested dump order, checkbox revert, dump of underscore extras, prefix value `"format_version"`, extra-allow revert leftovers, and dump of `signed: null`. Those were fixed in the shared Document path. Remaining review notes are later class tasks: vacuum `read_*`/`save_*`, Claim `upgrade_stored_claim` on `from_file`, Studio dialog wiring, and the locked 32-byte truncated-prefix reject. No contract change.
