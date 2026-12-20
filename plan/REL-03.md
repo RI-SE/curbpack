@@ -16,7 +16,7 @@
 | Current task | None. REL-03 follow-up Task 1 is verified. |
 | Last completed task | Task 1 — a successful install writes status OK |
 | Last verified tests | `python3 -m unittest tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers`: Ran 36 tests in 7.259s, OK. `make test`: Summary: 957 PASS, 0 FAIL. |
-| Last checkpoint commit | pending green commit |
+| Last checkpoint commit | b04f783b47b2bf3697fbabe1f36b40b036041356 |
 | RED commit | decbb383853af899722c9870f8eb5fad580ea132 |
 | Locked tests | tests/test_rel03_installation_status.py |
 | Test model | Grok |
@@ -25,7 +25,7 @@
 | Requirements | REL3-R05 status `OK`. No `docs/req/` document. |
 | Packs v2 | Not applicable. User-file installation metadata only. |
 | Blockers | None |
-| **Exact next action** | REL-01 R11 and REL-02 updating status follow. REL3-R06 updating after replacement stays with REL-02. |
+| **Exact next action** | No further REL-03 implementation step remains. The 2026-12-19 record stays in `impl/REL-03.md`. |
 
 ## Requirements and acceptance mapping
 
@@ -66,4 +66,4 @@
 - **2026-12-20 / Task 0:** Maintainer locked `installation.status`. Baseline command above ran 69 tests in 31.166s, OK. No product code.
 - **2026-12-20 / Task 1 RED:** `python3 -m unittest tests.test_rel03_installation_status -v` ran 4 tests in 0.665s and failed 4. Successful installs failed `AssertionError: 'status' not found`. The loader and settings save failed `ModelError: curbpack-studio.json: field installation.status: expected one of ['tag', 'published_at', 'directory', 'programs']`. The failure is the missing `installation.status` field. Import and setup succeeded. First review found no Critical or Important issue. Minors fixed: docstring, temp cleanup, `assertIn("status")`, and load bytes unchanged.
 - **2026-12-20 / Task 1 lock:** RED commit `decbb383853af899722c9870f8eb5fad580ea132`. Locked path `tests/test_rel03_installation_status.py`.
-- **2026-12-20 / Task 1 GREEN:** Code model Grok. The loader accepts `installation.status` and does not invent a missing value. A successful Unix install writes `OK`. Windows installer source writes `OK`; PowerShell was not run. `python3 -m unittest tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers` — Ran 36 tests in 7.259s, OK. `make test` — Summary: 957 PASS, 0 FAIL. Planted fault: existing-file Unix status `BAD`. Locked test failed `AssertionError: 'BAD' != 'OK'`. Restored `OK`. Code review found no Critical or Important issue. Locked path matches `decbb383853af899722c9870f8eb5fad580ea132`.
+- **2026-12-20 / Task 1 GREEN:** Code model Grok. The loader accepts `installation.status` and does not invent a missing value. A successful Unix install writes `OK`. Windows installer source writes `OK`; PowerShell was not run. `python3 -m unittest tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers` — Ran 36 tests in 7.259s, OK. `make test` — Summary: 957 PASS, 0 FAIL. Planted fault: existing-file Unix status `BAD`. Locked test failed `AssertionError: 'BAD' != 'OK'`. Restored `OK`. Code review found no Critical or Important issue. Locked path matches `decbb383853af899722c9870f8eb5fad580ea132`. Green commit `b04f783b47b2bf3697fbabe1f36b40b036041356`.
