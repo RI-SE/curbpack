@@ -13,10 +13,10 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-20. Locked `installation.status` and instructed implementation of the remaining EP-20 work. |
-| Current task | Task 1 — status during update and later start |
+| Current task | None. REL-02 follow-up Task 1 is verified. |
 | Last completed task | Task 1 — status during update and later start |
-| Last verified tests | `python3 -m unittest tests.test_rel02_installation_status tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install tests.test_rel01_installation_status tests.test_rel01_next_day_stamp tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers -v`: Ran 83 tests in 34.756s, OK. 69-test baseline: Ran 69 tests in 30.931s, OK. `make test-installers`: Ran 24 tests in 6.873s, OK. Windows fixtures: `PowerShell installers: 16 scenarios passed`. Native Windows PATH persistence was not run. |
-| Last checkpoint commit | pending green commit |
+| Last verified tests | `python3 -m unittest tests.test_rel02_installation_status tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install tests.test_rel01_installation_status tests.test_rel01_next_day_stamp tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers -v`: Ran 83 tests in 34.756s, OK. 69-test baseline: Ran 69 tests in 30.931s, OK. `make test-installers`: Ran 24 tests in 6.873s, OK. Windows fixtures: `PowerShell installers: 16 scenarios passed`. `make test`: Summary: 967 PASS, 0 FAIL. Native Windows PATH persistence was not run. |
+| Last checkpoint commit | 37232f786a2c05d8b6e7074c1fe39541220b6d1e |
 | RED commit | 4af6b1ed4630dba43434a45bc0a8c98c845fe51f |
 | Locked tests | tests/test_rel02_installation_status.py |
 | Test model | Grok |
@@ -25,7 +25,7 @@
 | Requirements | REL-02 R2 and R8 status clauses. No `docs/req/` document. |
 | Packs v2 | Not applicable. |
 | Blockers | None |
-| **Exact next action** | Create the REL-02 green commit, then run `make test`. |
+| **Exact next action** | No further REL-02 implementation step remains. Native Windows PATH persistence was not run. The 2026-12-19 record stays in `impl/REL-02.md`. |
 
 ## Requirements and acceptance mapping
 
@@ -73,3 +73,4 @@
 - **2026-12-20 / Task 1 GREEN:** Code model Grok. Unix and Windows installers write `updating to` the target tag after checksums and a valid `published_at`, keep the last successful tag, `published_at`, directory, and programs, then write `OK` after success. `python3 -m unittest tests.test_rel02_installation_status tests.test_rel03_installation_status tests.test_rel01_installation_status tests.test_installers tests.test_rel01_next_day_stamp -v`: Ran 38 tests in 12.643s, OK. Locked `test_rel3_r06_metadata_save_failure_reports_failure` passed. Windows fixtures: `PowerShell installers: 16 scenarios passed`. Native Windows PATH persistence was not run.
 - **2026-12-20 / Task 1 planted fault:** Changed the Unix pre-replacement status write from `updating to $version` to `OK`. `python3 -m unittest tests.test_rel02_installation_status.Rel02InstallationStatusTest.test_rel02_r02_status_is_updating_before_the_first_replacement -v` failed `AssertionError: 'OK' != 'updating to test-release'`. Restored `updating to $version`. Restored test passed.
 - **2026-12-20 / Task 1 review and regressions:** Code review found no Critical or Important issue. Minors: Windows fixtures do not assert `updating to`; Unix keep-identity uses a second regex reader; an incomplete installation block fails closed with a metadata-save error; Windows `published_at` preservation uses a non-greedy object regex with a DateTime fallback. `python3 -m unittest tests.test_rel02_installation_status tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install tests.test_rel01_installation_status tests.test_rel01_next_day_stamp tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers -v`: Ran 83 tests in 34.756s, OK. 69-test baseline: Ran 69 tests in 30.931s, OK. `make test-installers`: Ran 24 tests in 6.873s, OK. Windows fixtures: `PowerShell installers: 16 scenarios passed`. Later-start reinstall sentence remains REL-01 R11. Locked REL-02 path matches `4af6b1ed4630dba43434a45bc0a8c98c845fe51f`.
+- **2026-12-20 / Task 1 green commit and full suite:** Green commit `37232f786a2c05d8b6e7074c1fe39541220b6d1e`. `make test`: Summary: 967 PASS, 0 FAIL. REL-01, REL-02, and REL-03 status cases passed, including `test_rel3_r06_metadata_save_failure_reports_failure`. Native Windows PATH persistence was not run. The 2026-12-19 `impl/REL-02.md` record was left unchanged.
