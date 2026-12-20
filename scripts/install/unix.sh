@@ -43,10 +43,12 @@ write_user_installation() {
     published_json=$(json_escape "$2")
     directory_json=$(json_escape "$3")
     programs_json=$4
+    status_json=$(json_escape "$5")
+    keep_identity=$6
     mkdir -p "$user_dir" || return 1
     tmp_file=$(mktemp "$user_dir/.curbpack-studio.json.XXXXXX") || return 1
     if [ -f "$user_file" ]; then
-        if ! CURBPACK_JSON_TAG="$tag_json" CURBPACK_JSON_PUBLISHED="$published_json" CURBPACK_JSON_DIRECTORY="$directory_json" CURBPACK_JSON_PROGRAMS="$programs_json" awk '
+        if ! CURBPACK_JSON_TAG="$tag_json" CURBPACK_JSON_PUBLISHED="$published_json" CURBPACK_JSON_DIRECTORY="$directory_json" CURBPACK_JSON_PROGRAMS="$programs_json" CURBPACK_JSON_STATUS="$status_json" CURBPACK_JSON_KEEP="$keep_identity" awk '
             function skip() {
                 while (pos <= length(text) && substr(text, pos, 1) ~ /[ \t\r\n]/) pos++
             }
@@ -68,6 +70,20 @@ write_user_installation() {
                     if (ch == "\"") return out
                 }
                 exit 1
+            }
+            function object_string(obj, key,    needle, start, rest) {
+                needle = "\"" key "\""
+                if (!match(obj, needle "[[:space:]]*:[[:space:]]*\"")) return ""
+                start = RSTART + RLENGTH
+                rest = substr(obj, start)
+                if (!match(rest, /^[^\"]*/)) return ""
+                return substr(rest, 1, RLENGTH)
+            }
+            function object_programs(obj,    start, rest) {
+                if (!match(obj, /"programs"[[:space:]]*:[[:space:]]*\[[^]]*\]/)) return ""
+                rest = substr(obj, RSTART, RLENGTH)
+                sub(/^"programs"[[:space:]]*:[[:space:]]*/, "", rest)
+                return rest
             }
             function parse_value(    ch, start, depth, instr, esc) {
                 skip()
@@ -109,6 +125,9 @@ write_user_installation() {
                 published = ENVIRON["CURBPACK_JSON_PUBLISHED"]
                 directory = ENVIRON["CURBPACK_JSON_DIRECTORY"]
                 programs = ENVIRON["CURBPACK_JSON_PROGRAMS"]
+                status = ENVIRON["CURBPACK_JSON_STATUS"]
+                keep = ENVIRON["CURBPACK_JSON_KEEP"]
+                installation = ""
                 pos = 1
                 skip()
                 if (peek() != "{") exit 1
@@ -125,7 +144,9 @@ write_user_installation() {
                         value = parse_value()
                         raw = key
                         gsub(/^"|"$/, "", raw)
-                        if (raw != "format_version" && raw != "installation") {
+                        if (raw == "installation") {
+                            installation = value
+                        } else if (raw != "format_version") {
                             n++
                             keys[n] = key
                             values[n] = value
@@ -137,6 +158,17 @@ write_user_installation() {
                         exit 1
                     }
                 }
+                if (keep == "1" && installation != "") {
+                    kept_tag = object_string(installation, "tag")
+                    kept_published = object_string(installation, "published_at")
+                    kept_directory = object_string(installation, "directory")
+                    kept_programs = object_programs(installation)
+                    if (kept_tag == "" || kept_published == "" || kept_directory == "" || kept_programs == "") exit 1
+                    tag = kept_tag
+                    published = kept_published
+                    directory = kept_directory
+                    programs = kept_programs
+                }
                 printf "{\n"
                 printf "  \"format_version\": 1,\n"
                 printf "  \"installation\": {\n"
@@ -144,7 +176,7 @@ write_user_installation() {
                 printf "    \"published_at\": \"%s\",\n", published
                 printf "    \"directory\": \"%s\",\n", directory
                 printf "    \"programs\": %s,\n", programs
-                printf "    \"status\": \"OK\"\n"
+                printf "    \"status\": \"%s\"\n", status
                 printf "  }"
                 for (i = 1; i <= n; i++) {
                     printf ",\n  %s: %s", keys[i], values[i]
@@ -168,7 +200,7 @@ write_user_installation() {
     "published_at": "$published_json",
     "directory": "$directory_json",
     "programs": $programs_json,
-    "status": "OK"
+    "status": "$status_json"
   },
   "bind": {"host": "127.0.0.1", "port": 8770},
   "model": {
@@ -269,10 +301,6 @@ install_programs() {
         cp "$tmpdir/$program-$host" "$staging/$program"
         chmod +x "$staging/$program"
     done
-    for program in "$@"; do
-        mv -f "$staging/$program" "$install_dir/$program"
-        echo "Installed: $install_dir/$program"
-    done
     programs_json='['
     first=1
     for program in "$@"; do
@@ -284,7 +312,19 @@ install_programs() {
         programs_json="$programs_json\"$(json_escape "$program")\""
     done
     programs_json="$programs_json]"
-    write_user_installation "$version" "$published_at" "$install_dir" "$programs_json" || {
+    keep_identity=0
+    if [ -f "$HOME/.curbpack/curbpack-studio.json" ]; then
+        keep_identity=1
+    fi
+    write_user_installation "$version" "$published_at" "$install_dir" "$programs_json" "updating to $version" "$keep_identity" || {
+        echo 'Could not save the installation metadata.' >&2
+        exit 1
+    }
+    for program in "$@"; do
+        mv -f "$staging/$program" "$install_dir/$program"
+        echo "Installed: $install_dir/$program"
+    done
+    write_user_installation "$version" "$published_at" "$install_dir" "$programs_json" "OK" 0 || {
         echo 'Could not save the installation metadata.' >&2
         exit 1
     }

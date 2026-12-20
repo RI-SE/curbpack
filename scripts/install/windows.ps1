@@ -38,23 +38,44 @@ function Get-CreatedUserStudio {
     }
 }
 
-function Write-UserInstallation([string]$Tag, [string]$PublishedAt, [string]$Directory, [string[]]$Programs) {
+function Write-UserInstallation([string]$Tag, [string]$PublishedAt, [string]$Directory, [string[]]$Programs, [string]$Status = 'OK', [switch]$KeepIdentity) {
     if (-not $env:USERPROFILE) { throw 'USERPROFILE is not set.' }
     $userDir = Join-Path $env:USERPROFILE '.curbpack'
     $userFile = Join-Path $userDir 'curbpack-studio.json'
+    $existingInstallation = $null
+    $rawUserFile = $null
     if (Test-Path -LiteralPath $userFile -PathType Leaf) {
         $utf8 = New-Object System.Text.UTF8Encoding $false
-        $document = [IO.File]::ReadAllText($userFile, $utf8) | ConvertFrom-Json
+        $rawUserFile = [IO.File]::ReadAllText($userFile, $utf8)
+        $document = $rawUserFile | ConvertFrom-Json
+        $existingInstallation = $document.installation
     }
     else {
         $document = [pscustomobject](Get-CreatedUserStudio)
+    }
+    if ($KeepIdentity -and $existingInstallation) {
+        $Tag = [string]$existingInstallation.tag
+        if ($rawUserFile -match '"installation"\s*:\s*\{(?<block>[\s\S]*?)\}' -and $Matches['block'] -match '"published_at"\s*:\s*"(?<published>[^"]+)"') {
+            $PublishedAt = $Matches['published']
+        }
+        else {
+            $keptPublished = $existingInstallation.published_at
+            if ($keptPublished -is [datetime]) {
+                $PublishedAt = $keptPublished.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            }
+            else {
+                $PublishedAt = [string]$keptPublished
+            }
+        }
+        $Directory = [string]$existingInstallation.directory
+        $Programs = @($existingInstallation.programs)
     }
     $installation = [pscustomobject]@{
         tag = $Tag
         published_at = $PublishedAt
         directory = $Directory
         programs = @($Programs)
-        status = 'OK'
+        status = $Status
     }
     $document | Add-Member -NotePropertyName format_version -NotePropertyValue 1 -Force
     $document | Add-Member -NotePropertyName installation -NotePropertyValue $installation -Force
@@ -130,13 +151,20 @@ function Install-Programs([string[]]$Programs) {
         foreach ($program in $Programs) {
             Copy-Item -LiteralPath (Join-Path $temporary "$program-windows-x64.exe") -Destination (Join-Path $staging "$program.exe")
         }
+        try {
+            $keepIdentity = Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.curbpack\curbpack-studio.json') -PathType Leaf
+            Write-UserInstallation $version $publishedAt $installDir $Programs ("updating to $version") -KeepIdentity:$keepIdentity
+        }
+        catch {
+            throw 'Could not save the installation metadata.'
+        }
         foreach ($program in $Programs) {
             $target = Join-Path $installDir "$program.exe"
             Move-Item -Force -LiteralPath (Join-Path $staging "$program.exe") -Destination $target
             Write-Host "Installed: $target"
         }
         try {
-            Write-UserInstallation $version $publishedAt $installDir $Programs
+            Write-UserInstallation $version $publishedAt $installDir $Programs 'OK'
         }
         catch {
             throw 'Could not save the installation metadata.'
