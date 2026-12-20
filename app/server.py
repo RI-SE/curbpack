@@ -6,6 +6,7 @@ import html
 import json
 import logging
 import re
+import threading
 import traceback
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +14,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 _LOG = logging.getLogger("poc2.app")
+_HTTPD = None
+_STUDIO_STOPPED = threading.Event()
+_STUDIO_STOPPED.set()
 
 from app import pages
 from app import project_selector
@@ -43,7 +47,7 @@ from claims.bind import (
     read_claims,
 )
 from common.paths import default_workspace, install_root
-from common.releases import ReleaseCheck, release_settings
+from common.releases import ReleaseCheck, installed_identity, release_settings
 from common.errors import CheckError, ModelError, SigningUnavailable
 from common.jsonio import read_json, write_json
 from common.keystore import trust_store
@@ -286,6 +290,7 @@ def make_handler(ws: Workspace):
     release_check = ReleaseCheck()
     release_check.begin()
     dialog_state = {"skipped": False}
+    dialog_lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
@@ -660,9 +665,12 @@ def make_handler(ws: Workspace):
             if path == "/project":
                 action = (form.get("action") or [""])[0].strip()
                 if action == "release-dialog":
-                    self._redirect(
-                        _handle_release_dialog(form, release_check, dialog_state)
-                    )
+                    with dialog_lock:
+                        location = _handle_release_dialog(form, release_check, dialog_state)
+                        should_exit = bool(dialog_state.get("exit"))
+                    self._redirect(location)
+                    if should_exit:
+                        stop_studio()
                     return
                 self._redirect(project_selector.handle_project_post(ws.root, form))
                 return
@@ -968,10 +976,51 @@ def _write_release_settings(*, check_for_updates: bool, include_prerelease: bool
     write_json(path, document)
 
 
+def stop_studio() -> None:
+    httpd = _HTTPD
+    if httpd is None:
+        return
+
+    def shutdown() -> None:
+        import time
+
+        time.sleep(0.2)
+        httpd.shutdown()
+        httpd.server_close()
+        _STUDIO_STOPPED.set()
+
+    threading.Thread(target=shutdown, daemon=True).start()
+
+
+def wait_until_studio_stopped() -> None:
+    _STUDIO_STOPPED.wait()
+
+
 def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state: dict) -> str:
     choice = (form.get("choice") or [""])[0]
     if choice == "[Skip]":
         dialog_state["skipped"] = True
+        return "/project"
+    if choice == "[UPDATE]":
+        if dialog_state.get("skipped") or dialog_state.get("exit") or dialog_state.get("updating"):
+            return "/project"
+        identity = installed_identity()
+        newer = release_check.snapshot().get("newer")
+        if identity is not None and isinstance(newer, dict) and newer.get("tag"):
+            from app import updater
+
+            dialog_state["updating"] = True
+            try:
+                updater.begin_update(
+                    str(newer["tag"]),
+                    identity["directory"],
+                    identity["programs"],
+                )
+            except Exception:
+                dialog_state["updating"] = False
+                updater.show_update_failure(updater.FAILURE_TEXT)
+                return "/project"
+            dialog_state["exit"] = True
         return "/project"
     settings = release_settings()
     look = "check_for_updates" in form
@@ -1947,6 +1996,7 @@ def _escape(text: str) -> str:
 
 
 def serve(root: Path, host: str = "127.0.0.1", port: int = 8770) -> None:
+    global _HTTPD
     root.mkdir(parents=True, exist_ok=True)
     if not logging.getLogger().handlers:
         logging.basicConfig(
@@ -1954,6 +2004,8 @@ def serve(root: Path, host: str = "127.0.0.1", port: int = 8770) -> None:
             format="%(levelname)s %(name)s: %(message)s",
         )
     httpd = ThreadingHTTPServer((host, port), make_handler(Workspace(root)))
+    _HTTPD = httpd
+    _STUDIO_STOPPED.clear()
     print(f"Curbpack Studio at http://{host}:{httpd.server_address[1]}/", flush=True)
     httpd.serve_forever()
 
