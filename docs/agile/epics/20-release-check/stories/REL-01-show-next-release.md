@@ -22,6 +22,14 @@ An installed start is a packaged executable whose real path is in `installation.
 **And** it does not present `0.0.1a` as the release
 **And** it does not treat T as proof that every installed program matches T.
 
+### R11 — A status other than OK asks for a reinstall
+
+**Given** an installed start whose `installation.status` is present and is not `OK`
+**When** Studio starts
+**Then** the page shows `To restore a working installation, reinstall Curbpack using the installation instructions at https://github.com/RI-SE/curbpack.`
+**And** it does not treat `installation.tag` as proof that the installation is consistent
+**And** it shows no [UPDATE].
+
 ### R2 — A newer release shows that release and its body
 
 **Given** an installed start whose `installation.tag` is T

@@ -212,6 +212,7 @@ Studio may offer to create the file; a Studio save writes `format_version` 1 and
 | `installation.published_at` | User file only. GitHub `published_at` of that installed release. |
 | `installation.directory` | User file only. Directory the programs were installed into. |
 | `installation.programs` | User file only. Programs that install selected. |
+| `installation.status` | User file only. `OK` after a successful install. `updating to <tag>` from before program files are replaced until that install succeeds. |
 | `releases.check_for_updates` | User file only. Absent means `true`. A created or saved user file writes the current value, or `true` when the key is absent. The product file cannot set it. |
 | `releases.include_prerelease` | User file only. Absent means `true`. A created or saved user file writes the current value, or `true` when the key is absent. The product file cannot set it. |
 
