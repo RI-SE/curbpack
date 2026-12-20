@@ -22,17 +22,44 @@ def dump_text(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
 
 
+def _sorted_nested(value: object) -> object:
+    if isinstance(value, dict):
+        return {key: _sorted_nested(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [_sorted_nested(item) for item in value]
+    return value
+
+
+def dump_document_text(obj: dict) -> str:
+    """Pretty JSON with format_version first. Remaining keys stay sorted."""
+    ordered = {}
+    if "format_version" in obj:
+        ordered["format_version"] = _sorted_nested(obj["format_version"])
+    for key in sorted(key for key in obj if key != "format_version"):
+        ordered[key] = _sorted_nested(obj[key])
+    return json.dumps(ordered, ensure_ascii=False, indent=2) + "\n"
+
+
 def write_json(path: Path, obj: object) -> None:
     """Replace the file in one step so a reader never sees a half-written document.
 
     The temporary file is created with the directory's own permissions. mkstemp's
     owner-only mode stays unreadable on the Windows CI runner after the replace.
     """
+    _write_text(path, dump_text(obj))
+
+
+def write_document(path: Path, obj: dict) -> None:
+    """Write a saved document with format_version as the first key."""
+    _write_text(path, dump_document_text(obj))
+
+
+def _write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
     try:
         with temporary.open("w", encoding="utf-8") as handle:
-            handle.write(dump_text(obj))
+            handle.write(text)
         _replace(temporary, path)
     except Exception:
         temporary.unlink(missing_ok=True)
