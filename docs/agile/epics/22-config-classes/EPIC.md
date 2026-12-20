@@ -6,10 +6,10 @@
 
 One epic fixes the versioned classes. The parts are in this order.
 
-a. **The generic load.** [EP-23](../23-versioned-load/EPIC.md). A safety check reads only `format_version` from a short prefix. Each version converts from the one before it and returns a dict. The class is built from that dict.
+a. **The generic load.** [EP-23](../23-versioned-load/EPIC.md). A safety check reads `format_version` from a short prefix. If those bytes do not contain the key, one temporary compatibility function searches the whole file. Each version converts from the one before it and returns a dict. The class is built from that dict. The class holds `upgraded`, `dirty`, and the load path in memory only. The class is the only reader and the only writer of its file. Opening does not ask. A save of an upgraded object asks first.
 b. **The classes exist.** `CurbpackStudioConfig` and `CurbpackConfig` are those classes. Each one loads and saves its own files, including the format version and each translation to a newer format. A missing `format_version` is version 0.
 c. **Reads go through the class.** No other module loads the studio files or `curbpack.json`. There is no scatter of load parameters.
-d. **A save that follows an upgrade asks first.** The object loaded at start is the object the save checks. When that object was upgraded from an older file, the save opens a dialog asking to upgrade the file. The recommendation is to upgrade. Declining does not write the file, so the changes from this save are not kept.
+d. **A save that follows an upgrade asks first.** The object loaded at start is the object the save checks. When that object was upgraded from an older file, the save opens a dialog asking to upgrade the file. The recommendation is to upgrade. Declining does not write the file. If the object has a load path, the person can revert from that path. If it has no load path, the in-memory object is left as it is.
 e. **Saves go through the same object.** An accepted upgrade, and any later change, is written by that object. No other module writes the file.
 
 ## What was decided
@@ -31,7 +31,7 @@ The rule is already stated in `docs/agile/epics/02-modularize-studio/CURBPACK_AR
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [GEN-01](../23-versioned-load/stories/GEN-01-versioned-document.md) | (a) A document reads its version from a short prefix and migrates one step at a time. | Accepted and locked 2026-12-19 |
+| [GEN-01](../23-versioned-load/stories/GEN-01-versioned-document.md) | (a) A document reads its version from a short prefix, or from one temporary whole-file search when those bytes lack the key, and migrates one step at a time. | Accepted and locked 2026-12-19. Compatibility search authorized 2026-12-20. Load path, only reader, and upgrade-on-save authorized 2026-12-20 |
 | [CFG-01](stories/CFG-01-studio-config-class.md) | (b, c, e) Studio settings are loaded and saved only by `CurbpackStudioConfig`. | GEN-01 |
 | [CFG-02](stories/CFG-02-curbpack-config-owns-its-file.md) | (b, c, e) `curbpack.json` is loaded and saved only by `CurbpackConfig`. | GEN-01 |
 | [CFG-03](stories/CFG-03-upgrade-on-save.md) | (d) A save after an in-memory upgrade asks before writing the new format. | CFG-01, CFG-02 |
