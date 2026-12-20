@@ -15,17 +15,17 @@
 | Approved by | Maintainer, 2026-12-20. Locked `installation.status` and instructed implementation of the remaining EP-20 work. |
 | Current task | Task 1 — status during update and later start |
 | Last completed task | Task 0 — record the locked status field |
-| Last verified tests | `python3 -m unittest tests.test_rel02_installation_status -v`: Ran 5 tests in 1.595s, 3 failures for the missing updating write. |
+| Last verified tests | `python3 -m unittest tests.test_rel02_installation_status tests.test_rel03_installation_status tests.test_installers -v`: Ran 33 tests in 10.242s. REL-02 status tests OK. Locked `test_rel3_r06_metadata_save_failure_reports_failure` FAILED: programs stayed old because the pre-replacement status write could not save the user file. |
 | Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
+| RED commit | 4af6b1ed4630dba43434a45bc0a8c98c845fe51f |
+| Locked tests | tests/test_rel02_installation_status.py |
 | Test model | Grok |
-| Code model | n/a |
+| Code model | Grok |
 | Planted fault | n/a |
 | Requirements | REL-02 R2 and R8 status clauses. No `docs/req/` document. |
 | Packs v2 | Not applicable. |
 | Blockers | None |
-| **Exact next action** | Lock the RED REL-02 status tests, then write updating to the target tag before replacement. |
+| **Exact next action** | Correct the locked metadata-save observation, verify it with a negative control, and commit the replacement lock. |
 
 ## Requirements and acceptance mapping
 
@@ -64,3 +64,6 @@
 
 - **2026-12-20 / Task 0:** Maintainer locked `installation.status`. REL-03 writes `OK` first. No product code.
 - **2026-12-20 / Task 1 RED:** `python3 -m unittest tests.test_rel02_installation_status -v` ran 5 tests in 2.150s and failed 3. Before replacement, status was `OK` rather than `updating to test-release`. After a replacement failure, status stayed `OK`. A first install had no user file at the first replacement. Checksum failure and missing `published_at` already left the user file unchanged. The failure is the missing pre-replacement `updating to` write. Import and setup succeeded. First review found no Critical or Important issue. Minors fixed: remaining user settings asserted, first-install docstring, and old `curbcheck` bytes on missing `published_at`. Rerun `python3 -m unittest tests.test_rel02_installation_status -v` ran 5 tests in 1.595s and failed the same 3 cases for the missing `updating to` write. Second review found no Critical or Important issue. Remaining minors: unused missing-status fixture argument, replacement-failure settings, snapshot directory and programs, invalid `published_at`, and Windows not in this Unix file.
+- **2026-12-20 / Task 1 lock:** RED commit `4af6b1ed4630dba43434a45bc0a8c98c845fe51f`. Locked path `tests/test_rel02_installation_status.py`.
+- **2026-12-20 / Task 1 GREEN blocked:** Code model Grok. Unix and Windows installers write `updating to` the target tag after checksums and a valid `published_at`, keep the last successful tag, then write `OK` after success. `python3 -m unittest tests.test_rel02_installation_status tests.test_rel03_installation_status tests.test_installers -v` ran 33 tests in 10.242s. The five REL-02 status tests passed. Locked `test_rel3_r06_metadata_save_failure_reports_failure` failed `AssertionError: b'old studio' != b'new curbpack-studio-linux-x64'`. That fixture makes `~/.curbpack` unwritable before the installer runs. The required pre-replacement status write then fails, so no program is replaced. The approved plan stops here. The locked test was not edited. No green commit.
+- **2026-12-20 / Task 1 observation correction:** Maintainer instructed completion under the updated testing policy. Diagnosis reconfirmed: `python3 -m unittest tests.test_installers.InstallerTest.test_rel3_r06_metadata_save_failure_reports_failure -v` failed `AssertionError: b'old studio' != b'new curbpack-studio-linux-x64'`. The fixture made `~/.curbpack` unwritable before the installer ran, so the required pre-replacement status write failed and the story Given that programs were installed was never reached. Correction: leave the directory writable until `mv` replaces a program, then make the later metadata save fail. Original assertions unchanged. Corrected test passed with the current installer. Negative control: success-path metadata save failure exited 0. The corrected test failed `AssertionError: 0 == 0`. Restored exit 1. Review found no Critical or Important issue. Original lock remains `b601efc4156a58cd19d53a9b469a0eb5abe767bc`.

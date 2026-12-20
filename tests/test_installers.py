@@ -377,10 +377,21 @@ class InstallerTest(unittest.TestCase):
         }
         path = self.write_user_file(document)
         user_dir = path.parent
-        path.chmod(stat.S_IREAD)
-        user_dir.chmod(stat.S_IREAD | stat.S_IEXEC)
         self.addCleanup(lambda: user_dir.chmod(stat.S_IRWXU))
         self.addCleanup(lambda: path.chmod(stat.S_IRUSR | stat.S_IWUSR))
+        mover = self.root / 'commands' / 'mv'
+        mover.write_bytes(
+            b'#!/bin/sh\n'
+            b'for dest; do :; done\n'
+            b'/bin/mv "$@" || exit $?\n'
+            b'case "$dest" in\n'
+            b'  */curbpack-studio|*/curbcheck)\n'
+            b'    chmod a-w "$HOME/.curbpack/curbpack-studio.json"\n'
+            b'    chmod a-w "$HOME/.curbpack"\n'
+            b'    ;;\n'
+            b'esac\n'
+        )
+        mover.chmod(0o755)
         result = self.run_installer()
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual((self.destination / 'curbpack-studio').read_bytes(), b'new curbpack-studio-linux-x64')
