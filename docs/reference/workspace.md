@@ -10,6 +10,8 @@ Pilot: while `curbpack-studio.json` is absent, Studio keeps today's bind/model/p
 
 `curbpack.json` sits at the product repository root. Studio settings are two files with the same field names. A project key that is present replaces the user value for that field only. There is no merged document.
 
+One configuration is one Pydantic class, and that class loads and saves its own files. `CurbpackStudioConfig` loads the user file and then the project file, keeps the two documents apart, and upgrades each file's format on load. A reader returns the value that applies. A writer names the target, user or project, and writes only that file. `CurbpackConfig` is the class for `curbpack.json`. That file has no user overlay.
+
 | File | Read by | Job |
 |------|---------|-----|
 | `curbpack.json` | `curbcheck`, Studio Check / Compile / Discover | Pack selection, requirement exclude/include, `search_hints`, directory paths for packs / claims / results / reports |
