@@ -17,10 +17,10 @@
 | Last completed task | Task 0 — derive requirements and get plan approval |
 | Last verified tests | `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK |
 | Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
-| Test model | n/a |
-| Code model | n/a |
+| RED commit | `8ef17a476cf03a158fa7972ce0a0184b0233a597` |
+| Locked tests | `tests/test_gen01_document.py` |
+| Test model | Grok 4.7 |
+| Code model | Grok 4.7 |
 | Planted fault | n/a |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No `docs/req/` document. |
 | Packs v2 | `docs/reference/packs2.md` at `be6ce24abc02532ffa90106c806295570db02b8c`. Absent `format_version` means version 0. Present stored value is only integer `1`. A JSON boolean is not an integer. Version digest ignores `format_version`. No new field. |
@@ -280,3 +280,5 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-20 / Task 0 seal files:** Maintainer accepted that seal saves every document that receives a seal in that action. Review Sign keeps today's lock write on `review_items.json`. Retire-sign still updates the named Claim files. Contract pages and this plan updated. Plan status DRAFT. No product code.
 - **2026-12-20 / Task 0 approved:** Maintainer said nested change was already solved by the object rule and to run. Plan status APPROVED. `python3 scripts/check_story_plan.py GEN-01 --phase ready` — OK. No product code.
 - **2026-12-20 / Task 1 IMPL-START:** GEN1-R01–R04. Test writer: Grok 4.7. `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.025s, FAILED (failures=2, errors=17). Failures: truncated prefix `ModelError not raised`; `legacy_format.py` missing. Errors: missing `upgraded`, `dirty`, `load_path`, or `save`. That is the missing Document behavior. Guards already present: 1 MiB refuse, newer version reject, non-integer reject, stored 0 reject.
+- **2026-12-20 / Task 1 lock:** `8ef17a476cf03a158fa7972ce0a0184b0233a597` locked `tests/test_gen01_document.py`.
+- **2026-12-20 / Task 1 observation correction:** `read_pack_seal` returns `verifiable`, not `status`. The locked assertion `reading.get("status") == "valid"` could not observe a successful pack seal. Story criterion unchanged: a signed converted document stays signed while dirty is false. Correction: `self.assertTrue(reading.get("verifiable"))`. Corrected test passed: `python3 -m unittest tests.test_gen01_document.Gen01DocumentTest.test_signed_converted_pack_still_verifies -v` — Ran 1 test, OK. Negative control: `from_file` wrote `{}` after load; same command FAILED: `AssertionError: b'{}' != b'{\n  "id": "pack",\n  "name": "pack",\n  "[250 chars]n}\n'`. Implementation restored. Full suite: `python3 -m unittest tests.test_gen01_document -v` — Ran 25 tests in 0.031s, OK.

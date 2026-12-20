@@ -449,7 +449,7 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertFalse(pack.dirty)
         self.assertTrue(pack.is_signed())
         reading = read_pack_seal(self.root, {"Ada": public})
-        self.assertEqual(reading.get("status"), "valid")
+        self.assertTrue(reading.get("verifiable"))
 
     def test_compatibility_search_lives_in_one_module(self):
         """GEN1-R01: the temporary search lives in one module; Pack does not copy it."""
