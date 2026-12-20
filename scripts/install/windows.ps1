@@ -54,6 +54,7 @@ function Write-UserInstallation([string]$Tag, [string]$PublishedAt, [string]$Dir
         published_at = $PublishedAt
         directory = $Directory
         programs = @($Programs)
+        status = 'OK'
     }
     $document | Add-Member -NotePropertyName format_version -NotePropertyValue 1 -Force
     $document | Add-Member -NotePropertyName installation -NotePropertyValue $installation -Force

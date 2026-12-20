@@ -13,25 +13,25 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer, 2026-12-20. Locked installation.status values OK and updating to the target tag, and instructed implementation of the remaining EP-20 work. |
-| Current task | Task 1 — a successful install writes status OK |
-| Last completed task | Task 0 — record the locked status field |
-| Last verified tests | Baseline above: 69 tests, OK. |
-| Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
-| Test model | n/a |
-| Code model | n/a |
-| Planted fault | n/a |
+| Current task | None. REL-03 follow-up Task 1 is verified. |
+| Last completed task | Task 1 — a successful install writes status OK |
+| Last verified tests | `python3 -m unittest tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers`: Ran 36 tests in 7.259s, OK. `make test`: Summary: 957 PASS, 0 FAIL. |
+| Last checkpoint commit | pending green commit |
+| RED commit | decbb383853af899722c9870f8eb5fad580ea132 |
+| Locked tests | tests/test_rel03_installation_status.py |
+| Test model | Grok |
+| Code model | Grok |
+| Planted fault | Changed the existing-file Unix write from `OK` to `BAD`. `python3 -m unittest tests.test_rel03_installation_status.Rel03InstallationStatusTest.test_rel3_r05_successful_install_writes_status_ok -v` — FAILED, `AssertionError: 'BAD' != 'OK'`. Restored `OK`. |
 | Requirements | REL3-R05 status `OK`. No `docs/req/` document. |
 | Packs v2 | Not applicable. User-file installation metadata only. |
 | Blockers | None |
-| **Exact next action** | Write the REL-03 status acceptance test and observe RED. |
+| **Exact next action** | REL-01 R11 and REL-02 updating status follow. REL3-R06 updating after replacement stays with REL-02. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| REL3-R05 | REL-03 R5 | Successful install writes `installation.status` `OK`. Loader accepts `status`. | TODO |
+| REL3-R05 | REL-03 R5 | Successful install writes `installation.status` `OK`. Loader accepts `status`. | VERIFIED |
 | REL3-R06 | REL-03 R6 | Checksum failure leaves the user file unchanged. Failure after replacement leaves the old tag. Status after replacement is REL-02. | Existing locked tests |
 
 ## Tasks
@@ -56,12 +56,14 @@
 - [x] IMPL-START: REL3-R05 status OK. Files: `discovery/studio.py`, `scripts/install/unix.sh`, `scripts/install/windows.ps1`, `tests/test_rel03_installation_status.py`. Test: `python3 -m unittest tests.test_rel03_installation_status`. Test model Grok.
 - [x] RED observed
 - [x] Test reviewed and locked
-- [ ] GREEN with locked paths unchanged
-- [ ] Planted fault caught
-- [ ] Review and regressions
-- [ ] Checkpoint and green commit
+- [x] GREEN with locked paths unchanged
+- [x] Planted fault caught
+- [x] Review and regressions
+- [x] Checkpoint and green commit
 
 ## Work log
 
 - **2026-12-20 / Task 0:** Maintainer locked `installation.status`. Baseline command above ran 69 tests in 31.166s, OK. No product code.
 - **2026-12-20 / Task 1 RED:** `python3 -m unittest tests.test_rel03_installation_status -v` ran 4 tests in 0.665s and failed 4. Successful installs failed `AssertionError: 'status' not found`. The loader and settings save failed `ModelError: curbpack-studio.json: field installation.status: expected one of ['tag', 'published_at', 'directory', 'programs']`. The failure is the missing `installation.status` field. Import and setup succeeded. First review found no Critical or Important issue. Minors fixed: docstring, temp cleanup, `assertIn("status")`, and load bytes unchanged.
+- **2026-12-20 / Task 1 lock:** RED commit `decbb383853af899722c9870f8eb5fad580ea132`. Locked path `tests/test_rel03_installation_status.py`.
+- **2026-12-20 / Task 1 GREEN:** Code model Grok. The loader accepts `installation.status` and does not invent a missing value. A successful Unix install writes `OK`. Windows installer source writes `OK`; PowerShell was not run. `python3 -m unittest tests.test_rel03_installation_status tests.test_rel03_studio_file tests.test_installers` — Ran 36 tests in 7.259s, OK. `make test` — Summary: 957 PASS, 0 FAIL. Planted fault: existing-file Unix status `BAD`. Locked test failed `AssertionError: 'BAD' != 'OK'`. Restored `OK`. Code review found no Critical or Important issue. Locked path matches `decbb383853af899722c9870f8eb5fad580ea132`.

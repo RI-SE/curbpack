@@ -133,7 +133,7 @@ _PROJECT_PATHS = {"extract_work_dir"}
 _USER_FILE = "the user file ~/.curbpack/curbpack-studio.json"
 _USER_ONLY = ("format_version", "installation", "releases")
 _RELEASE_KEYS = ("check_for_updates", "include_prerelease")
-_INSTALLATION_KEYS = ("tag", "published_at", "directory", "programs")
+_INSTALLATION_KEYS = ("tag", "published_at", "directory", "programs", "status")
 _USER_FORMAT_VERSION = 1
 
 
@@ -207,6 +207,11 @@ def _installation_block(value: object) -> dict:
         if not isinstance(programs, list) or not all(isinstance(item, str) and item.strip() for item in programs):
             raise ModelError(STUDIO_NAME, "installation.programs", "a list of program names")
         block["programs"] = [item.strip() for item in programs]
+    if "status" in value:
+        status = value["status"]
+        if not isinstance(status, str) or not status.strip():
+            raise ModelError(STUDIO_NAME, "installation.status", "a string")
+        block["status"] = status.strip()
     return block
 
 

@@ -143,7 +143,8 @@ write_user_installation() {
                 printf "    \"tag\": \"%s\",\n", tag
                 printf "    \"published_at\": \"%s\",\n", published
                 printf "    \"directory\": \"%s\",\n", directory
-                printf "    \"programs\": %s\n", programs
+                printf "    \"programs\": %s,\n", programs
+                printf "    \"status\": \"OK\"\n"
                 printf "  }"
                 for (i = 1; i <= n; i++) {
                     printf ",\n  %s: %s", keys[i], values[i]
@@ -166,7 +167,8 @@ write_user_installation() {
     "tag": "$tag_json",
     "published_at": "$published_json",
     "directory": "$directory_json",
-    "programs": $programs_json
+    "programs": $programs_json,
+    "status": "OK"
   },
   "bind": {"host": "127.0.0.1", "port": 8770},
   "model": {
