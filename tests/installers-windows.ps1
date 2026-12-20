@@ -13,6 +13,8 @@ $env:USERPROFILE = $homeDir
 $script:pathAdded = $null
 $script:publishedAt = '2026-12-18T12:00:00Z'
 $script:failCurbcheckMove = $false
+$script:lockUserDirAfterProgramMove = $false
+$script:userDirDeny = $null
 $script:hostOutput = @()
 
 function Write-Host {
@@ -29,6 +31,27 @@ function Move-Item {
         throw 'move failed for curbcheck'
     }
     Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination -Force:$Force
+    if ($script:lockUserDirAfterProgramMove -and ($Destination.EndsWith('curbpack-studio.exe') -or $Destination.EndsWith('curbcheck.exe'))) {
+        $lockedFile = User-StudioFile
+        $lockedDir = Split-Path $lockedFile
+        if ($env:OS -eq 'Windows_NT' -and (Get-Command Get-Acl -ErrorAction SilentlyContinue)) {
+            (Get-Item -LiteralPath $lockedFile).IsReadOnly = $true
+            $acl = Get-Acl -LiteralPath $lockedDir
+            $deny = New-Object System.Security.AccessControl.FileSystemAccessRule(
+                [System.Security.Principal.WindowsIdentity]::GetCurrent().Name,
+                'Write,DeleteSubdirectoriesAndFiles',
+                'ContainerInherit,ObjectInherit',
+                'None',
+                'Deny')
+            $acl.AddAccessRule($deny)
+            Set-Acl -LiteralPath $lockedDir -AclObject $acl
+            $script:userDirDeny = $deny
+        }
+        else {
+            chmod 444 $lockedFile
+            chmod 555 $lockedDir
+        }
+    }
 }
 function Set-InstallPath([string]$Directory) { $script:pathAdded = $Directory }
 function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) {
@@ -73,6 +96,8 @@ function Reset-Fixture {
     $script:pathAdded = $null
     $script:downloads = @()
     $script:failCurbcheckMove = $false
+    $script:lockUserDirAfterProgramMove = $false
+    $script:userDirDeny = $null
     $script:hostOutput = @()
 }
 function Assert-InstallFails {
@@ -230,22 +255,7 @@ try {
     $userFile = User-StudioFile
     $userDir = Split-Path $userFile
     try {
-        if ($env:OS -eq 'Windows_NT') {
-            (Get-Item -LiteralPath $userFile).IsReadOnly = $true
-            $acl = Get-Acl -LiteralPath $userDir
-            $deny = New-Object System.Security.AccessControl.FileSystemAccessRule(
-                [System.Security.Principal.WindowsIdentity]::GetCurrent().Name,
-                'Write,DeleteSubdirectoriesAndFiles',
-                'ContainerInherit,ObjectInherit',
-                'None',
-                'Deny')
-            $acl.AddAccessRule($deny)
-            Set-Acl -LiteralPath $userDir -AclObject $acl
-        }
-        else {
-            chmod 444 $userFile
-            chmod 555 $userDir
-        }
+        $script:lockUserDirAfterProgramMove = $true
         $saveFailed = $false
         try { Install-Programs @('curbpack-studio', 'curbcheck') } catch { $saveFailed = $true }
         if (-not $saveFailed) { throw 'Expected installation to fail when the user file cannot be saved' }
@@ -257,10 +267,10 @@ try {
         Assert-Equal $after.installation.published_at '2026-12-01T00:00:00Z'
     }
     finally {
-        if ($env:OS -eq 'Windows_NT') {
-            if ($deny) {
+        if ($env:OS -eq 'Windows_NT' -and (Get-Command Get-Acl -ErrorAction SilentlyContinue)) {
+            if ($script:userDirDeny) {
                 $acl = Get-Acl -LiteralPath $userDir
-                $acl.RemoveAccessRule($deny) | Out-Null
+                $acl.RemoveAccessRule($script:userDirDeny) | Out-Null
                 Set-Acl -LiteralPath $userDir -AclObject $acl
             }
             if (Test-Path -LiteralPath $userFile -PathType Leaf) {
