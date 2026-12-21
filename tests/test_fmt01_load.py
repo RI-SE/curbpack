@@ -188,12 +188,20 @@ class FormatLoadTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_review_items_load_as_version_1_until_save(self):
-        self._round_trip(
-            {"items": [], "notes": "keep"},
-            "review_items.json",
-            read_review_items,
-            lambda path, loaded: save_review_items(path, loaded),
-        )
+        document = {"items": [], "notes": "keep"}
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "review_items.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_review_items(path)
+        dumped = loaded.model_dump()
+        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(read_version, 0)
+        self.assertEqual(current_version, 1)
+        self.assertEqual(path.read_bytes(), before)
+        save_review_items(path, dumped)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_review_report_loads_as_version_1_and_is_not_rewritten(self):
         from studio.compile.impl.report import compile_report

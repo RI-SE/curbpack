@@ -113,6 +113,23 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         if not claim_id:
             raise ModelError("claim", "id", "the Claim to rebind")
         claim = read_claim(context["claims_dir"] / f"{claim_id}.json")
+        from studio.review.impl.items import (
+            _workspace_from_return,
+            items_ask_from_form,
+            items_file_still_older,
+            items_save_declined,
+            items_upgrade_ask_html,
+            items_write_needs_ask,
+            record_rebind,
+        )
+
+        items_path = _workspace_from_return(context["repo"], _one(form, "return_to"))
+        before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
+        if items_path is not None and items_file_still_older(items_path):
+            if items_save_declined(form):
+                return _back(context, requirement_id, return_to=_one(form, "return_to"))
+            if (form.get("upgrade") or [""])[0].strip() != "1":
+                return items_upgrade_ask_html(form, "/discover/claims/rebind")
         asked = _write_claim_asking(
             context["claims_dir"],
             rebind_requirement(claim, requirement),
@@ -121,9 +138,14 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         )
         if asked is not None:
             return asked
-        from studio.review.impl.items import record_rebind
-
-        record_rebind(context["repo"], _one(form, "return_to"), claim_id)
+        record_rebind(
+            context["repo"],
+            _one(form, "return_to"),
+            claim_id,
+            ask=items_ask_from_form(form),
+        )
+        if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/discover/claims/rebind")
         return _back(context, requirement_id, return_to=_one(form, "return_to"))
     if path == "/discover/feedback/vote":
         save_vote(**common, vote=_one(form, "vote"))
@@ -732,7 +754,7 @@ def _store_check(
     check: str,
     args: dict,
     label: str,
-) -> bool:
+) -> bool | bytes:
     proposed = {"check": check, "args": args}
     if label:
         proposed["label"] = label
@@ -757,12 +779,18 @@ def _store_check(
     workspace = _workspace_from_return(context["repo"], return_to)
     if workspace is not None:
         claim_file = context["claims_dir"] / f"{claim.get('id')}.json"
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+        before_items = workspace.read_bytes() if workspace.is_file() else b""
         remember_studio_edit(
             workspace,
             claim,
             str(claim_file.resolve().relative_to(Path(context["repo"]).resolve())),
             {"claim_id": str(claim.get("id") or ""), "check": check},
+            ask=items_ask_from_form(form),
         )
+        if items_write_needs_ask(workspace, before_items, form):
+            return items_upgrade_ask_html(form, "/discover/feedback/checks")
     asked = _write_claim_asking(
         context["claims_dir"],
         rebind(claim, checks=checks),
@@ -774,6 +802,15 @@ def _store_check(
     if isinstance(previous, dict):
         from studio.review.impl.items import record_check_change
 
+        from studio.review.impl.items import (
+            _workspace_from_return,
+            items_ask_from_form,
+            items_upgrade_ask_html,
+            items_write_needs_ask,
+        )
+
+        items_path = _workspace_from_return(context["repo"], _one(form, "return_to"))
+        before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
         record_check_change(
             context["repo"],
             _one(form, "return_to"),
@@ -783,7 +820,10 @@ def _store_check(
             check,
             args,
             name=_one(form, "name"),
+            ask=items_ask_from_form(form),
         )
+        if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/discover/feedback/checks")
     if workspace is not None:
         from urllib.parse import parse_qs, urlparse
 
@@ -792,7 +832,13 @@ def _store_check(
         query = parse_qs(urlparse(return_to).query)
         source = (query.get("report") or query.get("result") or [""])[0]
         if source:
-            regress_remediation(context["repo"], source)
+            from studio.review.impl.items import items_ask_from_form, items_home, items_upgrade_ask_html, items_write_needs_ask
+
+            items_path = items_home(context["repo"], Path(source))
+            before_items = items_path.read_bytes() if items_path.is_file() else b""
+            regress_remediation(context["repo"], source, ask=items_ask_from_form(form))
+            if items_write_needs_ask(items_path, before_items, form):
+                return items_upgrade_ask_html(form, "/discover/feedback/checks")
     return True
 
 

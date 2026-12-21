@@ -76,7 +76,22 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
             f"/review?repo={quote(repo_id, safe='')}&resume=1"
             f"&result={quote(str(Path(run_path).resolve()), safe='')}"
         )
-    _save_review_work(repo, Path(run_path), run, assessments, decision)
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    items_path = items_home(repo, Path(run_path))
+    before_items = items_path.read_bytes() if items_path.is_file() else b""
+    _save_review_work(
+        repo, Path(run_path), run, assessments, decision, ask=items_ask_from_form(form)
+    )
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/compile")
+    from studio.review.impl.items import items_upgrade_stopped
+
+    if name and items_upgrade_stopped(items_path, before_items, form):
+        return (
+            f"/review?repo={quote(repo_id, safe='')}&resume=1"
+            f"&result={quote(str(Path(run_path).resolve()), safe='')}"
+        )
     if not name:
         nxt = _safe_review_next((form.get("next") or [""])[0])
         if nxt:
@@ -127,7 +142,23 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
             else:
                 out.write_bytes(previous)
             return _refused_review(repo_id, requested, _compile_refusal(exc))
-        _lock_review(repo, Path(run_path))
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+        items_path = items_home(repo, Path(run_path))
+        before_items = items_path.read_bytes() if items_path.is_file() else b""
+        _lock_review(repo, Path(run_path), ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_path, before_items, form):
+            asked = {key: list(values) for key, values in form.items()}
+            asked["report"] = [str(out)]
+            asked["repo_id"] = [repo_id]
+            return items_upgrade_ask_html(asked, "/review/sign")
+        from studio.review.impl.items import items_upgrade_stopped
+
+        if items_upgrade_stopped(items_path, before_items, form):
+            return (
+                f"/review?repo={quote(repo_id, safe='')}&resume=1"
+                f"&result={quote(str(Path(run_path).resolve()), safe='')}"
+            )
         if pending and not _claim_save_declined(form):
             asked = {key: list(values) for key, values in form.items()}
             asked["report"] = [str(out)]
@@ -145,31 +176,32 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
 
 def _review_is_locked(repo: Path, run_path: Path) -> bool:
     """A signed review is closed. Save cannot open it again."""
-    from common.jsonio import read_json
-    from studio.review.impl.items import items_home
+    from studio.review.impl.items import items_home, read_items_document
 
     path = items_home(repo, run_path)
     if not path.is_file():
         return False
     try:
-        document = read_json(path)
-    except (OSError, ValueError):
+        document = read_items_document(path)
+    except (ModelError, OSError, ValueError):
         return False
     if not isinstance(document, dict):
         return False
     return document.get("review_locked") is True or isinstance(document.get("signed"), dict)
 
 
-def _lock_review(repo: Path, run_path: Path) -> None:
+def _lock_review(repo: Path, run_path: Path, *, ask=None) -> None:
     """The signed decisions stay put. Later remediation history does not unlock them."""
     from studio.review.impl.items import items_home, load_items, write_items
 
     path = items_home(repo, run_path)
     if path.is_file():
-        write_items(path, load_items(path), marker={"review_locked": True})
+        write_items(path, load_items(path), marker={"review_locked": True}, ask=ask)
 
 
-def _save_review_work(repo: Path, run_path: Path, run: dict, assessments: list[dict], notes: str) -> None:
+def _save_review_work(
+    repo: Path, run_path: Path, run: dict, assessments: list[dict], notes: str, *, ask=None
+) -> None:
     """Save decisions and notes on the review. This does not write a report."""
     from studio.review.impl.items import (
         apply_assessment_decisions,
@@ -190,7 +222,7 @@ def _save_review_work(repo: Path, run_path: Path, run: dict, assessments: list[d
     if assessments:
         items = apply_assessment_decisions(items, assessments, run)
     text = notes.strip() if isinstance(notes, str) else ""
-    write_items(path, items, marker={"notes": text, "work_saved": True})
+    write_items(path, items, marker={"notes": text, "work_saved": True}, ask=ask)
 
 
 def _refused_review(repo_id: str, result: str, text: str) -> str:
@@ -284,7 +316,7 @@ def _review_stamp(path: str | Path) -> str:
     return stem.split("_", 1)[1] if "_" in stem else stem
 
 
-def _save_review_decision(ws: Workspace, form: dict) -> str:
+def _save_review_decision(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
@@ -306,7 +338,13 @@ def _save_review_decision(ws: Workspace, form: dict) -> str:
         assessments=assessments,
     )
     if assessments:
-        _sync_item_decisions(repo, path, assessments)
+        from studio.review.impl.items import items_ask_from_form, items_home, items_upgrade_ask_html, items_write_needs_ask
+
+        items_path = items_home(repo, path)
+        before_items = items_path.read_bytes() if items_path.is_file() else b""
+        _sync_item_decisions(repo, path, assessments, ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/review")
     return (
         f"/review?repo={quote(repo_id, safe='')}&saved=1"
         f"&report={quote(report_path, safe='')}"
@@ -398,7 +436,7 @@ def _workspace_items(repo: Path, report_path: Path) -> list[dict] | None:
     return load_items(items_path)
 
 
-def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict]) -> None:
+def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict], *, ask=None) -> None:
     from common.jsonio import read_json
     from common.store import load_run_result
     from common.validate import load_curbpack
@@ -419,7 +457,11 @@ def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict])
         items_path = _items_home(repo, report_path)
         if items_path.is_file():
             loaded = load_run_result(report_path.parent / "run-result.json")
-            write_items(items_path, apply_assessment_decisions(load_items(items_path), assessments, loaded))
+            write_items(
+                items_path,
+                apply_assessment_decisions(load_items(items_path), assessments, loaded),
+                ask=ask,
+            )
         return
     report = load_report(report_path)
     config = load_curbpack(repo / "curbpack.json")
@@ -436,7 +478,11 @@ def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict])
         items_path = workspace_items_path(studio_temp_dir(repo), path.name)
         if not items_path.is_file():
             return
-        write_items(items_path, apply_assessment_decisions(load_items(items_path), assessments, loaded))
+        write_items(
+            items_path,
+            apply_assessment_decisions(load_items(items_path), assessments, loaded),
+            ask=ask,
+        )
         return
 
 
@@ -447,10 +493,9 @@ def _source_items_path(repo: Path, source: str) -> Path:
 
 
 def _require_open_remediation(items_path: Path) -> None:
-    from common.jsonio import read_json
-    from studio.review.impl.items import remediation_is_sealed
+    from studio.review.impl.items import read_items_document, remediation_is_sealed
 
-    document = read_json(items_path) if items_path.is_file() else {}
+    document = read_items_document(items_path) if items_path.is_file() else {}
     if not isinstance(document, dict):
         document = {}
     if remediation_is_sealed(items_path):
@@ -510,7 +555,12 @@ def _remediate(ws: Workspace, form: dict) -> str | bytes:
             note,
             claim_gone=not (claims_dir / f"{claim_id}.json").is_file(),
         )
-    write_items(items_path, updated)
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    before_items = items_path.read_bytes() if items_path.is_file() else b""
+    write_items(items_path, updated, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/remediate")
     mode = "remediation"
     source_name = Path(source).name
     target = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
@@ -520,7 +570,7 @@ def _remediate(ws: Workspace, form: dict) -> str | bytes:
     )
 
 
-def _recheck(ws: Workspace, form: dict) -> str:
+def _recheck(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
@@ -533,7 +583,12 @@ def _recheck(ws: Workspace, form: dict) -> str:
     source = (form.get("source") or [""])[0]
     items_path = _source_items_path(repo, source)
     _require_open_remediation(items_path)
-    regress_remediation(repo, source)
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    before_items = items_path.read_bytes() if items_path.is_file() else b""
+    regress_remediation(repo, source, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/recheck")
     source_name = Path(source).name
     target = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
     return f"/review?repo={quote(repo_id, safe='')}&mode=remediation&{target}={quote(source, safe='')}"
@@ -561,7 +616,9 @@ def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
             claim_upgrade_ask_html,
         )
 
-        document = read_json(items_path)
+        from studio.review.impl.items import read_items_document
+
+        document = read_items_document(items_path)
         snapshot = document.get("studio_snapshot") if isinstance(document, dict) else None
         claim_file = None
         before = b""
@@ -569,7 +626,15 @@ def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
             relative = Path(str(snapshot.get("claim_file") or ""))
             claim_file = (repo / relative).resolve()
             before = claim_file.read_bytes() if claim_file.is_file() else b""
-        rollback_pending(items_path, repo, ask=_claim_ask_from_form(form))
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+        before_items = items_path.read_bytes() if items_path.is_file() else b""
+        rollback_pending(
+            items_path,
+            repo,
+            ask=_claim_ask_from_form(form),
+            items_ask=items_ask_from_form(form),
+        )
         if (
             claim_file is not None
             and before
@@ -578,15 +643,29 @@ def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
             and not _claim_save_declined(form)
         ):
             return claim_upgrade_ask_html(form, "/review/outside")
+        if items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/review/outside")
     else:
-        document = read_json(items_path)
+        from studio.review.impl.items import read_items_document
+
+        document = read_items_document(items_path)
         pending = document.get("pending_outside") if isinstance(document, dict) else None
         if not isinstance(pending, dict):
             raise ModelError("remediation", "outside", "a warning to acknowledge")
         run_path = Path(str(pending.get("run_path") or ""))
         if repo.resolve() not in run_path.resolve().parents:
             raise ModelError("remediation", "outside", "a check inside this repository")
-        accept_pending(items_path, _load_compared_run(Path(source)), load_run_result(run_path))
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+        before_items = items_path.read_bytes() if items_path.is_file() else b""
+        accept_pending(
+            items_path,
+            _load_compared_run(Path(source)),
+            load_run_result(run_path),
+            ask=items_ask_from_form(form),
+        )
+        if items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/review/outside")
     source_name = Path(source).name
     target = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
     return f"/review?repo={quote(repo_id, safe='')}&mode=remediation&{target}={quote(source, safe='')}"
@@ -736,11 +815,14 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str | bytes:
     to_seal["format_version"] = 1
     sealed = sign_claim(to_seal, name=name, private_key=private, at=_now())
     claim_file = claims_dir / f"{claim_id}.json"
+    from studio.review.impl.items import items_ask_from_form
+
     remember_studio_edit(
         items_path,
         claim,
         str(claim_file.resolve().relative_to(repo.resolve())),
         {"claim_id": claim_id, "check": str(target.get("check") or "")},
+        ask=items_ask_from_form(form),
     )
     from studio.claim.claims_model import (
         _claim_ask_from_form,
@@ -766,10 +848,18 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str | bytes:
                 )
             moved.append(item)
         current = moved
-    write_items(items_path, current)
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    before_items = items_path.read_bytes() if items_path.is_file() else b""
+    write_items(items_path, current, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/find")
     from studio.check.check_model import regress_remediation
 
-    regress_remediation(repo, source)
+    before_recheck = items_path.read_bytes() if items_path.is_file() else b""
+    regress_remediation(repo, source, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_path, before_recheck, form):
+        return items_upgrade_ask_html(form, "/review/find")
     source_name = Path(source).name
     target_field = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
     return (
@@ -851,7 +941,9 @@ def remedy_report_response(ws: Workspace, query: dict) -> tuple[str, bytes, str]
     if directory is None:
         raise ModelError("remedy report", "path", "a check directory")
     items_path = directory / "review_items.json"
-    document = read_json(items_path) if items_path.is_file() else {}
+    from studio.review.impl.items import read_items_document
+
+    document = read_items_document(items_path) if items_path.is_file() else {}
     asked = (query.get("file") or [""])[0]
     kind = (query.get("format") or [""])[0]
     if kind == "pdf":
@@ -928,7 +1020,7 @@ def _remedy_source_run(directory: Path | None) -> dict | None:
     return loaded if isinstance(loaded, dict) else None
 
 
-def _revoke_remedy(repo_id: str, source: str, items_path: Path, form: dict) -> str:
+def _revoke_remedy(repo_id: str, source: str, items_path: Path, form: dict) -> str | bytes:
     """Open the round again. The sealed file stays where it was written."""
     from urllib.parse import quote
 
@@ -947,17 +1039,25 @@ def _revoke_remedy(repo_id: str, source: str, items_path: Path, form: dict) -> s
         raise ModelError("remediation", "name", "the name of the person revoking the signature")
     if not remediation_is_sealed(items_path):
         raise ModelError("remediation", "signed", "This remediation is not signed.")
-    document = read_json(items_path)
+    from studio.review.impl.items import read_items_document
+
+    document = read_items_document(items_path)
     if not isinstance(document, dict):
         document = {}
     active = active_remedy_report(check_directory(items_path), document)
     rows = [row for row in (document.get("remedy_revoked") or []) if isinstance(row, dict)]
     rows.append({"report": active.name if active is not None else "", "name": name, "at": _now()})
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    before_items = items_path.read_bytes()
     write_items(
         items_path,
         load_items(items_path),
         marker={"remedy_locked": None, "remedy_revoked": rows},
+        ask=items_ask_from_form(form),
     )
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/remedy")
     field = "report" if (form.get("report") or [""])[0] else "result"
     return (
         f"/review?repo={quote(repo_id, safe='')}&mode=remediation&revoked=1"
@@ -965,7 +1065,7 @@ def _revoke_remedy(repo_id: str, source: str, items_path: Path, form: dict) -> s
     )
 
 
-def _create_remedy(ws: Workspace, form: dict) -> str:
+def _create_remedy(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _now, _registered_repo_path, _sync_open_repo
@@ -991,7 +1091,17 @@ def _create_remedy(ws: Workspace, form: dict) -> str:
         return _revoke_remedy(repo_id, source, items_path, form)
     _require_open_remediation(items_path)
     if action == "save":
-        write_items(items_path, load_items(items_path), marker=_remedy_save_marker(form))
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+        before_items = items_path.read_bytes()
+        write_items(
+            items_path,
+            load_items(items_path),
+            marker=_remedy_save_marker(form),
+            ask=items_ask_from_form(form),
+        )
+        if items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, "/review/remedy")
         field = "report" if (form.get("report") or [""])[0] else "result"
         return (
             f"/review?repo={quote(repo_id, safe='')}&mode=remediation&saved=1"
@@ -1011,7 +1121,9 @@ def _create_remedy(ws: Workspace, form: dict) -> str:
         if target.is_file():
             raise ModelError("remedy report", "signed", "one signature")
     private, _public = load_or_create_key(ws.keys, name)
-    document = read_json(items_path)
+    from studio.review.impl.items import read_items_document
+
+    document = read_items_document(items_path)
     if not isinstance(document, dict):
         document = {}
     recorded = document.get("outside")
@@ -1020,11 +1132,25 @@ def _create_remedy(ws: Workspace, form: dict) -> str:
     full_checks = [item for item in (document.get("projected_runs") or []) if isinstance(item, str) and item]
     reference = _remedy_reference(directory, source)
     run = _remedy_source_run(directory)
+    from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
+    before_items = items_path.read_bytes()
     write_items(
         items_path,
         load_items(items_path),
         marker={"remedy": True, "remedy_locked": True, "remedy_notes": notes or None},
+        ask=items_ask_from_form(form),
     )
+    if items_write_needs_ask(items_path, before_items, form):
+        return items_upgrade_ask_html(form, "/review/remedy")
+    from studio.review.impl.items import items_upgrade_stopped
+
+    if items_upgrade_stopped(items_path, before_items, form):
+        field = "report" if (form.get("report") or [""])[0] else "result"
+        return (
+            f"/review?repo={quote(repo_id, safe='')}&mode=remediation"
+            f"&{field}={quote(source, safe='')}"
+        )
     sealed = sign_remedy_document(
         load_items(items_path),
         name=name,

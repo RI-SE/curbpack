@@ -59,7 +59,7 @@ def _stored_behind(path: Path, kind: str) -> tuple[int, int] | None:
         _document, read_version, current_version = reader(path)
     except (ModelError, OSError, ValueError):
         return None
-    if kind in {"pack", "requirement", "claim", "curbpack"}:
+    if kind in {"pack", "requirement", "claim", "curbpack", "review_items"}:
         return None
     if read_version >= current_version:
         return None
@@ -140,7 +140,7 @@ def apply_format_upgrade(ws, form: dict) -> str:
     kind = (form.get("kind") or [""])[0].strip()
     repo_id = (form.get("repo") or [""])[0].strip()
     try:
-        if kind in {"requirement", "pack", "claim", "curbpack"}:
+        if kind in {"requirement", "pack", "claim", "curbpack", "review_items"}:
             return next_path
         if not repo_id:
             return next_path

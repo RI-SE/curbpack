@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
-| Current task | Task 7 — ReviewItems |
-| Last completed task | Task 6 — RunResult |
-| Last verified tests | python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document — Ran 121 tests in 15.950s, OK. python3 -m unittest tests.test_chk07_curbcheck tests.test_chk08_studio tests.test_m4_checks tests.test_sys03_door tests.test_rev03_review tests.test_e2e_annex_vii tests.test_remediation_hint tests.test_review_coverage_ui tests.test_vl04_claim_binding tests.test_chk01_check_page tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_run_result tests.test_review_report_kept tests.test_curbcheck_package — Ran 189 tests in 48.878s, OK. |
-| Last checkpoint commit | 4dfdaaf8d4472dcfd98d8205bd5e72e20b188f08 |
-| RED commit | be20bddc6945410369d06559b76c1ab1696ceeb9 |
-| Locked tests | tests/test_gen01_run_result.py |
+| Current task | Task 8 — ReviewReport |
+| Last completed task | Task 7 — ReviewItems |
+| Last verified tests | python3 -m unittest tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt — Ran 138 tests in 21.636s, OK. python3 -m unittest tests.test_review_items tests.test_review_retire tests.test_review_flow tests.test_rev03_review tests.test_review_find tests.test_chk08_studio tests.test_ui_smoke tests.test_review_report_kept tests.test_check_rounds tests.test_fmt01_load tests.test_fmt01_prompt — Ran 156 tests in 39.141s, OK. |
+| Last checkpoint commit | 8d09085bc5b70673a641cdfca2fecab263f391dc |
+| RED commit | 4cd4ab60fefe0674695e25ec48497f9f8957b56c |
+| Locked tests | tests/test_gen01_review_items.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | read_run_result cleared _load_path after RunResult.from_file. python3 -m unittest tests.test_gen01_run_result.Gen01RunResultTest.test_read_run_result_loads_through_run_result_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath(...). Restored. |
+| Planted fault | read_review_items cleared _load_path after ReviewItems.from_file. python3 -m unittest tests.test_gen01_review_items.Gen01ReviewItemsTest.test_read_review_items_loads_through_review_items_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath(...). Restored. |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No docs/req document. |
 | Packs v2 | docs/reference/packs2.md. Absent format_version means version 0. Present stored value is only integer 1. A JSON boolean is not an integer. A stored format_version is part of the version digest of the saved representation. A saved file that lacks the key is hashed as saved. signed.signature stays out of its own digest. No new field. |
 | Blockers | None |
-| **Exact next action** | Task 7 RED: write tests/test_gen01_review_items.py, observe RED, review, and lock. |
+| **Exact next action** | Task 8 RED: write tests/test_gen01_review_report.py, observe RED, review, and lock. |
 
 ## Current behavior
 
@@ -218,13 +218,13 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_review_items tests.test_fmt01_load tests.test_fmt01_prompt -v`.
 **Stop if:** a production review-items read or write still bypasses `ReviewItems`; or the next class is started before this commit.
 
-- [ ] RED observed for the intended behavior.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 8 — ReviewReport
 
@@ -336,3 +336,13 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-21 / Task 6 planted fault:** `read_run_result` cleared `_load_path` after `RunResult.from_file`. `python3 -m unittest tests.test_gen01_run_result.Gen01RunResultTest.test_read_run_result_loads_through_run_result_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_run_result -v` — Ran 11 tests in 2.094s, OK.
 - **2026-12-21 / Task 6 review:** First review found `_load_compared_run` could still load a RunResult-rejected run-result file that also contained nested `run_result`. That helper now re-raises for a run-result file. Directed re-review: previous finding fixed; review-report unwrap still works; Ready to merge Yes. Advisory: copied Document load methods; stored version inferred from `upgraded`; `save_run_result` returns the path when a declined save does not write; prefix object name `runresult`.
 - **2026-12-21 / Task 6 validation:** `python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document` — Ran 121 tests in 15.950s, OK. `python3 -m unittest tests.test_chk07_curbcheck tests.test_chk08_studio tests.test_m4_checks tests.test_sys03_door tests.test_rev03_review tests.test_e2e_annex_vii tests.test_remediation_hint tests.test_review_coverage_ui tests.test_vl04_claim_binding tests.test_chk01_check_page tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_run_result tests.test_review_report_kept tests.test_curbcheck_package` — Ran 189 tests in 48.878s, OK.
+- **2026-12-21 / Task 6 green commit:** 8d09085bc5b70673a641cdfca2fecab263f391dc.
+- **2026-12-21 / Task 7 IMPL-START:** GEN1-R01–R04 for ReviewItems. Test writer: Grok 4.7. Production review-items reads still include `read_review_items` via `read_json`, and remaining Check, Review, and sealed-items readers. Writers still include `save_review_items`, `write_items`, Review Sign `review-report_*.items.json`, and review-items Convert. Opening an older items file still shows Convert.
+- **2026-12-21 / Task 7 RED:** Replacement lock observed on `4cd4ab60fefe0674695e25ec48497f9f8957b56c`: `python3 -m unittest tests.test_gen01_review_items -v` — Ran 13 tests in 0.605s, FAILED (failures=9, errors=1). Failures: `read_review_items` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; opening still shows Convert; remaining readers still load a ReviewItems-rejected file; unchanged save writes; dirty upgraded save writes without asking; Review Sign sealed items do not start with `format_version`. `test_creating_review_items_writes_format_version_first`, `test_read_review_items_rejects_a_current_file_that_fails_review_items_fields`, and `test_signed_converted_review_items_still_verify` already passed. `test_accepted_review_items_save_writes_format_version_first` errors because `ReviewItems.save` has no kept path. That is the missing ReviewItems behavior.
+- **2026-12-21 / Task 7 lock:** `af213e6171fba0e1e0730228c25d9e5393dca0c0` locked `tests/test_gen01_review_items.py`.
+- **2026-12-21 / Task 7 replacement lock:** Check observations used `signed-work.json` and ran after a signed report, so Check showed `view=review` from the report rather than the rejected items file. Story criteria unchanged. The corrected test names `signed-work.items.json` and observes Check and Review before the signed report. Replacement lock `4cd4ab60fefe0674695e25ec48497f9f8957b56c`.
+- **2026-12-21 / Task 7 GREEN:** ReviewItems is the reader and writer. Opening does not ask or write. Unchanged save does not write. Dirty upgraded save asks. Review Sign saves sealed items through ReviewItems, stamps `format_version` 1, and re-signs. Studio compile, Sign, Sign Off, remedy save, recheck, remaining POST writers, and discover rebind ask before an older items file is written. Decline stops Sign and Sign Off. GET opening still does not ask or write. Locked `tests/test_gen01_review_items.py` is unchanged versus `4cd4ab60fefe0674695e25ec48497f9f8957b56c`.
+- **2026-12-21 / Task 7 traceable test updates:** Locked FMT-01 review-items rows follow GEN-01 under the 2026-12-20 authorization. Unversioned review-items save after load with no edit does not write. Opening, resume, and Convert leave older items unchanged and show no Convert.
+- **2026-12-21 / Task 7 planted fault:** `read_review_items` cleared `_load_path` after `ReviewItems.from_file`. `python3 -m unittest tests.test_gen01_review_items.Gen01ReviewItemsTest.test_read_review_items_loads_through_review_items_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_review_items -v` — Ran 13 tests in 1.206s, OK.
+- **2026-12-21 / Task 7 review:** First GREEN review found declining the items upgrade still let Review Sign and Sign Off finish, and remaining items writers skipped the upgrade ask. Those paths now ask, stop on decline, and write the lock only after the items file is saved in the newest format. Directed re-review found `/discover/claims/rebind` still skipped the items dialog. That path now asks before writing the Claim or the items file. Directed check, `_ASK` unset, older `review_items.json`: unanswered and decline left Claim and items unchanged; accept wrote `format_version` 1 and rebound the Claim. Advisory leftovers: copied Document load methods; stored version inferred from `upgraded`; `items_digest` still hashes only `items`; GET opening of an older file does not write.
+- **2026-12-21 / Task 7 validation:** `python3 -m unittest tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt` — Ran 138 tests in 21.636s, OK. `python3 -m unittest tests.test_review_items tests.test_review_retire tests.test_review_flow tests.test_rev03_review tests.test_review_find tests.test_chk08_studio tests.test_ui_smoke tests.test_review_report_kept tests.test_check_rounds tests.test_fmt01_load tests.test_fmt01_prompt` — Ran 156 tests in 39.141s, OK.

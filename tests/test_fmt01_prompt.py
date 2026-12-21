@@ -191,17 +191,16 @@ class FormatPromptTest(unittest.TestCase):
         write_json(items_path, {"items": [], "notes": "keep"})
         items_before = items_path.read_bytes()
         review = _get(base + "/review?repo=widget&result=" + urllib.parse.quote(str(run_path.resolve())))
-        self._assert_same_choice(review)
+        self.assertNotIn('class="format-upgrade"', review)
+        self.assertNotIn("Convert", review)
         self.assertEqual(items_path.read_bytes(), items_before)
         forced = _get(
             base
             + "/review?repo=widget&resume=1&result="
             + urllib.parse.quote(str(run_path.resolve()))
         )
-        self._assert_same_choice(forced)
-        resumed = read_json(items_path)
-        self.assertNotIn("format_version", resumed)
-        self.assertEqual(resumed.get("notes"), "keep")
+        self.assertNotIn('class="format-upgrade"', forced)
+        self.assertEqual(items_path.read_bytes(), items_before)
         cancelled = _post(
             base + "/format-upgrade",
             {
@@ -212,9 +211,8 @@ class FormatPromptTest(unittest.TestCase):
                 "format_upgrade": "cancel",
             },
         )
-        self.assertNotIn("format_version", read_json(items_path))
-        self._assert_same_choice(cancelled)
-        before_upgrade = read_json(items_path)
+        self.assertEqual(items_path.read_bytes(), items_before)
+        self.assertNotIn('class="format-upgrade"', cancelled)
         upgraded = _post(
             base + "/format-upgrade",
             {
@@ -225,9 +223,7 @@ class FormatPromptTest(unittest.TestCase):
                 "format_upgrade": "upgrade",
             },
         )
-        stored = read_json(items_path)
-        self.assertEqual(stored.pop("format_version"), 1)
-        self.assertEqual(stored, before_upgrade)
+        self.assertEqual(items_path.read_bytes(), items_before)
         self.assertNotIn('class="format-upgrade"', upgraded)
 
     def test_pack_sources_and_claims_ask_about_one_file_at_a_time(self):
