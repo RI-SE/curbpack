@@ -13,6 +13,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from app.server import Workspace, make_handler
+from checks.defaults import created_curbpack
 from discovery.repos import add_repo, load_repos, save_repos
 from requirements.extract.adapter import ADAPTERS, load_adapter
 from requirements.workspace import extract_section, mark_selected, mark_source_adapter
@@ -86,7 +87,7 @@ class TryDiscoveryUiTest(unittest.TestCase):
                 encoding="utf-8",
             )
             (product / "curbpack.json").write_text(
-                json.dumps({"packs": ["cra-xml-baseline"], "search_hints": {}}),
+                json.dumps(created_curbpack(packs=["cra-xml-baseline"])),
                 encoding="utf-8",
             )
             data = load_repos(root)
@@ -200,7 +201,7 @@ class TryDiscoveryUiTest(unittest.TestCase):
             product.mkdir()
             (product / "docs").mkdir()
             (product / "curbpack.json").write_text(
-                json.dumps({"packs": ["cra-xml-baseline"], "search_hints": {}}),
+                json.dumps(created_curbpack(packs=["cra-xml-baseline"])),
                 encoding="utf-8",
             )
 
