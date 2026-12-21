@@ -192,6 +192,7 @@ def _plain_requirement(requirement_id: str) -> dict:
             "url": "https://example.invalid/cra",
         },
         "references": [{"nr": 1, "locator": "VII.3", "law_text": "Assess the risk."}],
+        "format_version": 1,
     }
 
 

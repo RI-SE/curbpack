@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from common.canonical import version_digest
-from common.jsonio import read_json
 from common.errors import ModelError
+from models.pydantic.requirement import Requirement
 from common.keystore import trust_store
 from common.signing import complete_pack_digest, verify_signature
 from requirements.catalog import ensure_catalog, find_document
@@ -114,7 +114,7 @@ def _signature_rows(directory: Path, pack: dict, requirements: list, trust: dict
         if isinstance(requirement.get("id"), str):
             stored_path = directory / f"{requirement['id']}.json"
             if stored_path.is_file():
-                stored = read_json(stored_path)
+                stored = Requirement.saved_object(stored_path)
         result = verify_signature(
             version_digest(stored),
             stored.get("signed"),

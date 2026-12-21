@@ -43,6 +43,7 @@ def _requirement(requirement_id: str, **overrides) -> dict:
             "url": "https://example.invalid/cra",
         },
         "references": [{"nr": 1, "locator": "VII.3", "law_text": "Assess the risk."}],
+        "format_version": 1,
     }
     document.update(overrides)
     return document

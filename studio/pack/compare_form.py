@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
-from common.canonical import version_digest
 from common.errors import ModelError
 from requirements.compare import extraction_review
 from requirements.workspace import load_working_copy, select_working_copy
@@ -150,37 +150,57 @@ def apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
             )
         mark_selected(ws.root, str(pack["id"]), copied.name)
         return f"/requirements/requirement/{requirement_id}"
-    if adding:
-        if choice.get("requirement") == "new":
+    from studio.pack.pages import page, requirement_upgrade_ask_form
+    from studio.pack.requirement_editor import _requirement_ask_from_form
+
+    ask = _requirement_ask_from_form(form)
+    try:
+        if adding:
+            if choice.get("requirement") == "new":
+                apply_extraction_choices(
+                    destination,
+                    proposal,
+                    [
+                        {
+                            "id": requirement_id,
+                            "fields": [],
+                            "partial": {},
+                            "source_digest": _saved_digest(proposal, requirement_id),
+                            "destination_digest": None,
+                        }
+                    ],
+                    ask=ask,
+                )
+            else:
+                return _list_href(form)
+        elif fields or partial:
             apply_extraction_choices(
                 destination,
                 proposal,
                 [
                     {
                         "id": requirement_id,
-                        "fields": [],
-                        "partial": {},
-                        "source_digest": version_digest(proposed),
-                        "destination_digest": None,
+                        "fields": fields,
+                        "partial": partial,
+                        "source_digest": _saved_digest(proposal, requirement_id),
+                        "destination_digest": _saved_digest(destination, requirement_id),
                     }
                 ],
+                ask=ask,
             )
-        else:
-            return _list_href(form)
-    elif fields or partial:
-        apply_extraction_choices(
-            destination,
-            proposal,
-            [
-                {
-                    "id": requirement_id,
-                    "fields": fields,
-                    "partial": partial,
-                    "source_digest": version_digest(proposed),
-                    "destination_digest": version_digest(current),
-                }
-            ],
-        )
+    except ModelError as exc:
+        if exc.field == "upgrade":
+            from studio.pack.requirement_editor import _upgrade_save_declined
+
+            if _upgrade_save_declined(form):
+                return _list_href(form)
+            asked = dict(form)
+            asked["upgrade_ask"] = ["1"]
+            return page(
+                "Compare",
+                requirement_upgrade_ask_form("/requirements/compare/form/apply", asked),
+            )
+        raise
     return _editor_href(ws, form, requirement_id, destination, pack)
 
 
@@ -258,7 +278,7 @@ def compare_form_model(ws: Workspace, query: dict) -> dict:
             "id": requirement_id,
             "current": {},
             "proposed": proposed,
-            "source_digest": version_digest(proposed),
+            "source_digest": _saved_digest(proposal, requirement_id),
             "destination_digest": None,
             "changed": ["requirement"],
             "addition": True,
@@ -272,8 +292,8 @@ def compare_form_model(ws: Workspace, query: dict) -> dict:
         "id": requirement_id,
         "current": current,
         "proposed": proposed,
-        "source_digest": version_digest(proposed),
-        "destination_digest": version_digest(current),
+        "source_digest": _saved_digest(proposal, requirement_id),
+        "destination_digest": _saved_digest(destination, requirement_id),
         "changed": changed,
     }
 
@@ -308,6 +328,12 @@ def _pair(ws: Workspace, query: dict):
         return destination, proposal
     destination = select_working_copy(ws.root, adapter["pack_id"], destination_name)
     return destination, proposal
+
+
+def _saved_digest(directory, requirement_id: str) -> str:
+    from models.pydantic.requirement import Requirement
+
+    return Requirement.saved_digest(Path(directory) / f"{requirement_id}.json")
 
 
 def _requirement(directory, requirement_id: str) -> dict | None:

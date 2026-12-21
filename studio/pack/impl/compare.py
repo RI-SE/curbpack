@@ -6,7 +6,6 @@ import copy
 import functools
 from pathlib import Path
 
-from common.canonical import version_digest
 from common.errors import ModelError
 from common.store import save_requirement
 from common.validate import validate_requirement
@@ -78,8 +77,8 @@ def extraction_review(working: Path, proposal: Path) -> dict:
         updates.append(
             {
                 "id": requirement_id,
-                "source_digest": version_digest(incoming),
-                "destination_digest": version_digest(current),
+                "source_digest": _saved_digest(proposal, requirement_id),
+                "destination_digest": _saved_digest(working, requirement_id),
                 "fields": fields,
                 "left": _review_object(current),
                 "right": _review_object(incoming),
@@ -91,7 +90,7 @@ def extraction_review(working: Path, proposal: Path) -> dict:
         additions.append(
             {
                 "id": requirement_id,
-                "source_digest": version_digest(incoming),
+                "source_digest": _saved_digest(proposal, requirement_id),
                 "destination_digest": None,
                 "right": _review_object(incoming),
             }
@@ -108,6 +107,7 @@ def apply_extraction_choices(
     working: Path,
     proposal: Path,
     choices: list[dict],
+    ask=None,
 ) -> None:
     """Copy the chosen proposal fields into the working copy.
 
@@ -136,6 +136,7 @@ def apply_extraction_choices(
                 {"requirement": incoming},
                 source_digest=choice["source_digest"],
                 destination_digest=None,
+                ask=ask,
             )
             continue
         unknown = sorted((set(names) | set(partial)) - EDITABLE)
@@ -171,6 +172,7 @@ def apply_extraction_choices(
             edits,
             source_digest=choice["source_digest"],
             destination_digest=choice["destination_digest"],
+            ask=ask,
         )
 
 
@@ -194,12 +196,13 @@ def apply_transfer(
     *,
     source_digest: str,
     destination_digest: str | None,
+    ask=None,
 ) -> None:
     """Write one confirmed transfer into the destination working copy."""
     _refuse_published(destination)
     _source_pack, source_requirements = load_working_copy(source)
     source_requirement = _by_id(source_requirements, requirement_id)
-    if source_requirement is None or version_digest(source_requirement) != source_digest:
+    if source_requirement is None or _saved_digest(source, requirement_id) != source_digest:
         raise ModelError(
             f"requirement {requirement_id}",
             "version",
@@ -214,17 +217,27 @@ def apply_transfer(
                 "version",
                 "no destination requirement",
             )
-    elif version_digest(existing) != destination_digest:
+    elif _saved_digest(destination, requirement_id) != destination_digest:
         raise ModelError(
             f"requirement {requirement_id}",
             "version",
             "the destination digest read before this transfer",
         )
     transferred = _transferred(pack, requirements, existing, requirement_id, fields)
+    path = destination / f"{requirement_id}.json"
+    before = path.read_bytes() if path.is_file() else b""
     if existing is None:
         save_requirement(destination, transferred)
-        return
-    save_working_requirement(destination, transferred, expected_digest=destination_digest)
+    else:
+        save_working_requirement(
+            destination, transferred, expected_digest=destination_digest, ask=ask
+        )
+    if path.is_file() and path.read_bytes() == before and transferred != existing:
+        raise ModelError(
+            f"requirement {requirement_id}",
+            "upgrade",
+            "an answer before this older requirement is saved",
+        )
 
 
 _MISSING = object()
@@ -336,6 +349,8 @@ def _transferred(pack: dict, requirements: list[dict], existing: dict | None, re
 def _changed_fields(left: dict, right: dict) -> list[str]:
     fields = []
     for key in sorted(set(left) | set(right)):
+        if key == "format_version":
+            continue
         if left.get(key) != right.get(key):
             fields.append(key)
     if _source_args(left) != _source_args(right):
@@ -400,6 +415,12 @@ def _locator_edges(lefts: dict[str, dict], rights: dict[str, dict]):
                 continue
             edges.add(pair)
     return ambiguous, edges
+
+
+def _saved_digest(directory: Path, requirement_id: str) -> str:
+    from models.pydantic.requirement import Requirement
+
+    return Requirement.saved_digest(directory / f"{requirement_id}.json")
 
 
 def _group_edges(edges: set[tuple[str, str]]):

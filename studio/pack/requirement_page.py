@@ -13,7 +13,9 @@ def _lines(values) -> str:
     return "\n".join(str(item) for item in values)
 
 
-def requirement_page(requirement: dict, reading: dict, message: str = "", error: str = "") -> bytes:
+def requirement_page(
+    requirement: dict, reading: dict, message: str = "", error: str = "", query: dict | None = None
+) -> bytes:
     source = requirement.get("source") or {}
     hints = requirement.get("discovery_hints") or {}
     law = ""
@@ -22,10 +24,15 @@ def requirement_page(requirement: dict, reading: dict, message: str = "", error:
         law = requirement["references"][0].get("law_text") or ""
         locator = requirement["references"][0].get("locator") or ""
     sources = "\n".join(item.get("source", "") for item in (hints.get("sources") or []) if isinstance(item, dict))
+    from studio.pack.pages import requirement_upgrade_ask_form
+
+    query = query or {}
+    action = "/publish" if (query.get("publish_ask") or [""])[0] == "1" else "/requirement"
     body = f"""
 <h1>{html.escape(requirement.get('id', 'Requirement'))}</h1>
 {_flash(message, error)}
 {_reading(reading)}
+{requirement_upgrade_ask_form(action, query)}
 <div class="card">
 <p>Locator <code>{html.escape(locator)}</code></p>
 <pre>{html.escape(law)}</pre>

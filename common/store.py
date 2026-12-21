@@ -91,29 +91,64 @@ def _safe_id(value: str, object_name: str) -> str:
     return value
 
 
-def save_requirement(directory: Path, requirement: dict, *, published: bool = False) -> Path:
+def _requirement_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_requirement(
+    directory: Path, requirement: dict, *, published: bool = False, ask=None
+) -> Path:
+    """Write a Requirement file through Requirement. An unchanged file is left alone."""
+    from models.pydantic.requirement import Requirement
+
     checked = validate_requirement(requirement, published=published)
     path = directory / f"{_safe_id(checked['id'], 'requirement')}.json"
-    write_json(path, stamp_saved_document(checked))
+    if path.is_file():
+        model, _read_version, _current_version = read_requirement(path, published=False)
+        if _requirement_fields(model.model_dump()) == _requirement_fields(checked):
+            return path
+        for name in Requirement.model_fields:
+            if name in {"format_version", "signed"}:
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        saved_signed = Requirement.saved_object(path).get("signed")
+        if "signed" in checked and checked.get("signed") != saved_signed:
+            model.signed = checked["signed"]
+        elif model.signed is not None:
+            model.signed = None
+            model.model_fields_set.discard("signed")
+        model.save(ask=ask)
+        return path
+    shaped = Requirement._shape(checked, sealed=False, published=published)
+    model = Requirement.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
     return path
 
 
 def read_requirement(path: Path, *, published: bool = False):
-    """Load a requirement as Requirement. validate_requirement and Requirement both accept the raw dict."""
+    """Load a Requirement file as Requirement. Does not write.
+
+    Returns (Requirement, stored_version, current_version). Callers that need a
+    dict use load_requirement or model_dump().
+    """
     from models.pydantic.requirement import Requirement
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("requirement", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    validate_requirement(raw, published=published)
-    model = Requirement._load(raw, sealed=False, published=published)
+    model = Requirement.from_file(path, published=published)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_requirement(path: Path, *, published: bool = False) -> dict:
-    model, _read_version, _current_version = read_requirement(path, published=published)
-    return model.model_dump()
+    from models.pydantic.requirement import Requirement
+
+    read_requirement(path, published=published)
+    return Requirement.saved_object(path)
 
 
 def _pack_fields(document: dict) -> dict:

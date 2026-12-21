@@ -124,12 +124,20 @@ class FormatLoadTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_requirement_loads_as_version_1_until_save(self):
-        self._round_trip(
-            _requirement(),
-            "REQ-A.json",
-            read_requirement,
-            lambda path, loaded: save_requirement(path.parent, loaded),
-        )
+        document = _requirement()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "REQ-A.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_requirement(path)
+        dumped = loaded.model_dump()
+        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(read_version, 0)
+        self.assertEqual(current_version, 1)
+        self.assertEqual(path.read_bytes(), before)
+        save_requirement(path.parent, dumped)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_claim_loads_as_version_1_until_save(self):
         self._round_trip(

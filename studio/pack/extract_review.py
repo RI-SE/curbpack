@@ -51,7 +51,7 @@ def _extract_review_model(ws: Workspace, query: dict) -> dict:
     return review
 
 
-def _apply_extraction_review(ws: Workspace, form: dict) -> str:
+def _apply_extraction_review(ws: Workspace, form: dict) -> str | bytes:
     from app.server import _active_adapter, _locate_repo_pack
 
     adapter = _active_adapter(ws)
@@ -148,7 +148,41 @@ def _apply_extraction_review(ws: Workspace, form: dict) -> str:
             + quote(destination_name)
             + "&kept=1"
         )
-    apply_extraction_choices(destination_dir, proposal_dir, choices)
+    from studio.pack.pages import page, requirement_upgrade_ask_form
+    from studio.pack.requirement_editor import _requirement_ask_from_form
+
+    try:
+        apply_extraction_choices(
+            destination_dir,
+            proposal_dir,
+            choices,
+            ask=_requirement_ask_from_form(form),
+        )
+    except ModelError as exc:
+        if exc.field == "upgrade":
+            from studio.pack.requirement_editor import _upgrade_save_declined
+
+            if _upgrade_save_declined(form):
+                if return_pack:
+                    return (
+                        "/requirements?document="
+                        + quote(return_pack, safe="")
+                        + "&repo="
+                        + quote(return_repo, safe="")
+                    )
+                return (
+                    "/requirements/extract/review?proposal="
+                    + quote(proposal_name)
+                    + "&destination="
+                    + quote(destination_name)
+                )
+            asked = dict(form)
+            asked["upgrade_ask"] = ["1"]
+            return page(
+                "Compare",
+                requirement_upgrade_ask_form("/requirements/extract/review", asked),
+            )
+        raise
     if return_pack:
         return (
             "/requirements?document="

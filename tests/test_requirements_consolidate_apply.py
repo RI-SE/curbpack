@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.server import Workspace, make_handler
 from common.canonical import version_digest
-from common.store import save_requirement
+from common.store import load_requirement, save_requirement
 from requirements.editing import apply_edits
 from requirements.extract.pipeline import draft_pack, extract_annex_vii_risk
 from requirements.workspace import create_extraction_copy, mark_selected
@@ -75,8 +75,8 @@ class ConsolidateApplyPostTest(unittest.TestCase):
                 ("ref_law_text", right["references"][0]["law_text"]),
                 ("digest_id", "CRA-ANNEX-VII-RISK"),
                 ("digest_id", "FIXTURE-VII-1A"),
-                ("digest_value", version_digest(left)),
-                ("digest_value", version_digest(right)),
+                ("digest_value", version_digest(load_requirement(copy_dir / "CRA-ANNEX-VII-RISK.json"))),
+                ("digest_value", version_digest(load_requirement(copy_dir / "FIXTURE-VII-1A.json"))),
             ]
             try:
                 with self.assertRaises(AssertionError) as missing:

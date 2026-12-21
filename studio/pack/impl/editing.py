@@ -12,15 +12,11 @@ from pathlib import Path
 
 from common.canonical import pack_directory_digest, version_digest
 from common.errors import ModelError
-from common.jsonio import read_json, write_json
 from common.signing import read_digest, sign_object, signed_block
 from common.store import (
-    CURRENT_FORMAT_VERSION,
     load_pack,
-    load_requirement,
     read_requirement,
     save_pack,
-    save_requirement,
 )
 from common.validate import validate_pack, validate_requirement
 
@@ -67,24 +63,49 @@ def assign_reference_numbers(references: list[dict]) -> list[dict]:
     return numbered
 
 
-def save_working_requirement(directory: Path, requirement: dict, *, expected_digest: str) -> Path:
+def save_working_requirement(
+    directory: Path, requirement: dict, *, expected_digest: str, ask=None
+) -> Path:
+    """Save a working Requirement through Requirement. An unchanged file is left alone."""
+    from models.pydantic.requirement import Requirement
+
     _refuse_published_directory(directory)
     path = directory / f"{requirement['id']}.json"
-    read_version = CURRENT_FORMAT_VERSION
+    checked = validate_requirement(requirement)
     if path.is_file():
-        _existing, read_version, _current = read_requirement(path)
-        if version_digest(read_json(path)) != expected_digest:
+        if version_digest(Requirement.saved_object(path)) != expected_digest:
             raise ModelError(
                 f"requirement {requirement.get('id', '?')}",
                 "version",
                 "the digest read before this save",
             )
-    if read_version < CURRENT_FORMAT_VERSION:
-        checked = validate_requirement(requirement)
-        checked.pop("format_version", None)
-        write_json(path, checked)
+        model, _read_version, _current = read_requirement(path)
+        if {key: value for key, value in model.model_dump().items() if key != "format_version"} == {
+            key: value for key, value in checked.items() if key != "format_version"
+        }:
+            return path
+        for name in Requirement.model_fields:
+            if name in {"format_version", "signed"}:
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        saved_signed = Requirement.saved_object(path).get("signed")
+        if "signed" in checked and checked.get("signed") != saved_signed:
+            model.signed = checked["signed"]
+        elif model.signed is not None:
+            model.signed = None
+            model.model_fields_set.discard("signed")
+        model.save(ask=ask)
         return path
-    return save_requirement(directory, requirement)
+    shaped = Requirement._shape(checked, sealed=False)
+    model = Requirement.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
+    return path
 
 
 def _refuse_published_directory(directory: Path) -> None:
@@ -149,6 +170,7 @@ def publish_requirement(requirement: dict, *, name: str, private_key: bytes, at:
             "absent when publishing; this is a local working copy",
         )
     document = validate_requirement(requirement, published=False)
+    document["format_version"] = 1
     signed = sign_object(document, name=name, private_key=private_key, at=at)
     return validate_requirement(signed, published=True)
 
@@ -188,5 +210,6 @@ def approve_working_copy(requirement: dict, *, name: str, private_key: bytes, at
             "origin",
             "present on a local working copy before approval",
         )
+    document["format_version"] = 1
     signed = sign_object(document, name=name, private_key=private_key, at=at)
     return validate_requirement(signed, published=False)

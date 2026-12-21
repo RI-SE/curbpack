@@ -58,6 +58,7 @@ def _editor_model(ws: Workspace, requirement_id: str, query: dict) -> dict:
     from urllib.parse import quote, urlencode
 
     from studio.format_prompt import compatibility_form
+    from models.pydantic.requirement import Requirement
 
     next_pairs = []
     for key in ("repo", "pack", "timestamp"):
@@ -80,9 +81,12 @@ def _editor_model(ws: Workspace, requirement_id: str, query: dict) -> dict:
             },
         ),
         "requirement": requirement,
-        "expected_digest": version_digest(read_json(directory / f"{requirement_id}.json")),
+        "upgrade_ask": _requirement_upgrade_ask_form(requirement_id, query),
+        "expected_digest": version_digest(
+            Requirement.saved_object(directory / f"{requirement_id}.json")
+        ),
         "reading": read_signature(
-            read_json(directory / f"{requirement_id}.json"),
+            Requirement.saved_object(directory / f"{requirement_id}.json"),
             trust,
             what="requirement",
         ),
@@ -180,11 +184,76 @@ def _ownership_claims(ws: Workspace, query: dict, requirement: dict) -> dict:
 
 
 def _editor_message(query: dict) -> str:
+    if (query.get("upgrade_ask") or [""])[0]:
+        return "This requirement is an older format. Save it in the current format?"
     if (query.get("saved") or [""])[0]:
         return "Saved."
     if (query.get("signed") or [""])[0]:
         return "Signed with the local Ed25519 key."
     return ""
+
+
+def _requirement_upgrade_ask_form(requirement_id: str, query: dict) -> str:
+    from html import escape
+    from urllib.parse import quote
+
+    if (query.get("upgrade_ask") or [""])[0] != "1":
+        return ""
+    hidden = []
+    for key, values in query.items():
+        if key in {"upgrade_ask", "saved", "signed"}:
+            continue
+        for value in values:
+            hidden.append(
+                f'<input type="hidden" name="{escape(str(key))}" value="{escape(str(value), quote=True)}">'
+            )
+    action = f"/requirements/requirement/{quote(requirement_id, safe='')}"
+    if (query.get("sign_ask") or [""])[0] == "1":
+        action += "/sign"
+    return (
+        f'<form method="post" action="{action}">'
+        + "".join(hidden)
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+
+
+def _upgrade_save_declined(form: dict) -> bool:
+    from models.pydantic import base as document_base
+
+    if document_base._SESSION_DECLINE:
+        return True
+    return (form.get("upgrade") or [""])[0].strip() == "0" or (
+        form.get("revert") or [""]
+    )[0].strip() == "1"
+
+
+def _requirement_ask_from_form(form: dict):
+    from models.pydantic import base as document_base
+
+    if document_base._ASK is not None:
+        return None
+    answer = (form.get("upgrade") or [""])[0].strip()
+    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
+    revert = (form.get("revert") or [""])[0].strip() == "1"
+
+    def ask(dialog: dict) -> dict:
+        if answer == "1":
+            return {"upgrade": True, "stop_asking": stop, "revert": False}
+        if answer == "0":
+            return {
+                "upgrade": False,
+                "stop_asking": stop,
+                "revert": revert and bool(dialog.get("can_revert")),
+            }
+        return {}
+
+    return ask
 
 
 def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> str | bytes:
@@ -207,7 +276,9 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
                 cancel = f"{cancel}?{query}"
             return ownership_confirmation_page(requirement_id, form, cancel)
         expected = (form.get("expected_digest") or [""])[0]
-        if version_digest(read_json(directory / f"{requirement_id}.json")) != expected:
+        from models.pydantic.requirement import Requirement
+
+        if version_digest(Requirement.saved_object(directory / f"{requirement_id}.json")) != expected:
             raise ModelError(
                 f"requirement {requirement_id}",
                 "version",
@@ -228,10 +299,14 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
             raise
         return f"/requirements/requirement/{quote(requirement_id, safe='')}?saved=1"
     edited = apply_edits(requirement, _edits_from_form(requirement, form))
+    path = directory / f"{requirement_id}.json"
+    before = path.read_bytes() if path.is_file() else b""
+    unchanged = edited == requirement
     save_working_requirement(
         directory,
         edited,
         expected_digest=(form.get("expected_digest") or [""])[0],
+        ask=_requirement_ask_from_form(form),
     )
     extra = _pack_query(form) or _open_copy_query(form)
     kept = []
@@ -241,6 +316,21 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
             kept.append(f"{key}={quote(value, safe='')}")
     if kept:
         extra = f"{extra}&{'&'.join(kept)}" if extra else "&".join(kept)
+    wrote = path.is_file() and path.read_bytes() != before
+    declined = _upgrade_save_declined(form)
+    if not wrote and not declined and not unchanged:
+        from studio.pack.pages import editor_page
+
+        asked = {
+            key: list(values)
+            for key, values in form.items()
+            if key not in {"upgrade", "stop_asking", "revert"}
+        }
+        asked["upgrade_ask"] = ["1"]
+        return editor_page(_editor_model(ws, requirement_id, asked))
+    if not wrote:
+        suffix = f"?{extra}" if extra else ""
+        return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&saved=1" if extra else "?saved=1"
     return f"/requirements/requirement/{requirement_id}{suffix}"
 
@@ -326,7 +416,9 @@ def _edits_from_form(requirement: dict, form: dict) -> dict:
     return edits
 
 
-def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str:
+def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str | bytes:
+    from urllib.parse import quote
+
     from app.server import _now, _open_requirement, _pack_query
 
     directory, _pack, requirement = _open_requirement(ws, requirement_id, form)
@@ -338,12 +430,31 @@ def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str:
         signed = approve_working_copy(requirement, name=name, private_key=private, at=_now())
     else:
         signed = publish_requirement(requirement, name=name, private_key=private, at=_now())
+    path = directory / f"{requirement_id}.json"
+    before = path.read_bytes() if path.is_file() else b""
     save_working_requirement(
         directory,
         signed,
         expected_digest=(form.get("expected_digest") or [""])[0],
+        ask=_requirement_ask_from_form(form),
     )
     extra = _pack_query(form)
+    wrote = path.is_file() and path.read_bytes() != before
+    declined = _upgrade_save_declined(form)
+    if not wrote and not declined:
+        from studio.pack.pages import editor_page
+
+        asked = {
+            key: list(values)
+            for key, values in form.items()
+            if key not in {"upgrade", "stop_asking", "revert"}
+        }
+        asked["upgrade_ask"] = ["1"]
+        asked["sign_ask"] = ["1"]
+        return editor_page(_editor_model(ws, requirement_id, asked))
+    if not wrote:
+        suffix = f"?{extra}" if extra else ""
+        return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&signed=1" if extra else "?signed=1"
     return f"/requirements/requirement/{requirement_id}{suffix}"
 

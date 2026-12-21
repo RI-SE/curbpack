@@ -188,8 +188,8 @@ class CompareTransferTest(unittest.TestCase):
             destination,
             "CRA-ANNEX-VII-RISK",
             {"remediation_hint": "from the source"},
-            source_digest=version_digest(source_requirement),
-            destination_digest=version_digest(destination_requirement),
+            source_digest=version_digest(load_requirement(source / "CRA-ANNEX-VII-RISK.json")),
+            destination_digest=version_digest(load_requirement(destination / "CRA-ANNEX-VII-RISK.json")),
         )
         saved = load_requirement(destination / "CRA-ANNEX-VII-RISK.json")
         self.assertEqual(saved["remediation_hint"], "from the source")
@@ -214,7 +214,7 @@ class CompareTransferTest(unittest.TestCase):
                 destination,
                 "CRA-ANNEX-VII-RISK",
                 {"remediation_hint": "from the source"},
-                source_digest=version_digest(source_requirement),
+                source_digest=version_digest(load_requirement(source / "CRA-ANNEX-VII-RISK.json")),
                 destination_digest=stale,
             )
         self.assertEqual(_bytes(destination), before_destination)
@@ -237,7 +237,7 @@ class CompareTransferTest(unittest.TestCase):
                 published,
                 "CRA-ANNEX-VII-RISK",
                 {"remediation_hint": "from the source"},
-                source_digest=version_digest(source_requirement),
+                source_digest=version_digest(load_requirement(source / "CRA-ANNEX-VII-RISK.json")),
                 destination_digest=None,
             )
         self.assertEqual(marker.read_bytes(), before)

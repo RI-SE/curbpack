@@ -53,6 +53,8 @@ def _compare_model(ws: Workspace, query: dict) -> dict:
         "right": right,
         "diff": None,
         "can_transfer": False,
+        "upgrade_ask": "",
+        "query": query,
     }
     if left and right:
         left_dir = _resolve_compare_ref(ws.root, pack_id, left)
@@ -116,7 +118,6 @@ def _resolve_compare_ref(root: Path, pack_id: str, ref: str) -> Path:
 def _apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
-    from common.canonical import version_digest
     from requirements.ownership import in_target_namespace, take_ownership
     from requirements.workspace import load_working_copy, mark_selected
     from studio.pack.pages import ownership_confirmation_page
@@ -145,7 +146,9 @@ def _apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
                 "/requirements/compare",
                 action="/requirements/compare/apply",
             )
-        if version_digest(requirement) != destination_digest:
+        from models.pydantic.requirement import Requirement
+
+        if Requirement.saved_digest(destination / f"{requirement_id}.json") != destination_digest:
             raise ModelError(
                 f"requirement {requirement_id}",
                 "version",
@@ -172,12 +175,41 @@ def _apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
             + "&right="
             + quote(copied.name, safe="")
         )
-    apply_transfer(
-        source,
-        destination,
-        (form.get("requirement_id") or [""])[0].strip(),
-        {field: (form.get("value") or [""])[0]},
-        source_digest=(form.get("source_digest") or [""])[0],
-        destination_digest=destination_digest or None,
+    from studio.pack.pages import compare_page
+    from studio.pack.requirement_editor import (
+        _requirement_ask_from_form,
+        _upgrade_save_declined,
     )
+
+    try:
+        apply_transfer(
+            source,
+            destination,
+            (form.get("requirement_id") or [""])[0].strip(),
+            {field: (form.get("value") or [""])[0]},
+            source_digest=(form.get("source_digest") or [""])[0],
+            destination_digest=destination_digest or None,
+            ask=_requirement_ask_from_form(form),
+        )
+    except ModelError as exc:
+        if exc.field == "upgrade":
+            if _upgrade_save_declined(form):
+                return (
+                    "/requirements/compare?left="
+                    + quote(source_ref, safe="")
+                    + "&right="
+                    + quote(destination_ref, safe="")
+                )
+            asked = {
+                key: list(values)
+                for key, values in form.items()
+                if key not in {"upgrade", "stop_asking", "revert"}
+            }
+            asked["left"] = [source_ref]
+            asked["right"] = [destination_ref]
+            asked["source"] = [source_ref]
+            asked["destination"] = [destination_ref]
+            asked["upgrade_ask"] = ["1"]
+            return compare_page(_compare_model(ws, asked))
+        raise
     return f"/requirements/compare?left={source_ref}&right={destination_ref}"
