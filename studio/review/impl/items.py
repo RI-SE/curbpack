@@ -1740,8 +1740,18 @@ def _newest_signed(directory: Path, *patterns: str) -> Path | None:
             if not path.is_file():
                 continue
             try:
-                document = read_json(path)
-            except (OSError, ValueError):
+                if path.name == "review-report.json" or (
+                    path.name.startswith("review-report_")
+                    and path.name.endswith(".json")
+                    and not path.name.endswith(".items.json")
+                    and not path.name.endswith(".remedy.json")
+                ):
+                    from review.compile import load_report
+
+                    document = load_report(path)
+                else:
+                    document = read_json(path)
+            except (ModelError, OSError, ValueError):
                 continue
             if not _snapshot_name(path.name) and path.name not in {"review-report.json", "remedy-report.json"}:
                 continue
@@ -1769,7 +1779,9 @@ def _newest_sealed_review(directory: Path) -> tuple[Path, Path] | None:
     signed = []
     for report_path, items_path in pairs:
         try:
-            report = read_json(report_path)
+            from review.compile import load_report
+
+            report = load_report(report_path)
             items = read_items_document(items_path)
         except (ModelError, OSError, ValueError):
             continue

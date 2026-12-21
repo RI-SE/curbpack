@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 from curbcheck.api import reports_dir, results_dir
 from common.errors import ModelError
-from common.jsonio import read_json
 from common.keystore import load_or_create_key, trust_store
 from common.store import load_claims, load_run_result
 from discovery.door import repo_claims_dir
@@ -109,7 +108,7 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
     write_report(out, report)
     if str(decision).strip():
         try:
-            save_report_update(out, decision=decision, assessments=None)
+            save_report_update(out, decision=decision, assessments=None, ask=items_ask_from_form(form))
         except ModelError as exc:
             if previous is None:
                 out.unlink(missing_ok=True)
@@ -134,6 +133,7 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
                 trust=trust_store(ws.keys),
                 items=load_items(items_home(repo, Path(run_path))),
                 ask=_claim_ask_from_form(form),
+                report_ask=items_ask_from_form(form),
             )
             pending = pending_claim_ids(load_report(out), claims_dir, trust_store(ws.keys))
         except ModelError as exc:
@@ -332,13 +332,28 @@ def _save_review_decision(ws: Workspace, form: dict) -> str | bytes:
         raise ModelError("review", "report", "a review-report file under that repository's reports_dir")
     path = Path(report_path)
     assessments = assessments_from_form(form)
+    from studio.compile.impl.report import (
+        report_upgrade_ask_html,
+        report_upgrade_stopped,
+        report_write_needs_ask,
+    )
+    from studio.review.impl.items import items_ask_from_form
+
+    before_report = path.read_bytes() if path.is_file() else b""
     save_report_update(
         path,
         decision=(form.get("decision") or [""])[0],
         assessments=assessments,
+        ask=items_ask_from_form(form),
     )
+    if report_write_needs_ask(path, before_report, form):
+        return report_upgrade_ask_html(form, "/review")
+    if report_upgrade_stopped(path, before_report, form):
+        return (
+            f"/review?repo={quote(repo_id, safe='')}&report={quote(report_path, safe='')}"
+        )
     if assessments:
-        from studio.review.impl.items import items_ask_from_form, items_home, items_upgrade_ask_html, items_write_needs_ask
+        from studio.review.impl.items import items_home, items_upgrade_ask_html, items_write_needs_ask
 
         items_path = items_home(repo, path)
         before_items = items_path.read_bytes() if items_path.is_file() else b""
@@ -372,6 +387,14 @@ def _sign_review(ws: Workspace, form: dict) -> str | bytes:
         from studio.review.impl.retire import pending_claim_ids
 
         claims_dir = repo_claims_dir(repo)
+        from studio.compile.impl.report import (
+            report_upgrade_ask_html,
+            report_upgrade_stopped,
+            report_write_needs_ask,
+        )
+        from studio.review.impl.items import items_ask_from_form
+
+        before_report = Path(report_path).read_bytes()
         save_report_signature(
             Path(report_path),
             name=name,
@@ -382,7 +405,14 @@ def _sign_review(ws: Workspace, form: dict) -> str | bytes:
             trust=trust_store(ws.keys),
             items=_workspace_items(repo, Path(report_path)),
             ask=_claim_ask_from_form(form),
+            report_ask=items_ask_from_form(form),
         )
+        if report_write_needs_ask(Path(report_path), before_report, form):
+            return report_upgrade_ask_html(form, "/review/sign")
+        if report_upgrade_stopped(Path(report_path), before_report, form):
+            return (
+                f"/review?repo={quote(repo_id, safe='')}&report={quote(report_path, safe='')}"
+            )
         report = load_report(Path(report_path))
         pending = pending_claim_ids(report, claims_dir, trust_store(ws.keys))
         if pending and not _claim_save_declined(form):
@@ -984,8 +1014,6 @@ def _remedy_reference(directory: Path | None, source: str) -> dict:
     """The Check directory and the signed Review this remediation closes."""
     from studio.review.impl.items import _newest_signed
 
-    from common.jsonio import read_json
-
     run = directory.name if directory is not None else Path(source).name
     review = ""
     reviewer = ""
@@ -995,8 +1023,8 @@ def _remedy_reference(directory: Path | None, source: str) -> dict:
         if newest is not None:
             review = newest.name
             try:
-                report = read_json(newest)
-            except (OSError, ValueError):
+                report = load_report(newest)
+            except (ModelError, OSError, ValueError):
                 report = None
             signed = report.get("signed") if isinstance(report, dict) else None
             if isinstance(signed, dict):

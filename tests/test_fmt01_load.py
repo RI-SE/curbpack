@@ -212,7 +212,19 @@ class FormatLoadTest(unittest.TestCase):
             requirements=[_requirement()],
             claims=[claim],
         )
-        self._round_trip(report, "review-report_20261126T080000Z.json", read_review_report, lambda path, loaded: write_report(path, loaded))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "review-report_20261126T080000Z.json"
+        write_json(path, report)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_review_report(path)
+        dumped = loaded.model_dump()
+        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(read_version, 0)
+        self.assertEqual(current_version, 1)
+        self.assertEqual(path.read_bytes(), before)
+        write_report(path, dumped)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_remedy_report_loads_as_version_1_and_is_not_rewritten(self):
         private, _public = generate_keypair()
