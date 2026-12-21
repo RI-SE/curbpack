@@ -139,7 +139,7 @@ class RetireAssessmentTest(unittest.TestCase):
                 item["decision"] = "must_fix"
                 item["comment"] = "The check does not cover the requirement."
         private, public = generate_keypair()
-        sealed = save_report_signature(
+        sealed, _outcome = save_report_signature(
             path,
             name="Ada Reviewer",
             private_key=private,
@@ -207,7 +207,7 @@ class RetireOnSignTest(unittest.TestCase):
         return report
 
     def _sign(self):
-        return save_report_signature(
+        sealed, _outcome = save_report_signature(
             self.report_path,
             name="Ada Reviewer",
             private_key=self.private,
@@ -215,6 +215,7 @@ class RetireOnSignTest(unittest.TestCase):
             claims_dir=self.claims,
             trust=self.trust,
         )
+        return sealed
 
     def test_signing_without_removal_leaves_the_claim_file(self):
         requirement = _requirement()

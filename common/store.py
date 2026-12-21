@@ -91,44 +91,22 @@ def _safe_id(value: str, object_name: str) -> str:
     return value
 
 
-def _requirement_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
 def save_requirement(
     directory: Path, requirement: dict, *, published: bool = False, ask=None
-) -> Path:
-    """Write a Requirement file through Requirement. An unchanged file is left alone."""
+) -> str:
+    """Write a Requirement file through Requirement. Returns the Document.save result."""
     from models.pydantic.requirement import Requirement
 
     checked = validate_requirement(requirement, published=published)
     path = directory / f"{_safe_id(checked['id'], 'requirement')}.json"
-    if path.is_file():
-        model, _read_version, _current_version = read_requirement(path, published=False)
-        if _requirement_fields(model.model_dump()) == _requirement_fields(checked):
-            return path
-        for name in Requirement.model_fields:
-            if name in {"format_version", "signed"}:
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        saved_signed = Requirement.saved_object(path).get("signed")
-        if "signed" in checked and checked.get("signed") != saved_signed:
-            model.signed = checked["signed"]
-        elif model.signed is not None:
-            model.signed = None
-            model.model_fields_set.discard("signed")
-        model.save(ask=ask)
-        return path
     shaped = Requirement._shape(checked, sealed=False, published=published)
-    model = Requirement.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    model.save(path)
-    return path
+    return Requirement.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: Requirement.from_file(path, published=False),
+        signed_aware=True,
+    )
 
 
 def read_requirement(path: Path, *, published: bool = False):
@@ -151,36 +129,20 @@ def load_requirement(path: Path, *, published: bool = False) -> dict:
     return Requirement.saved_object(path)
 
 
-def _pack_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def save_pack(directory: Path, pack: dict, *, sealed: bool = False) -> Path:
-    """Write pack.json through Pack. An unchanged file is left alone."""
+def save_pack(directory: Path, pack: dict, *, sealed: bool = False, ask=None) -> str:
+    """Write pack.json through Pack. Returns the Document.save result."""
     from models.pydantic.pack import Pack
 
     checked = validate_pack(pack, sealed=sealed)
     path = directory / "pack.json"
-    if path.is_file():
-        model, _read_version, _current_version = read_pack(path, sealed=sealed)
-        if _pack_fields(model.model_dump()) == _pack_fields(checked):
-            return path
-        for name in Pack.model_fields:
-            if name == "format_version":
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        model.save()
-        return path
     shaped = Pack._shape(checked, sealed=sealed)
-    model = Pack.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    model.save(path)
-    return path
+    return Pack.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: Pack.from_file(path, sealed=sealed),
+        signed_aware=True,
+    )
 
 
 def read_pack(path: Path, *, sealed: bool = False):
@@ -201,42 +163,20 @@ def load_pack(path: Path, *, sealed: bool = False) -> dict:
     return model.model_dump()
 
 
-def _claim_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def save_claim(directory: Path, claim: dict, *, ask=None) -> Path:
-    """Write a Claim file through Claim. An unchanged file is left alone."""
+def save_claim(directory: Path, claim: dict, *, ask=None) -> str:
+    """Write a Claim file through Claim. Returns the Document.save result."""
     from models.pydantic.claim import Claim
 
     checked = validate_claim(claim)
     path = directory / f"{_safe_id(checked['id'], 'claim')}.json"
-    if path.is_file():
-        model, _read_version, _current_version = read_claim(path)
-        if _claim_fields(model.model_dump()) == _claim_fields(checked):
-            return path
-        for name in Claim.model_fields:
-            if name in {"format_version", "signed"}:
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        saved_signed = Claim.saved_object(path).get("signed")
-        if "signed" in checked and checked.get("signed") != saved_signed:
-            model.signed = checked["signed"]
-        elif model.signed is not None:
-            model.signed = None
-            model.model_fields_set.discard("signed")
-        model.save(ask=ask)
-        return path
     shaped = Claim._shape(checked, sealed=False)
-    model = Claim.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    model.save(path)
-    return path
+    return Claim.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: Claim.from_file(path),
+        signed_aware=True,
+    )
 
 
 def read_claim(path: Path, *, extra_checks: dict | None = None):
@@ -271,36 +211,19 @@ def load_claims(directory: Path, *, extra_checks: dict | None = None) -> list[di
     return claims
 
 
-def _run_result_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def save_run_result(path: Path, result: dict, *, ask=None) -> Path:
-    """Write a run-result file through RunResult. An unchanged file is left alone."""
+def save_run_result(path: Path, result: dict, *, ask=None) -> str:
+    """Write a run-result file through RunResult. Returns the Document.save result."""
     from models.pydantic.run_result import RunResult
 
     checked = validate_run_result(result)
     path = Path(path)
-    if path.is_file():
-        model, _read_version, _current_version = read_run_result(path)
-        if _run_result_fields(model.model_dump()) == _run_result_fields(checked):
-            return path
-        for name in RunResult.model_fields:
-            if name == "format_version":
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        model.save(ask=ask)
-        return path
     shaped = RunResult._shape(checked, sealed=False)
-    model = RunResult.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    model.save(path)
-    return path
+    return RunResult.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: RunResult.from_file(path),
+    )
 
 
 def read_run_result(path: Path):

@@ -309,47 +309,21 @@ def load_items(path: Path) -> list[dict]:
     return [row for row in document["items"] if isinstance(row, dict)]
 
 
-def _review_items_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def save_review_items(path: Path, document: dict, *, ask=None) -> None:
-    """Write review items through ReviewItems. An unchanged file is left alone."""
+def save_review_items(path: Path, document: dict, *, ask=None) -> str:
+    """Write review items through ReviewItems. Returns the Document.save result."""
     from models.pydantic.review_items import ReviewItems
 
     rows = document.get("items") if isinstance(document, dict) else None
     if not isinstance(rows, list):
         raise ModelError("review_items", "items", "a list")
     path = Path(path)
-    ReviewItems._shape(document, sealed=False)
-    if path.is_file():
-        model, _read_version, _current_version = read_review_items(path)
-        if _review_items_fields(model.model_dump()) == _review_items_fields(document):
-            return
-        current = model.model_dump()
-        extra = getattr(model, "__pydantic_extra__", None)
-        for name in list(current):
-            if name == "format_version" or name in document:
-                continue
-            if extra is not None and name in extra:
-                extra.pop(name, None)
-                model.__dict__.pop(name, None)
-            elif name in ReviewItems.model_fields:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        for name, value in document.items():
-            if name == "format_version":
-                continue
-            setattr(model, name, value)
-        model._set_private("_dirty", True)
-        model.save(ask=ask)
-        return
     shaped = ReviewItems._shape(document, sealed=False)
-    model = ReviewItems.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    model.save(path)
+    return ReviewItems.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: ReviewItems.from_file(path),
+    )
 
 
 def write_items(
@@ -359,7 +333,7 @@ def write_items(
     signed: dict | None = None,
     marker: dict | None = None,
     ask=None,
-) -> None:
+) -> str:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     kept: dict = {}
@@ -391,7 +365,7 @@ def write_items(
     document: dict = {"items": items, **kept}
     if signed is not None:
         document["signed"] = signed
-    save_review_items(path, document, ask=ask)
+    return save_review_items(path, document, ask=ask)
 
 
 def items_ask_from_form(form: dict):
@@ -437,19 +411,17 @@ def items_file_still_older(path: Path) -> bool:
     return bool(model.upgraded)
 
 
-def items_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
-    if not before or not path.is_file() or path.read_bytes() != before:
-        return False
-    if items_save_declined(form):
-        return False
-    return items_file_still_older(path)
+def items_write_needs_ask(outcome: str) -> bool:
+    from models.pydantic.base import Document
+
+    return outcome == Document.SAVE_NEEDS_ASK
 
 
-def items_upgrade_stopped(path: Path, before: bytes, form: dict) -> bool:
-    """True when a dirty upgraded items save did not write."""
-    if not before or not path.is_file() or path.read_bytes() != before:
-        return False
-    return items_file_still_older(path)
+def items_upgrade_stopped(outcome: str) -> bool:
+    """True when a dirty upgraded items save was declined."""
+    from models.pydantic.base import Document
+
+    return outcome == Document.SAVE_DECLINED
 
 
 def items_upgrade_ask_html(form: dict, action: str) -> bytes:
@@ -949,12 +921,12 @@ def _outside_event(pending: dict, choice: str) -> dict:
     return event
 
 
-def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict, *, ask=None) -> None:
+def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict, *, ask=None) -> str:
     """Keep the claim and the rows from before the latest Studio change."""
     import copy
 
     items = load_items(items_path)
-    write_items(
+    return write_items(
         items_path,
         items,
         marker={
@@ -988,10 +960,12 @@ def settle_regression(
     document = read_items_document(items_path) if items_path.is_file() else {}
     items = load_items(items_path)
     extra = outside(failing_checks(new_run), failing_checks(source_run), items)
+    from models.pydantic.base import Document
+
     if extra:
         snapshot = document.get("studio_snapshot")
         studio = snapshot.get("action") if isinstance(snapshot, dict) else None
-        write_items(
+        outcome = write_items(
             items_path,
             items,
             marker={
@@ -1004,18 +978,22 @@ def settle_regression(
             },
             ask=ask,
         )
+        if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
+            return outcome
         return "outside"
     projected = project_run(items, new_run, remediation="Check", source=source_run)
-    write_items(
+    outcome = write_items(
         items_path,
         projected,
         marker={"pending_outside": None, "studio_snapshot": None},
         ask=ask,
     )
+    if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
+        return outcome
     return "applied"
 
 
-def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=None) -> None:
+def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=None) -> str:
     """Record the outside Checks and update only the original deviations."""
     document = read_items_document(items_path)
     pending = document.get("pending_outside") if isinstance(document, dict) else None
@@ -1024,7 +1002,7 @@ def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=Non
     events = [row for row in (document.get("outside") or []) if isinstance(row, dict)]
     events.append(_outside_event(pending, "ok"))
     projected = project_run(load_items(items_path), new_run, remediation="Check", source=source_run)
-    write_items(
+    return write_items(
         items_path,
         projected,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
@@ -1032,7 +1010,7 @@ def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=Non
     )
 
 
-def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) -> None:
+def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) -> str:
     """Restore the latest Studio change. Files edited outside Studio stay as they are."""
     document = read_items_document(items_path)
     snapshot = document.get("studio_snapshot")
@@ -1045,17 +1023,17 @@ def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) 
     if repo.resolve() not in target.parents:
         raise ModelError("remediation", "rollback", "a claim inside this repository")
     from common.store import save_claim
+    from models.pydantic.base import Document
 
-    before = target.read_bytes() if target.is_file() else b""
-    save_claim(target.parent, snapshot["claim"], ask=ask)
-    if not target.is_file() or target.read_bytes() == before:
-        return
+    outcome = save_claim(target.parent, snapshot["claim"], ask=ask)
+    if outcome != Document.SAVE_WROTE:
+        return outcome
     pending = document.get("pending_outside") if isinstance(document.get("pending_outside"), dict) else {}
     events = [row for row in (document.get("outside") or []) if isinstance(row, dict)]
     if pending.get("checks"):
         events.append(_outside_event(pending, "rolled_back"))
     restored = [row for row in (snapshot.get("items") or []) if isinstance(row, dict)]
-    write_items(
+    return write_items(
         items_path,
         restored,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
@@ -1209,53 +1187,21 @@ def load_remedy_report(path: Path) -> dict:
     return RemedyReport.saved_object(path)
 
 
-def _remedy_report_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def save_remedy_report(path: Path, document: dict, *, ask=None) -> Path:
-    """Write a remedy report through RemedyReport. An unchanged file is left alone."""
+def save_remedy_report(path: Path, document: dict, *, ask=None) -> str:
+    """Write a remedy report through RemedyReport. Returns the Document.save result."""
     from models.pydantic.remedy_report import RemedyReport
 
     if not isinstance(document, dict):
         raise ModelError("remedy report", "(root)", "object")
     path = Path(path)
-    RemedyReport._shape(document, sealed=False)
-    if path.is_file():
-        model, _read_version, _current_version = read_remedy_report(path)
-        if _remedy_report_fields(model.model_dump()) == _remedy_report_fields(document):
-            return path
-        current = model.model_dump()
-        extra = getattr(model, "__pydantic_extra__", None)
-        for name in list(current):
-            if name == "format_version" or name in document:
-                continue
-            if extra is not None and name in extra:
-                extra.pop(name, None)
-                model.__dict__.pop(name, None)
-            elif name in RemedyReport.model_fields:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        for name, value in document.items():
-            if name in {"format_version", "signed"}:
-                continue
-            setattr(model, name, value)
-        saved_signed = RemedyReport.saved_object(path).get("signed")
-        if "signed" in document and document.get("signed") != saved_signed:
-            model.signed = document["signed"]
-        elif model.signed is not None:
-            model.signed = None
-            model.model_fields_set.discard("signed")
-        model._set_private("_dirty", True)
-        model.save(ask=ask)
-        return path
     shaped = RemedyReport._shape(document, sealed=False)
-    model = RemedyReport.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    model.save(path)
-    return path
+    return RemedyReport.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: RemedyReport.from_file(path),
+        signed_aware=True,
+    )
 
 
 def summarize_review(items: list[dict]) -> str:
@@ -1636,15 +1582,17 @@ def record_check_change(
     *,
     name: str | None = None,
     ask=None,
-) -> None:
+) -> str:
     """A changed Check configuration keeps the item and records old_check_digest."""
+    from models.pydantic.base import Document
+
     path = _workspace_from_return(repo, return_to)
     if path is None:
-        return
+        return Document.SAVE_UNCHANGED
     old_digest = check_digest(old_check, old_args if isinstance(old_args, dict) else {})
     new_digest = check_digest(new_check, new_args if isinstance(new_args, dict) else {})
     if old_digest == new_digest:
-        return
+        return Document.SAVE_UNCHANGED
     updated = []
     for item in load_items(path):
         if item_key(item) == (claim_id, old_digest):
@@ -1656,7 +1604,7 @@ def record_check_change(
                 name=name,
             )
         updated.append(item)
-    write_items(path, updated, ask=ask)
+    return write_items(path, updated, ask=ask)
 
 
 def record_rebind(
@@ -1668,11 +1616,13 @@ def record_rebind(
     matched: bool = False,
     name: str | None = None,
     ask=None,
-) -> None:
+) -> str:
     """Rebind checks the binding and records that on the binding item."""
+    from models.pydantic.base import Document
+
     path = _workspace_from_return(repo, return_to)
     if path is None:
-        return
+        return Document.SAVE_UNCHANGED
     items = load_items(path)
     digest = binding_digest()
     if not any(item_key(item) == (claim_id, digest) for item in items):
@@ -1689,17 +1639,19 @@ def record_rebind(
             if matched:
                 item["decision"] = "pass"
         updated.append(item)
-    write_items(path, updated, ask=ask)
+    return write_items(path, updated, ask=ask)
 
 
-def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None) -> None:
+def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None) -> str:
     """Remove the Check, or the Claim when none remain. Uses the existing Claim writers."""
     from common.store import load_claim, save_claim
     from studio.claim.impl.bind import rebind, retire_claim
 
+    from models.pydantic.base import Document
+
     if digest == binding_digest():
         retire_claim(claims_dir, claim_id)
-        return
+        return Document.SAVE_WROTE
     path = Path(claims_dir) / f"{claim_id}.json"
     if not path.is_file():
         raise ModelError(f"claim {claim_id}", "id", "an existing claim file")
@@ -1718,8 +1670,8 @@ def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None)
         raise ModelError("review_item", "check_digest", "a Check on this Claim")
     if not kept:
         retire_claim(claims_dir, claim_id)
-        return
-    save_claim(claims_dir, rebind(claim, checks=kept), ask=ask)
+        return Document.SAVE_WROTE
+    return save_claim(claims_dir, rebind(claim, checks=kept), ask=ask)
 
 
 def remedy_report_path(report_path: Path) -> Path:

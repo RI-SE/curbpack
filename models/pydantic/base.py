@@ -48,6 +48,11 @@ class Document(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid", validate_assignment=True)
 
+    SAVE_WROTE: ClassVar[str] = "wrote"
+    SAVE_UNCHANGED: ClassVar[str] = "unchanged"
+    SAVE_DECLINED: ClassVar[str] = "declined"
+    SAVE_NEEDS_ASK: ClassVar[str] = "needs_ask"
+
     VERSION: ClassVar[int] = CURRENT_FORMAT_VERSION
 
     # (source, destination, function) per stored version, lowest first. The
@@ -261,19 +266,23 @@ class Document(BaseModel):
                 finally:
                     self._set_private("_loading", False)
 
-    def save(self, path: Optional[Path] = None, ask: Optional[Callable[[dict], dict]] = None) -> None:
-        """Write the newest format when dirty. An upgraded dirty save asks first."""
+    def save(self, path: Optional[Path] = None, ask: Optional[Callable[[dict], dict]] = None) -> str:
+        """Write the newest format when dirty. An upgraded dirty save asks first.
+
+        Returns wrote, unchanged, declined, or needs_ask. The caller does not
+        infer that result from the file bytes.
+        """
         global _SESSION_ACCEPT, _SESSION_DECLINE
         if not self._get_private("_dirty"):
-            return
+            return self.SAVE_UNCHANGED
         if self._get_private("_upgraded"):
             if _SESSION_DECLINE:
                 _LOG.warning("upgrade save declined for this process; file not written")
-                return
+                return self.SAVE_DECLINED
             if not _SESSION_ACCEPT:
                 callback = ask if ask is not None else _ASK
                 if callback is None:
-                    return
+                    return self.SAVE_NEEDS_ASK
                 dialog = {
                     "recommend_upgrade": True,
                     "can_revert": self._get_private("_load_path") is not None,
@@ -289,7 +298,9 @@ class Document(BaseModel):
                     if answer.get("revert") and load_path is not None:
                         restored = type(self).from_file(load_path)
                         self._restore(restored)
-                    return
+                    if answer.get("upgrade") is False or answer.get("revert"):
+                        return self.SAVE_DECLINED
+                    return self.SAVE_NEEDS_ASK
         target = Path(path) if path is not None else self._get_private("_load_path")
         if target is None:
             raise ModelError(self._object_name(), "path", "the disk path given by the caller")
@@ -301,6 +312,72 @@ class Document(BaseModel):
         self._set_private("_load_path", target)
         self._set_private("_dirty", False)
         self._set_private("_upgraded", False)
+        return self.SAVE_WROTE
+
+    def apply_mapping(self, document: dict, *, signed_aware: bool = False) -> bool:
+        """Copy caller fields onto this loaded document. False when nothing changed."""
+        incoming = {key: value for key, value in document.items() if key != "format_version"}
+        current = {key: value for key, value in self.model_dump().items() if key != "format_version"}
+        if current == incoming:
+            return False
+        saved_signed = current.get("signed")
+        extra = getattr(self, "__pydantic_extra__", None)
+        for name in list(current):
+            if name == "format_version" or name in incoming:
+                continue
+            if signed_aware and name == "signed":
+                continue
+            if extra is not None and name in extra:
+                extra.pop(name, None)
+                self.__dict__.pop(name, None)
+                self._set_private("_dirty", True)
+            elif name in type(self).model_fields:
+                setattr(self, name, None)
+                self.model_fields_set.discard(name)
+        for name, value in incoming.items():
+            if name == "format_version" or (signed_aware and name == "signed"):
+                continue
+            setattr(self, name, value)
+        if signed_aware:
+            incoming_signed = incoming.get("signed")
+            if incoming_signed is not None and incoming_signed != saved_signed:
+                self.signed = incoming_signed
+            elif getattr(self, "signed", None) is not None:
+                self.signed = None
+                self.model_fields_set.discard("signed")
+        self._set_private("_dirty", True)
+        return True
+
+    @classmethod
+    def write_mapping(
+        cls,
+        path: Path,
+        shaped: dict,
+        *,
+        ask: Optional[Callable[[dict], dict]] = None,
+        loader: Optional[Callable[[], "Document"]] = None,
+        signed_aware: bool = False,
+    ) -> str:
+        """Load or create this class, apply the shaped dict, and save through the model."""
+        path = Path(path)
+        if path.is_file():
+            model = loader() if loader is not None else cls.from_file(path)
+            if not model.apply_mapping(shaped, signed_aware=signed_aware):
+                return cls.SAVE_UNCHANGED
+            return model.save(ask=ask)
+        model = cls.model_validate(shaped)
+        model._set_private("_dirty", True)
+        model._set_private("_upgraded", False)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return model.save(path)
+
+    @classmethod
+    def write_created(cls, path: Path, shaped: dict) -> str:
+        """Write a new document in the current format, replacing any copied file."""
+        model = cls.model_validate(shaped)
+        model._set_private("_dirty", True)
+        model._set_private("_upgraded", False)
+        return model.save(Path(path))
 
     def _restore(self, other: "Document") -> None:
         self._set_private("_loading", True)

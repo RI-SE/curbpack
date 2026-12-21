@@ -9,8 +9,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from common.errors import ModelError
-from common.store import load_pack_directory, save_pack, save_requirement
-from common.validate import pack_namespace
+from common.store import load_pack_directory
+from common.validate import pack_namespace, validate_pack, validate_requirement
+from models.pydantic.pack import Pack
+from models.pydantic.requirement import Requirement
 from requirements.editing import apply_edits
 from requirements.workspace import _pack_id_name
 
@@ -125,9 +127,7 @@ def _write_owned_copy(
         "version": pack["version"],
     }
     pack_path = directory / "pack.json"
-    if pack_path.is_file():
-        pack_path.unlink()
-    save_pack(directory, owned_pack)
+    Pack.write_created(pack_path, Pack._shape(validate_pack(owned_pack), sealed=False))
     items = list(requirements)
     if addition is not None and not any(item.get("id") == requirement_id for item in items):
         items.append(addition)
@@ -149,9 +149,10 @@ def _write_owned_copy(
         if requirement["id"] == requirement_id and edits:
             owned = apply_edits(owned, edits)
         owned_path = directory / f"{requirement['id']}.json"
-        if owned_path.is_file():
-            owned_path.unlink()
-        save_requirement(directory, owned)
+        Requirement.write_created(
+            owned_path,
+            Requirement._shape(validate_requirement(owned), sealed=False),
+        )
 
 
 def _refuse_existing_target(

@@ -322,7 +322,7 @@ class DeviationAssessmentTest(unittest.TestCase):
             self.assertNotIn("assessments", load_report(rejected_sign))
             unsigned = Path(tmp) / "review-report_20261120T120002Z.json"
             write_report(unsigned, plain)
-            signed = save_report_signature(
+            signed, _outcome = save_report_signature(
                 unsigned,
                 name="Ada Reviewer",
                 private_key=private,

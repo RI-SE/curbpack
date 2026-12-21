@@ -224,15 +224,15 @@ def apply_transfer(
             "the destination digest read before this transfer",
         )
     transferred = _transferred(pack, requirements, existing, requirement_id, fields)
-    path = destination / f"{requirement_id}.json"
-    before = path.read_bytes() if path.is_file() else b""
+    from models.pydantic.base import Document
+
     if existing is None:
-        save_requirement(destination, transferred)
+        outcome = save_requirement(destination, transferred)
     else:
-        save_working_requirement(
+        outcome = save_working_requirement(
             destination, transferred, expected_digest=destination_digest, ask=ask
         )
-    if path.is_file() and path.read_bytes() == before and transferred != existing:
+    if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED} and transferred != existing:
         raise ModelError(
             f"requirement {requirement_id}",
             "upgrade",

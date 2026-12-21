@@ -124,7 +124,6 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         )
 
         items_path = _workspace_from_return(context["repo"], _one(form, "return_to"))
-        before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
         if items_path is not None and items_file_still_older(items_path):
             if items_save_declined(form):
                 return _back(context, requirement_id, return_to=_one(form, "return_to"))
@@ -138,13 +137,13 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         )
         if asked is not None:
             return asked
-        record_rebind(
+        items_outcome = record_rebind(
             context["repo"],
             _one(form, "return_to"),
             claim_id,
             ask=items_ask_from_form(form),
         )
-        if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+        if items_path is not None and items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/discover/claims/rebind")
         return _back(context, requirement_id, return_to=_one(form, "return_to"))
     if path == "/discover/feedback/vote":
@@ -781,15 +780,14 @@ def _store_check(
         claim_file = context["claims_dir"] / f"{claim.get('id')}.json"
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-        before_items = workspace.read_bytes() if workspace.is_file() else b""
-        remember_studio_edit(
+        items_outcome = remember_studio_edit(
             workspace,
             claim,
             str(claim_file.resolve().relative_to(Path(context["repo"]).resolve())),
             {"claim_id": str(claim.get("id") or ""), "check": check},
             ask=items_ask_from_form(form),
         )
-        if items_write_needs_ask(workspace, before_items, form):
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/discover/feedback/checks")
     asked = _write_claim_asking(
         context["claims_dir"],
@@ -810,8 +808,7 @@ def _store_check(
         )
 
         items_path = _workspace_from_return(context["repo"], _one(form, "return_to"))
-        before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
-        record_check_change(
+        items_outcome = record_check_change(
             context["repo"],
             _one(form, "return_to"),
             str(claim.get("id") or ""),
@@ -822,7 +819,7 @@ def _store_check(
             name=_one(form, "name"),
             ask=items_ask_from_form(form),
         )
-        if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+        if items_path is not None and items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/discover/feedback/checks")
     if workspace is not None:
         from urllib.parse import parse_qs, urlparse
@@ -834,10 +831,8 @@ def _store_check(
         if source:
             from studio.review.impl.items import items_ask_from_form, items_home, items_upgrade_ask_html, items_write_needs_ask
 
-            items_path = items_home(context["repo"], Path(source))
-            before_items = items_path.read_bytes() if items_path.is_file() else b""
-            regress_remediation(context["repo"], source, ask=items_ask_from_form(form))
-            if items_write_needs_ask(items_path, before_items, form):
+            items_outcome = regress_remediation(context["repo"], source, ask=items_ask_from_form(form))
+            if items_write_needs_ask(items_outcome):
                 return items_upgrade_ask_html(form, "/discover/feedback/checks")
     return True
 
@@ -973,10 +968,8 @@ def _write_claim_asking(directory: Path, claim: dict, form: dict, action: str):
         claim_write_needs_ask,
     )
 
-    path = directory / f"{claim['id']}.json"
-    before = path.read_bytes() if path.is_file() else b""
-    write_claim(directory, claim, ask=_claim_ask_from_form(form))
-    if claim_write_needs_ask(path, before, form):
+    outcome = write_claim(directory, claim, ask=_claim_ask_from_form(form))
+    if claim_write_needs_ask(outcome):
         return claim_upgrade_ask_html(form, action)
     return None
 
