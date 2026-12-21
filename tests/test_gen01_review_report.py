@@ -12,6 +12,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,7 +29,6 @@ from common.jsonio import dump_text, read_json, write_json
 from common.signing import generate_keypair, read_signature, sign_object
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.review_report import ReviewReport
 from studio.check.check_model import _document_is_signed, _load_compared_run, _newest_signed
 from studio.compile.impl.report import compile_report, load_report, read_review_report, write_report
@@ -80,7 +81,7 @@ class Gen01ReviewReportTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        ReviewReport.reset_save_session()
+        reset_upgrade_session()
 
     def _write_report(self, document: dict | None = None, *, path: Path | None = None) -> Path:
         target = path or (self.root / "review-report_20261126T080000Z.json")
@@ -123,12 +124,15 @@ class Gen01ReviewReportTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_review_report_loads_through_review_report_and_keeps_the_path(self):
@@ -286,25 +290,13 @@ class Gen01ReviewReportTest(unittest.TestCase):
         """GEN1-R04: a dirty upgraded review-report save asks and does not write on decline."""
         path = self._write_report()
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         changed = _report()
         changed["decision"] = "I read the first run."
         write_report(path, changed)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
         save_report_decision(path, "I read the first run.")
-        self.assertEqual(len(asked), 1)
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        write_report(path, changed)
+        write_report(path, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -316,7 +308,6 @@ class Gen01ReviewReportTest(unittest.TestCase):
         save_review_items(report_path.parent / "review_items.json", {"items": []})
         private, _public = generate_keypair()
         before = report_path.read_bytes()
-        asked = self._ask(upgrade=False)
         save_report_signature(
             report_path,
             name="Ada Reviewer",
@@ -324,22 +315,16 @@ class Gen01ReviewReportTest(unittest.TestCase):
             at="2026-12-21T12:00:00Z",
             items=[],
         )
-        self.assertGreaterEqual(len(asked), 1)
         self.assertEqual(report_path.read_bytes(), before)
         self.assertNotIn("signed", json.loads(report_path.read_text(encoding="utf-8")))
         self.assertFalse(report_path.with_name(report_path.stem + ".items.json").is_file())
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
         save_report_signature(
             report_path,
             name="Ada Reviewer",
             private_key=private,
             at="2026-12-21T12:00:00Z",
             items=[],
+            report_do_upgrade=True,
         )
         stored = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(report_path))
@@ -376,9 +361,7 @@ class Gen01ReviewReportTest(unittest.TestCase):
         path = self._write_report()
         model, _read_version, _current_version = read_review_report(path)
         model.decision = "I read the first run."
-        asked = self._ask(upgrade=True)
-        model.save()
-        self.assertEqual(len(asked), 1)
+        model.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["decision"], "I read the first run.")

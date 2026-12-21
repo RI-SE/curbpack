@@ -149,14 +149,14 @@ def _apply_extraction_review(ws: Workspace, form: dict) -> str | bytes:
             + "&kept=1"
         )
     from studio.pack.pages import page, requirement_upgrade_ask_form
-    from studio.pack.requirement_editor import _requirement_ask_from_form
+    from studio.pack.requirement_editor import _requirement_do_upgrade
 
     try:
         apply_extraction_choices(
             destination_dir,
             proposal_dir,
             choices,
-            ask=_requirement_ask_from_form(form),
+            do_upgrade=_requirement_do_upgrade(form),
         )
     except ModelError as exc:
         if exc.field == "upgrade":

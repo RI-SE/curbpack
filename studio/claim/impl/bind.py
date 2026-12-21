@@ -240,8 +240,8 @@ def _source_path(args: dict) -> str:
     return "evidence"
 
 
-def write_claim(directory: Path, claim: dict, *, ask=None) -> str:
-    return save_claim(directory, claim, ask=ask)
+def write_claim(directory: Path, claim: dict, *, do_upgrade: bool = False):
+    return save_claim(directory, claim, do_upgrade=do_upgrade)
 
 
 def read_claims(directory: Path) -> list[dict]:

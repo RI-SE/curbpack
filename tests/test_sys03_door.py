@@ -239,13 +239,7 @@ class CurbpackPathFieldsTest(unittest.TestCase):
                 exclude_requirements=["OTHER-REQ"],
             )
             (repo / "curbpack.json").write_text(json.dumps(original) + "\n", encoding="utf-8")
-            from models.pydantic import base as document_base
-
-            document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
-            try:
-                _write_curbpack(repo, ["cra-baseline", "house-policy"])
-            finally:
-                document_base._ASK = None
+            _write_curbpack(repo, ["cra-baseline", "house-policy"], do_upgrade=True)
             written = json.loads((repo / "curbpack.json").read_text(encoding="utf-8"))
             self.assertEqual(written["packs"], ["cra-baseline", "house-policy"])
             self.assertEqual(written["packs_dir"], "tree/packs")
@@ -362,13 +356,7 @@ class OpenRepoMemoryTest(unittest.TestCase):
                 ),
             )
             set_open_repo(workspace, "alpha")
-            from models.pydantic import base as document_base
-
-            document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
-            try:
-                save_directory_fields(repo_a, packs_dir="other/packs")
-            finally:
-                document_base._ASK = None
+            save_directory_fields(repo_a, packs_dir="other/packs", do_upgrade=True)
             self.assertEqual(read_json(repo_a / "curbpack.json")["packs_dir"], "other/packs")
             self.assertEqual((repo_b / "curbpack.json").read_bytes(), before_b)
             after_ok = (repo_a / "curbpack.json").read_bytes()

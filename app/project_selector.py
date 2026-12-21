@@ -165,37 +165,16 @@ repository's <code>curbpack.json</code>.</p>
     return page("Project", body, crumbs=[("/project", "Project")])
 
 
-def _project_ask_from_form(form: dict):
-    from models.pydantic import base as document_base
+def _project_do_upgrade(form: dict) -> bool:
+    from studio.upgrade import confirm_upgrade_from_form
 
-    if document_base._ASK is not None:
-        return None
-    answer = (form.get("upgrade") or [""])[0].strip()
-    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
-    revert = (form.get("revert") or [""])[0].strip() == "1"
-
-    def ask(dialog: dict) -> dict:
-        if answer == "1":
-            return {"upgrade": True, "stop_asking": stop, "revert": False}
-        if answer == "0":
-            return {
-                "upgrade": False,
-                "stop_asking": stop,
-                "revert": revert and bool(dialog.get("can_revert")),
-            }
-        return {}
-
-    return ask
+    return confirm_upgrade_from_form(form)
 
 
 def _project_save_declined(form: dict) -> bool:
-    from models.pydantic import base as document_base
+    from studio.upgrade import form_upgrade_answer
 
-    if document_base._SESSION_DECLINE:
-        return True
-    return (form.get("upgrade") or [""])[0].strip() == "0" or (
-        form.get("revert") or [""]
-    )[0].strip() == "1"
+    return form_upgrade_answer(form) in {"no", "revert"}
 
 
 def _project_upgrade_ask_html(form: dict) -> bytes:
@@ -270,19 +249,20 @@ def handle_project_post(workspace: Path, form: dict) -> str | bytes:
 
             save_curbpack(config_path, document)
         else:
-            from models.pydantic.base import Document
+            from studio.upgrade import upgrade_blocked
 
-            outcome = save_directory_fields(
+            saved = save_directory_fields(
                 repo,
                 packs_dir=packs_dir,
                 claims_dir=claims_dir,
                 results_dir=results_dir,
                 reports_dir=reports_dir,
-                ask=_project_ask_from_form(form),
+                do_upgrade=_project_do_upgrade(form),
             )
-            if outcome == Document.SAVE_NEEDS_ASK:
+            blocked = upgrade_blocked(saved, form)
+            if blocked == "ask":
                 return _project_upgrade_ask_html(form)
-            if outcome == Document.SAVE_DECLINED:
+            if blocked == "declined":
                 return "/project"
         return "/project?saved=1"
     if action == "cancel":

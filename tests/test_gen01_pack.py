@@ -13,6 +13,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,7 +31,6 @@ from checks.defaults import created_curbpack
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
 from models.pydantic import Pack
-from models.pydantic import base as document_base
 from requirements.workspace import export_pack
 from studio.pack.impl.editing import seal_pack_directory
 from studio.pack.impl.editing import read_pack_seal
@@ -81,7 +82,7 @@ class Gen01PackTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        Pack.reset_save_session()
+        reset_upgrade_session()
 
     def _write_pack(self, document: dict, directory: Path | None = None) -> Path:
         folder = directory or self.root
@@ -123,12 +124,15 @@ class Gen01PackTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_pack_loads_through_pack_and_keeps_the_path(self):
@@ -325,21 +329,20 @@ class Gen01PackTest(unittest.TestCase):
     def test_creating_a_pack_writes_format_version_first(self):
         """GEN1-R03, GEN1-R04: creating a Pack writes the newest format through Pack."""
         repo, _pack_dir = self._product()
-        asked = self._ask(upgrade=True)
-        _post(
-            self._serve() + "/requirements/documents",
-            {
-                "repo": "widget",
-                "name": "House Pack",
-                "official_name": "",
-                "url": "",
-            },
-        )
+        form = {
+            "repo": "widget",
+            "name": "House Pack",
+            "official_name": "",
+            "url": "",
+        }
+        page = _post(self._serve() + "/requirements/documents", form)
         path = repo / "tree" / "packs" / "house-pack" / "0.1.0" / "pack.json"
+        if not path.is_file():
+            # Pack create does not ask. Listing the new pack may ask before an older curbpack.json is saved.
+            self.assertIn("Save in the current format", page)
+            form["upgrade"] = "1"
+            _post(self._serve() + "/requirements/documents", form)
         self.assertTrue(path.is_file())
-        # Pack create has no load path. A Pack ask would set can_revert false.
-        # Saving the older curbpack.json that lists the new pack may ask with can_revert true.
-        self.assertFalse(any(not dialog.get("can_revert") for dialog in asked))
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -355,44 +358,21 @@ class Gen01PackTest(unittest.TestCase):
         _repo, pack_dir = self._product(document)
         path = pack_dir / "pack.json"
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         base = self._serve()
-        _post(
-            base + "/requirements/documents",
-            {
-                "repo": "widget",
-                "action": "update",
-                "pack": "pack",
-                "name": "Changed pack",
-                "official_name": "",
-                "url": "",
-                "adapter_id": "manual",
-            },
-        )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
-        self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
+        form = {
+            "repo": "widget",
+            "action": "update",
+            "pack": "pack",
+            "name": "Changed pack",
+            "official_name": "",
+            "url": "",
+            "adapter_id": "manual",
         }
-        _post(
-            base + "/requirements/documents",
-            {
-                "repo": "widget",
-                "action": "update",
-                "pack": "pack",
-                "name": "Changed pack",
-                "official_name": "",
-                "url": "",
-                "adapter_id": "manual",
-            },
-        )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        page = _post(base + "/requirements/documents", form)
+        self.assertIn("Save in the current format", page)
+        self.assertEqual(path.read_bytes(), before)
+        form["upgrade"] = "1"
+        _post(base + "/requirements/documents", form)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -415,20 +395,9 @@ class Gen01PackTest(unittest.TestCase):
         pack = Pack.from_file(path)
         pack.name = "changed"
         before = path.read_bytes()
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": False}
-
-        pack.save(ask=ask)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        pack.save()
         self.assertEqual(path.read_bytes(), before)
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
         save_pack(path.parent, pack.model_dump())
-        self.assertGreaterEqual(len(asked), 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_accepted_pack_save_writes_format_version_first(self):
@@ -439,10 +408,7 @@ class Gen01PackTest(unittest.TestCase):
         pack = Pack.from_file(path)
         pack.name = "changed"
 
-        def ask(dialog):
-            return {"upgrade": True, "stop_asking": False, "revert": False}
-
-        pack.save(ask=ask)
+        pack.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -460,10 +426,10 @@ class Gen01PackTest(unittest.TestCase):
         path = self._write_pack(document)
         pack = Pack.from_file(path)
         pack.name = "changed"
-        asked = self._ask(upgrade=True)
+        before = path.read_bytes()
         save_pack(path.parent, pack.model_dump())
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        self.assertEqual(path.read_bytes(), before)
+        save_pack(path.parent, pack.model_dump(), do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["name"], "changed")
@@ -543,20 +509,13 @@ class Gen01PackTest(unittest.TestCase):
             self.root, name="Ada", private_key=private, at="2026-12-20T12:00:00Z"
         )
         self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(path.read_bytes(), pack_before)
         self.assertEqual(req_path.read_bytes(), req_before)
         asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
+        self._ask(upgrade=True)
         seal_pack_directory(
             self.root, name="Ada", private_key=private, at="2026-12-20T12:00:00Z"
         )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(req_path.read_bytes(), req_before)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))

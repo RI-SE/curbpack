@@ -13,6 +13,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,7 +29,6 @@ from common.signing import generate_keypair, read_signature, sign_object
 from common.store import load_requirement, read_requirement, save_requirement
 from discovery.door import created_curbpack, set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.requirement import Requirement
 from requirements.editing import save_working_requirement
 from requirements.extract.pipeline import draft_pack
@@ -98,7 +99,7 @@ class Gen01RequirementTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        Requirement.reset_save_session()
+        reset_upgrade_session()
 
     def _write_requirement(self, document: dict, directory: Path | None = None) -> Path:
         folder = directory or self.root
@@ -141,12 +142,15 @@ class Gen01RequirementTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_requirement_loads_through_requirement_and_keeps_the_path(self):
@@ -276,21 +280,10 @@ class Gen01RequirementTest(unittest.TestCase):
         requirement = Requirement.from_file(path)
         requirement.note = "changed"
         before = path.read_bytes()
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": False}
-
-        requirement.save(ask=ask)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        requirement.save()
         self.assertEqual(path.read_bytes(), before)
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
         changed = requirement.model_dump()
         save_requirement(path.parent, changed)
-        self.assertGreaterEqual(len(asked), 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_accepted_requirement_save_writes_format_version_first(self):
@@ -299,10 +292,7 @@ class Gen01RequirementTest(unittest.TestCase):
         requirement = Requirement.from_file(path)
         requirement.note = "changed"
 
-        def ask(dialog):
-            return {"upgrade": True, "stop_asking": False, "revert": False}
-
-        requirement.save(ask=ask)
+        requirement.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -318,10 +308,10 @@ class Gen01RequirementTest(unittest.TestCase):
         path = self._write_requirement(dict(REQUIREMENT))
         requirement = Requirement.from_file(path)
         requirement.note = "changed"
-        asked = self._ask(upgrade=True)
+        before = path.read_bytes()
         save_requirement(path.parent, requirement.model_dump())
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        self.assertEqual(path.read_bytes(), before)
+        save_requirement(path.parent, requirement.model_dump(), do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["note"], "changed")
@@ -331,27 +321,18 @@ class Gen01RequirementTest(unittest.TestCase):
         path = self._write_requirement(dict(REQUIREMENT))
         edited = dict(REQUIREMENT)
         edited["note"] = "Kept on the newest format."
-        asked = self._ask(upgrade=False)
         save_working_requirement(
             path.parent,
             edited,
             expected_digest=version_digest(read_json(path)),
         )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(path.read_bytes(), dump_text(REQUIREMENT).encode("utf-8"))
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
         save_working_requirement(
             path.parent,
             edited,
             expected_digest=version_digest(read_json(path)),
+            do_upgrade=True,
         )
-        self.assertEqual(len(asked), 1)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -362,40 +343,19 @@ class Gen01RequirementTest(unittest.TestCase):
         _repo, pack_dir = self._workspace()
         path = pack_dir / "REQ-A.json"
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         base = self._serve()
-        _post(
-            base + "/requirements/requirement/REQ-A",
-            {
-                "repo": "widget",
-                "pack": "cra-baseline",
-                "present": "note",
-                "note": "Changed note.",
-                "expected_digest": version_digest(read_json(path)),
-            },
-        )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
-        self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
+        form = {
+            "repo": "widget",
+            "pack": "cra-baseline",
+            "present": "note",
+            "note": "Changed note.",
+            "expected_digest": version_digest(read_json(path)),
         }
-        _post(
-            base + "/requirements/requirement/REQ-A",
-            {
-                "repo": "widget",
-                "pack": "cra-baseline",
-                "present": "note",
-                "note": "Changed note.",
-                "expected_digest": version_digest(read_json(path)),
-            },
-        )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        page = _post(base + "/requirements/requirement/REQ-A", form)
+        self.assertIn("Save in the current format", page)
+        self.assertEqual(path.read_bytes(), before)
+        form["upgrade"] = "1"
+        _post(base + "/requirements/requirement/REQ-A", form)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["note"], "Changed note.")

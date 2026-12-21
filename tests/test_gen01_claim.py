@@ -14,6 +14,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,7 +31,6 @@ from common.signing import generate_keypair, read_signature, sign_object
 from common.store import load_claim, read_claim, save_claim
 from discovery.door import created_curbpack, set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.claim import Claim
 from requirements.extract.pipeline import draft_pack
 from studio.review.impl.items import remember_studio_edit, rollback_pending, write_items
@@ -97,7 +98,7 @@ class Gen01ClaimTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        Claim.reset_save_session()
+        reset_upgrade_session()
 
     def _write_claim(self, document: dict, directory: Path | None = None) -> Path:
         folder = directory or self.root
@@ -143,12 +144,15 @@ class Gen01ClaimTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_claim_loads_through_claim_and_keeps_the_path(self):
@@ -314,22 +318,11 @@ class Gen01ClaimTest(unittest.TestCase):
         claim = Claim.from_file(path)
         claim.description = "Changed evidence."
         before = path.read_bytes()
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": False}
-
-        claim.save(ask=ask)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        claim.save()
         self.assertEqual(path.read_bytes(), before)
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
         changed = dict(claim.model_dump())
         changed["description"] = "Changed evidence."
         save_claim(path.parent, changed)
-        self.assertGreaterEqual(len(asked), 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_accepted_claim_save_writes_format_version_first(self):
@@ -338,10 +331,7 @@ class Gen01ClaimTest(unittest.TestCase):
         claim = Claim.from_file(path)
         claim.description = "Changed evidence."
 
-        def ask(dialog):
-            return {"upgrade": True, "stop_asking": False, "revert": False}
-
-        claim.save(ask=ask)
+        claim.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -356,21 +346,11 @@ class Gen01ClaimTest(unittest.TestCase):
         """GEN1-R03, GEN1-R04: write_claim uses the same ask-and-save procedure."""
         path = self._write_claim(_claim())
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         changed = dict(_claim())
         changed["description"] = "Changed evidence."
         write_claim(path.parent, changed)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        write_claim(path.parent, changed)
-        self.assertEqual(len(asked), 1)
+        write_claim(path.parent, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -388,7 +368,6 @@ class Gen01ClaimTest(unittest.TestCase):
         _repo, claims_dir = self._workspace()
         path = claims_dir / "claim-a.json"
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         base = self._serve()
         form = {
             "repo_id": "widget",
@@ -399,19 +378,11 @@ class Gen01ClaimTest(unittest.TestCase):
             "args": '{"path": "README.md"}',
             "checks": '[{"check": "exist", "args": {"paths": ["README.md"]}}]',
         }
-        _post(base + "/claims/claim-a", form)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
+        page = _post(base + "/claims/claim-a", form)
+        self.assertIn("Save in the current format", page)
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
+        form["upgrade"] = "1"
         _post(base + "/claims/claim-a", form)
-        self.assertEqual(len(asked), 1)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -424,21 +395,11 @@ class Gen01ClaimTest(unittest.TestCase):
         _repo, claims_dir = self._workspace()
         path = claims_dir / "claim-a.json"
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         base = self._serve()
-        _post(base + "/claims/claim-a/sign", {"repo_id": "widget", "name": "Ada"})
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
+        page = _post(base + "/claims/claim-a/sign", {"repo_id": "widget", "name": "Ada"})
+        self.assertIn("Save in the current format", page)
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        _post(base + "/claims/claim-a/sign", {"repo_id": "widget", "name": "Ada"})
-        self.assertEqual(len(asked), 1)
+        _post(base + "/claims/claim-a/sign", {"repo_id": "widget", "name": "Ada", "upgrade": "1"})
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -480,7 +441,6 @@ class Gen01ClaimTest(unittest.TestCase):
                 }
             ],
         }
-        asked = self._ask(upgrade=False)
         apply_pending(
             report,
             claims_dir,
@@ -489,15 +449,7 @@ class Gen01ClaimTest(unittest.TestCase):
             private_key=private,
             at="2026-12-21T09:00:00Z",
         )
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
         apply_pending(
             report,
             claims_dir,
@@ -505,8 +457,8 @@ class Gen01ClaimTest(unittest.TestCase):
             name="Ada",
             private_key=private,
             at="2026-12-21T09:00:00Z",
+            do_upgrade=True,
         )
-        self.assertEqual(len(asked), 1)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -533,19 +485,9 @@ class Gen01ClaimTest(unittest.TestCase):
         changed["description"] = "Changed evidence."
         path.write_text(dump_text(changed), encoding="utf-8")
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         rollback_pending(items_path, repo)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        rollback_pending(items_path, repo)
-        self.assertEqual(len(asked), 1)
+        rollback_pending(items_path, repo, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(stored["description"], "The file is the evidence.")
         self.assertTrue(_starts_with_format_version(path))

@@ -53,7 +53,7 @@ def _apply_consolidation_form(ws: Workspace, form: dict) -> str | bytes:
     texts = form.get("ref_law_text") or []
     from studio.pack.pages import consolidate_page
     from studio.pack.requirement_editor import (
-        _requirement_ask_from_form,
+        _requirement_do_upgrade,
         _upgrade_save_declined,
     )
 
@@ -65,7 +65,7 @@ def _apply_consolidation_form(ws: Workspace, form: dict) -> str | bytes:
             {"note": (form.get("note") or [""])[0].strip()},
             [{"locator": locator, "law_text": text} for locator, text in zip(locators, texts)],
             digests=dict(zip(digest_ids, digest_values)),
-            ask=_requirement_ask_from_form(form),
+            do_upgrade=_requirement_do_upgrade(form),
         )
     except ModelError as exc:
         if exc.field == "upgrade":

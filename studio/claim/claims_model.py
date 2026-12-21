@@ -293,26 +293,27 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         source = (query.get("report") or query.get("result") or [""])[0]
     items_path = items_home(repo, Path(source)) if source else None
     if items_path is not None and items_path.is_file():
-        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+        from studio.review.impl.items import items_do_upgrade, items_upgrade_ask_html, items_write_needs_ask
 
         items_outcome = remember_studio_edit(
             items_path,
             claim,
             claim_file_relative(repo, directory, claim_id),
             {"claim_id": claim_id, "check": "binding"},
-            ask=items_ask_from_form(form),
+            do_upgrade=items_do_upgrade(form),
         )
-        if items_write_needs_ask(items_outcome):
+        if items_write_needs_ask(items_outcome, form):
             return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
-    from models.pydantic.base import Document
+    from studio.upgrade import confirm_upgrade_from_form, upgrade_blocked
 
-    claim_outcome = write_claim(directory, updated, ask=_claim_ask_from_form(form))
-    if claim_outcome == Document.SAVE_NEEDS_ASK:
+    claim_outcome = write_claim(directory, updated, do_upgrade=confirm_upgrade_from_form(form))
+    blocked = upgrade_blocked(claim_outcome, form)
+    if blocked == "ask":
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/rebind")
-    if claim_outcome == Document.SAVE_DECLINED:
+    if blocked == "declined":
         return _claims_redirect(form, f"requirement_id={requirement_id}")
     matched = updated.get("requirement_digest") == version_digest(requirement)
-    from studio.review.impl.items import items_ask_from_form
+    from studio.review.impl.items import items_do_upgrade
 
     items_outcome = record_rebind(
         repo,
@@ -321,21 +322,22 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         signed=bool(name),
         matched=matched,
         name=name,
-        ask=items_ask_from_form(form),
+        do_upgrade=items_do_upgrade(form),
     )
     if items_path is not None and items_path.is_file():
-        from studio.review.impl.items import items_upgrade_ask_html, items_write_needs_ask
+        from studio.review.impl.items import items_do_upgrade, items_upgrade_ask_html, items_write_needs_ask
 
         if source:
             from studio.check.check_model import regress_remediation
 
-            items_outcome = regress_remediation(repo, source, ask=items_ask_from_form(form))
-        if items_write_needs_ask(items_outcome):
+            items_outcome = regress_remediation(repo, source, do_upgrade=items_do_upgrade(form))
+        if items_write_needs_ask(items_outcome, form):
             return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
     elif source:
         from studio.check.check_model import regress_remediation
+        from studio.review.impl.items import items_do_upgrade
 
-        regress_remediation(repo, source, ask=items_ask_from_form(form))
+        regress_remediation(repo, source, do_upgrade=items_do_upgrade(form))
     target = _claims_redirect(form, f"saved=1&requirement_id={requirement_id}")
     if name and (target.startswith("/review?") or target == "/review"):
         join = "&" if "?" in target else "?"
@@ -371,43 +373,26 @@ def _claim_upgrade_ask_form(query: dict) -> str:
     )
 
 
-def _claim_ask_from_form(form: dict):
-    from models.pydantic import base as document_base
+def _claim_do_upgrade(form: dict) -> bool:
+    from studio.upgrade import confirm_upgrade_from_form
 
-    if document_base._ASK is not None:
-        return None
-    answer = (form.get("upgrade") or [""])[0].strip()
-    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
-    revert = (form.get("revert") or [""])[0].strip() == "1"
-
-    def ask(dialog: dict) -> dict:
-        if answer == "1":
-            return {"upgrade": True, "stop_asking": stop, "revert": False}
-        if answer == "0":
-            return {
-                "upgrade": False,
-                "stop_asking": stop,
-                "revert": revert and bool(dialog.get("can_revert")),
-            }
-        return {}
-
-    return ask
+    return confirm_upgrade_from_form(form)
 
 
 def _claim_save_declined(form: dict) -> bool:
-    from models.pydantic import base as document_base
+    from studio.upgrade import form_upgrade_answer
 
-    if document_base._SESSION_DECLINE:
-        return True
-    return (form.get("upgrade") or [""])[0].strip() == "0" or (
-        form.get("revert") or [""]
-    )[0].strip() == "1"
+    return form_upgrade_answer(form) in {"no", "revert"}
 
 
-def claim_write_needs_ask(outcome: str) -> bool:
-    from models.pydantic.base import Document
+def claim_write_needs_ask(document, form: dict | None = None) -> bool:
+    from studio.upgrade import still_needs_upgrade, upgrade_blocked
 
-    return outcome == Document.SAVE_NEEDS_ASK
+    if document is None or isinstance(document, str):
+        return False
+    if form is None:
+        return still_needs_upgrade(document)
+    return upgrade_blocked(document, form) == "ask"
 
 
 def claim_upgrade_ask_html(form: dict, action: str) -> bytes:
@@ -452,13 +437,14 @@ def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         severity=(form.get("severity") or [""])[0],
         description=(form.get("description") or [""])[0],
     )
-    from models.pydantic.base import Document
+    from studio.upgrade import upgrade_blocked
 
-    outcome = write_claim(directory, updated, ask=_claim_ask_from_form(form))
-    if outcome == Document.SAVE_NEEDS_ASK:
+    outcome = write_claim(directory, updated, do_upgrade=_claim_do_upgrade(form))
+    blocked = upgrade_blocked(outcome, form)
+    if blocked == "ask":
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}")
     flag = "cleared=1" if had_signed and "signed" not in updated else "saved=1"
-    if outcome == Document.SAVE_DECLINED:
+    if blocked == "declined":
         return _claims_redirect(form, f"requirement_id={updated.get('requirement_id', '')}")
     return _claims_redirect(
         form,
@@ -478,12 +464,13 @@ def _sign_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     to_seal = dict(claim)
     to_seal["format_version"] = 1
     sealed = sign_claim(to_seal, name=name, private_key=private, at=_now())
-    from models.pydantic.base import Document
+    from studio.upgrade import upgrade_blocked
 
-    outcome = write_claim(directory, sealed, ask=_claim_ask_from_form(form))
-    if outcome == Document.SAVE_NEEDS_ASK:
+    outcome = write_claim(directory, sealed, do_upgrade=_claim_do_upgrade(form))
+    blocked = upgrade_blocked(outcome, form)
+    if blocked == "ask":
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/sign")
-    if outcome != Document.SAVE_WROTE:
+    if blocked or outcome.dirty:
         return _claims_redirect(
             form,
             f"requirement_id={claim.get('requirement_id', '')}",

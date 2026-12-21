@@ -613,7 +613,7 @@ def _execute_check(repo: Path) -> tuple[dict, Path]:
     return result, out
 
 
-def regress_remediation(repo: Path, source: str, *, result: dict | None = None, out: Path | None = None, ask=None) -> str:
+def regress_remediation(repo: Path, source: str, *, result: dict | None = None, out: Path | None = None, do_upgrade: bool = False):
     """Run every Check, then project the original deviations or store an outside warning."""
     from studio.review.impl.items import items_home, settle_regression
 
@@ -633,32 +633,30 @@ def regress_remediation(repo: Path, source: str, *, result: dict | None = None, 
         names.append(stamp)
     from studio.review.impl.items import write_items, load_items
 
-    from models.pydantic.base import Document
+    from studio.upgrade import still_needs_upgrade
 
-    outcome = write_items(path, load_items(path), marker={"projected_runs": names}, ask=ask)
-    if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
-        return outcome
+    saved = write_items(path, load_items(path), marker={"projected_runs": names}, do_upgrade=do_upgrade)
+    if still_needs_upgrade(saved):
+        return saved
     return settle_regression(
         path,
         _load_compared_run(Path(source)),
         result,
         run_name=stamp,
         run_path=str(out.resolve()),
-        ask=ask,
+        do_upgrade=do_upgrade,
     )
 
 
-def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str, *, ask=None) -> str:
+def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str, *, do_upgrade: bool = False):
     """A Check while Remedy is open updates that copy and is not its own row."""
     from urllib.parse import parse_qs, urlparse
 
     query = parse_qs(urlparse(return_to).query)
     source = (query.get("report") or query.get("result") or [""])[0]
-    from models.pydantic.base import Document
-
     if not source:
-        return Document.SAVE_UNCHANGED
-    return regress_remediation(repo, source, result=result, out=out, ask=ask)
+        return "skipped"
+    return regress_remediation(repo, source, result=result, out=out, do_upgrade=do_upgrade)
 
 
 def _run_check(ws: Workspace, form: dict) -> str | bytes:
@@ -696,7 +694,7 @@ def _run_check(ws: Workspace, form: dict) -> str | bytes:
             and "mode=remediation" in return_to
         ):
             from studio.review.impl.items import (
-                items_ask_from_form,
+                items_do_upgrade,
                 items_home,
                 items_upgrade_ask_html,
                 items_write_needs_ask,
@@ -706,8 +704,8 @@ def _run_check(ws: Workspace, form: dict) -> str | bytes:
             query = parse_qs(urlparse(return_to).query)
             source = (query.get("report") or query.get("result") or [""])[0]
             items_path = items_home(repo, Path(source)) if source else None
-            items_outcome = _project_open_remedy(repo, out, result, return_to, ask=items_ask_from_form(form))
-            if items_path is not None and items_write_needs_ask(items_outcome):
+            items_outcome = _project_open_remedy(repo, out, result, return_to, do_upgrade=items_do_upgrade(form))
+            if items_path is not None and items_write_needs_ask(items_outcome, form):
                 return items_upgrade_ask_html(form, "/check")
             return return_to
         if return_to.startswith("/review") and not return_to.startswith("//") and "\\" not in return_to:

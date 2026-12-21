@@ -151,9 +151,9 @@ def apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
         mark_selected(ws.root, str(pack["id"]), copied.name)
         return f"/requirements/requirement/{requirement_id}"
     from studio.pack.pages import page, requirement_upgrade_ask_form
-    from studio.pack.requirement_editor import _requirement_ask_from_form
+    from studio.pack.requirement_editor import _requirement_do_upgrade
 
-    ask = _requirement_ask_from_form(form)
+    do_upgrade = _requirement_do_upgrade(form)
     try:
         if adding:
             if choice.get("requirement") == "new":
@@ -169,7 +169,7 @@ def apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
                             "destination_digest": None,
                         }
                     ],
-                    ask=ask,
+                    do_upgrade=do_upgrade,
                 )
             else:
                 return _list_href(form)
@@ -186,7 +186,7 @@ def apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
                         "destination_digest": _saved_digest(destination, requirement_id),
                     }
                 ],
-                ask=ask,
+                do_upgrade=do_upgrade,
             )
     except ModelError as exc:
         if exc.field == "upgrade":

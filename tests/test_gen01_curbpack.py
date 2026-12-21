@@ -13,6 +13,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,7 +40,6 @@ from discovery.door import (
     set_open_repo,
 )
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.curbpack import CurbpackConfig
 from studio.pack.requirement_editor import _namespace_base_for_edit
 from studio.review.resolve import resolve_chain
@@ -109,7 +110,7 @@ class Gen01CurbpackTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        CurbpackConfig.reset_save_session()
+        reset_upgrade_session()
 
     def _workspace(self, document: dict | None = None) -> Path:
         repo = self.root / "widget"
@@ -135,30 +136,33 @@ class Gen01CurbpackTest(unittest.TestCase):
         self.addCleanup(httpd.shutdown)
         return f"http://127.0.0.1:{httpd.server_address[1]}"
 
-    def _ask(self, *, upgrade: bool) -> list:
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
-
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
-        return asked
-
     def _save_form(self, document: dict) -> dict:
         return {
             "repo": "widget",
             "action": "save",
-            "packs": ",".join(document["packs"]),
-            "exclude_requirements": "",
-            "packs_dir": document["packs_dir"],
-            "claims_dir": document["claims_dir"],
-            "results_dir": document["results_dir"],
-            "reports_dir": document["reports_dir"],
-            "namespace_base": document["namespace_base"],
-            "search_hints": json.dumps(document["search_hints"]),
+            "packs": ",".join(document.get("packs") or []),
+            "exclude_requirements": ",".join(document.get("exclude_requirements") or []),
+            "packs_dir": document.get("packs_dir") or "",
+            "claims_dir": document.get("claims_dir") or "",
+            "results_dir": document.get("results_dir") or "",
+            "reports_dir": document.get("reports_dir") or "",
+            "namespace_base": document.get("namespace_base") or "",
+            "search_hints": __import__("json").dumps(document.get("search_hints") or {}),
         }
+
+    def _ask(self, *, upgrade: bool) -> list:
+        asked = []
+
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
+
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
+        return asked
 
     def test_read_curbpack_loads_through_curbpack_config_and_keeps_the_path(self):
         """GEN1-R01, GEN1-R02: production curbpack.json load goes through CurbpackConfig and keeps the path."""
@@ -363,22 +367,11 @@ class Gen01CurbpackTest(unittest.TestCase):
         config = CurbpackConfig.from_file(path)
         config.namespace_base = "CHANGED"
         before = path.read_bytes()
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": False}
-
-        config.save(ask=ask)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        config.save()
         self.assertEqual(path.read_bytes(), before)
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
         changed = dict(config.model_dump())
         changed["namespace_base"] = "CHANGED"
         save_curbpack(path, changed)
-        self.assertGreaterEqual(len(asked), 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_accepted_curbpack_save_writes_format_version_first(self):
@@ -387,14 +380,7 @@ class Gen01CurbpackTest(unittest.TestCase):
         path = repo / "curbpack.json"
         config = CurbpackConfig.from_file(path)
         config.namespace_base = "CHANGED"
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": True, "stop_asking": False, "revert": False}
-
-        config.save(ask=ask)
-        self.assertEqual(len(asked), 1)
+        config.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -410,13 +396,13 @@ class Gen01CurbpackTest(unittest.TestCase):
         before = path.read_bytes()
         document = _curbpack()
         document["namespace_base"] = "CHANGED"
-        asked = self._ask(upgrade=False)
-        page = _post(self._serve() + "/requirements/curbpack", self._save_form(document))
-        self.assertGreaterEqual(len(asked), 1)
+        form = self._save_form(document)
+        page = _post(self._serve() + "/requirements/curbpack", form)
+        self.assertIn("Save in the current format", page)
         self.assertEqual(path.read_bytes(), before)
         self.assertNotIn("Saved curbpack.json", page)
-        document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
-        _post(self._serve() + "/requirements/curbpack", self._save_form(document))
+        form["upgrade"] = "1"
+        _post(self._serve() + "/requirements/curbpack", form)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -430,17 +416,13 @@ class Gen01CurbpackTest(unittest.TestCase):
         repo = self._workspace()
         path = repo / "curbpack.json"
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         save_directory_fields(repo, packs_dir="other/packs")
-        self.assertGreaterEqual(len(asked), 1)
         self.assertEqual(path.read_bytes(), before)
         from app.server import _write_curbpack
 
         _write_curbpack(repo, ["cra-baseline", "other"])
-        self.assertGreaterEqual(len(asked), 2)
         self.assertEqual(path.read_bytes(), before)
-        document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
-        save_directory_fields(repo, packs_dir="other/packs")
+        save_directory_fields(repo, packs_dir="other/packs", do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -449,7 +431,7 @@ class Gen01CurbpackTest(unittest.TestCase):
         self.assertNotIn("upgraded", stored)
         self.assertNotIn("load_path", stored)
         path.write_text(dump_text(_curbpack()), encoding="utf-8")
-        _write_curbpack(repo, ["cra-baseline", "other"])
+        _write_curbpack(repo, ["cra-baseline", "other"], do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)

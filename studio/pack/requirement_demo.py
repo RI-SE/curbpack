@@ -74,14 +74,14 @@ def _save_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
     path = _require_demo_requirement(ws)
     current = load_requirement(path)
     edited = apply_edits(current, edits_for_requirement(current, form))
-    from studio.pack.requirement_editor import _requirement_ask_from_form
+    from studio.pack.requirement_editor import _requirement_do_upgrade
+    from studio.upgrade import upgrade_blocked
 
-    from models.pydantic.base import Document
-
-    outcome = save_requirement(ws.pack, edited, ask=_requirement_ask_from_form(form))
-    if outcome == Document.SAVE_DECLINED and edited != current:
+    saved = save_requirement(ws.pack, edited, do_upgrade=_requirement_do_upgrade(form))
+    blocked = upgrade_blocked(saved, form)
+    if blocked == "declined" and edited != current:
         return "/requirement"
-    if outcome == Document.SAVE_NEEDS_ASK and edited != current:
+    if blocked == "ask" and edited != current:
         asked = {
             key: list(values)
             for key, values in form.items()
@@ -100,16 +100,16 @@ def _publish_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
     path = _require_demo_requirement(ws)
     current = load_requirement(path)
     published = publish_requirement(current, name=name, private_key=private, at=_now())
-    from studio.pack.requirement_editor import _requirement_ask_from_form
+    from studio.pack.requirement_editor import _requirement_do_upgrade
+    from studio.upgrade import upgrade_blocked
 
-    from models.pydantic.base import Document
-
-    outcome = save_requirement(
-        ws.pack, published, published=True, ask=_requirement_ask_from_form(form)
+    saved = save_requirement(
+        ws.pack, published, published=True, do_upgrade=_requirement_do_upgrade(form)
     )
-    if outcome == Document.SAVE_DECLINED:
+    blocked = upgrade_blocked(saved, form)
+    if blocked == "declined":
         return "/requirement"
-    if outcome != Document.SAVE_WROTE:
+    if blocked or saved.dirty:
         asked = {
             key: list(values)
             for key, values in form.items()
@@ -133,10 +133,10 @@ def _seal_demo_pack(ws: Workspace, form: dict) -> str:
             "a prepared sample under packs/cra-baseline/ "
             "(use Prepare sample workspace on the cover)",
         )
-    from models.pydantic.base import Document
+    from studio.upgrade import still_needs_upgrade
 
-    outcome = seal_pack_directory(ws.pack, name=name, private_key=private, at=_now())
-    if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
+    sealed = seal_pack_directory(ws.pack, name=name, private_key=private, at=_now(), form=form)
+    if still_needs_upgrade(sealed):
         raise ModelError(
             "pack",
             "upgrade",

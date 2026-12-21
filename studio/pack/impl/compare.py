@@ -107,7 +107,7 @@ def apply_extraction_choices(
     working: Path,
     proposal: Path,
     choices: list[dict],
-    ask=None,
+    do_upgrade: bool = False,
 ) -> None:
     """Copy the chosen proposal fields into the working copy.
 
@@ -136,7 +136,7 @@ def apply_extraction_choices(
                 {"requirement": incoming},
                 source_digest=choice["source_digest"],
                 destination_digest=None,
-                ask=ask,
+                do_upgrade=do_upgrade,
             )
             continue
         unknown = sorted((set(names) | set(partial)) - EDITABLE)
@@ -172,7 +172,7 @@ def apply_extraction_choices(
             edits,
             source_digest=choice["source_digest"],
             destination_digest=choice["destination_digest"],
-            ask=ask,
+            do_upgrade=do_upgrade,
         )
 
 
@@ -196,7 +196,7 @@ def apply_transfer(
     *,
     source_digest: str,
     destination_digest: str | None,
-    ask=None,
+    do_upgrade: bool = False,
 ) -> None:
     """Write one confirmed transfer into the destination working copy."""
     _refuse_published(destination)
@@ -224,15 +224,15 @@ def apply_transfer(
             "the destination digest read before this transfer",
         )
     transferred = _transferred(pack, requirements, existing, requirement_id, fields)
-    from models.pydantic.base import Document
+    from studio.upgrade import still_needs_upgrade
 
     if existing is None:
-        outcome = save_requirement(destination, transferred)
+        saved = save_requirement(destination, transferred)
     else:
-        outcome = save_working_requirement(
-            destination, transferred, expected_digest=destination_digest, ask=ask
+        saved = save_working_requirement(
+            destination, transferred, expected_digest=destination_digest, do_upgrade=do_upgrade
         )
-    if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED} and transferred != existing:
+    if still_needs_upgrade(saved) and transferred != existing:
         raise ModelError(
             f"requirement {requirement_id}",
             "upgrade",

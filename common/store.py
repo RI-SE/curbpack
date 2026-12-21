@@ -92,9 +92,9 @@ def _safe_id(value: str, object_name: str) -> str:
 
 
 def save_requirement(
-    directory: Path, requirement: dict, *, published: bool = False, ask=None
-) -> str:
-    """Write a Requirement file through Requirement. Returns the Document.save result."""
+    directory: Path, requirement: dict, *, published: bool = False, do_upgrade: bool = False
+):
+    """Write a Requirement file through Requirement. Returns the Requirement."""
     from models.pydantic.requirement import Requirement
 
     checked = validate_requirement(requirement, published=published)
@@ -103,7 +103,7 @@ def save_requirement(
     return Requirement.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: Requirement.from_file(path, published=False),
         signed_aware=True,
     )
@@ -129,8 +129,8 @@ def load_requirement(path: Path, *, published: bool = False) -> dict:
     return Requirement.saved_object(path)
 
 
-def save_pack(directory: Path, pack: dict, *, sealed: bool = False, ask=None) -> str:
-    """Write pack.json through Pack. Returns the Document.save result."""
+def save_pack(directory: Path, pack: dict, *, sealed: bool = False, do_upgrade: bool = False):
+    """Write pack.json through Pack. Returns the Pack."""
     from models.pydantic.pack import Pack
 
     checked = validate_pack(pack, sealed=sealed)
@@ -139,7 +139,7 @@ def save_pack(directory: Path, pack: dict, *, sealed: bool = False, ask=None) ->
     return Pack.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: Pack.from_file(path, sealed=sealed),
         signed_aware=True,
     )
@@ -163,8 +163,8 @@ def load_pack(path: Path, *, sealed: bool = False) -> dict:
     return model.model_dump()
 
 
-def save_claim(directory: Path, claim: dict, *, ask=None) -> str:
-    """Write a Claim file through Claim. Returns the Document.save result."""
+def save_claim(directory: Path, claim: dict, *, do_upgrade: bool = False):
+    """Write a Claim file through Claim. Returns the Claim."""
     from models.pydantic.claim import Claim
 
     checked = validate_claim(claim)
@@ -173,7 +173,7 @@ def save_claim(directory: Path, claim: dict, *, ask=None) -> str:
     return Claim.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: Claim.from_file(path),
         signed_aware=True,
     )
@@ -211,8 +211,8 @@ def load_claims(directory: Path, *, extra_checks: dict | None = None) -> list[di
     return claims
 
 
-def save_run_result(path: Path, result: dict, *, ask=None) -> str:
-    """Write a run-result file through RunResult. Returns the Document.save result."""
+def save_run_result(path: Path, result: dict, *, do_upgrade: bool = False):
+    """Write a run-result file through RunResult. Returns the RunResult."""
     from models.pydantic.run_result import RunResult
 
     checked = validate_run_result(result)
@@ -221,7 +221,7 @@ def save_run_result(path: Path, result: dict, *, ask=None) -> str:
     return RunResult.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: RunResult.from_file(path),
     )
 

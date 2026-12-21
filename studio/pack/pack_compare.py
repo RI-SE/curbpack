@@ -177,7 +177,7 @@ def _apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
         )
     from studio.pack.pages import compare_page
     from studio.pack.requirement_editor import (
-        _requirement_ask_from_form,
+        _requirement_do_upgrade,
         _upgrade_save_declined,
     )
 
@@ -189,7 +189,7 @@ def _apply_compare_form(ws: Workspace, form: dict) -> str | bytes:
             {field: (form.get("value") or [""])[0]},
             source_digest=(form.get("source_digest") or [""])[0],
             destination_digest=destination_digest or None,
-            ask=_requirement_ask_from_form(form),
+            do_upgrade=_requirement_do_upgrade(form),
         )
     except ModelError as exc:
         if exc.field == "upgrade":
