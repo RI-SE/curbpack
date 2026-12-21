@@ -11,6 +11,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -24,7 +26,6 @@ from common.jsonio import dump_text, write_json
 from common.store import load_run_result, read_run_result, save_run_result
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.run_result import RunResult
 from studio.check.check_model import _load_compared_run, _remedy_full_check_counts
 
@@ -63,7 +64,7 @@ class Gen01RunResultTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        RunResult.reset_save_session()
+        reset_upgrade_session()
 
     def _write_run(self, document: dict | None = None, *, name: str = "run-result_20261126T080000Z.json") -> Path:
         folder = self.root / "runs" / "out"
@@ -105,12 +106,15 @@ class Gen01RunResultTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_run_result_loads_through_run_result_and_keeps_the_path(self):
@@ -247,21 +251,11 @@ class Gen01RunResultTest(unittest.TestCase):
         """GEN1-R04: a dirty upgraded run-result save asks and does not write on decline."""
         path = self._write_run()
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         changed = dict(RUN)
         changed["tool_version"] = "0.0.2"
         save_run_result(path, changed)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        save_run_result(path, changed)
+        save_run_result(path, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -272,9 +266,7 @@ class Gen01RunResultTest(unittest.TestCase):
         path = self._write_run()
         model, _read_version, _current_version = read_run_result(path)
         model.tool_version = "0.0.2"
-        asked = self._ask(upgrade=True)
-        model.save()
-        self.assertEqual(len(asked), 1)
+        model.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["tool_version"], "0.0.2")

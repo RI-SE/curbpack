@@ -228,8 +228,8 @@ def validate_report(obj: object) -> dict:
     return obj
 
 
-def write_report(path: Path, report: dict, *, ask=None) -> str:
-    """Write a review report through ReviewReport. Returns the Document.save result."""
+def write_report(path: Path, report: dict, *, do_upgrade: bool = False):
+    """Write a review report through ReviewReport. Returns the ReviewReport."""
     from models.pydantic.review_report import ReviewReport
 
     checked = validate_report(report)
@@ -238,7 +238,7 @@ def write_report(path: Path, report: dict, *, ask=None) -> str:
     return ReviewReport.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: ReviewReport.from_file(path),
         signed_aware=True,
     )
@@ -275,17 +275,14 @@ def report_file_still_older(path: Path) -> bool:
     return bool(model.upgraded)
 
 
-def report_write_needs_ask(outcome: str) -> bool:
-    from models.pydantic.base import Document
+def report_write_needs_ask(document, form: dict | None = None) -> bool:
+    from studio.upgrade import still_needs_upgrade, upgrade_blocked
 
-    return outcome == Document.SAVE_NEEDS_ASK
-
-
-def report_upgrade_stopped(outcome: str) -> bool:
-    """True when a dirty upgraded review-report save was declined."""
-    from models.pydantic.base import Document
-
-    return outcome == Document.SAVE_DECLINED
+    if document is None or isinstance(document, str):
+        return False
+    if form is None:
+        return still_needs_upgrade(document)
+    return upgrade_blocked(document, form) == "ask"
 
 
 def report_upgrade_ask_html(form: dict, action: str) -> bytes:
@@ -323,7 +320,9 @@ def replace_saved_report(path: Path, report: dict, *, confirm: bool) -> None:
     """Write an unsigned report. An existing file is replaced only after confirmation."""
     if path.is_file() and not confirm:
         raise ModelError("review report", "confirm", "confirmation before replacing the saved report")
-    write_report(path, report)
+    from studio import upgrade as upgrade_session
+
+    write_report(path, report, do_upgrade=upgrade_session.session_accept_upgrade)
 
 
 def signature_appendix(

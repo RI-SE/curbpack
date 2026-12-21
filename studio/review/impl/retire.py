@@ -40,7 +40,7 @@ def apply_pending(
     name: str,
     private_key: bytes,
     at: str,
-    ask=None,
+    do_upgrade: bool = False,
 ) -> None:
     """Write Pending Claims. A Conflict blocks every remaining write."""
     if report.get("remove_retired_checks") is not True:
@@ -59,7 +59,7 @@ def apply_pending(
                 name=name,
                 private_key=private_key,
                 at=at,
-                ask=ask,
+                do_upgrade=do_upgrade,
             )
         except (ModelError, OSError) as exc:
             rest = pending[offset:]
@@ -144,7 +144,7 @@ def _write_claim(
     name: str,
     private_key: bytes,
     at: str,
-    ask=None,
+    do_upgrade: bool = False,
 ) -> None:
     embedded = next(
         claim
@@ -168,7 +168,7 @@ def _write_claim(
     save_claim(
         claims_dir,
         sign_claim(updated, name=name, private_key=private_key, at=at),
-        ask=ask,
+        do_upgrade=do_upgrade,
     )
 
 

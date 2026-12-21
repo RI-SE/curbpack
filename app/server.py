@@ -1780,7 +1780,7 @@ def _registered_repo_path(ws: Workspace, repo_id: str) -> Path:
     return resolve_repo_path(ws.root, str(row.get("path") or ""))
 
 
-def _write_curbpack(repo: Path, pack_ids: list[str], *, ask=None) -> str:
+def _write_curbpack(repo: Path, pack_ids: list[str], *, do_upgrade: bool = False):
     path = repo / "curbpack.json"
     current: dict = {}
     if path.is_file():
@@ -1804,7 +1804,7 @@ def _write_curbpack(repo: Path, pack_ids: list[str], *, ask=None) -> str:
     document["packs"] = pack_ids
     from common.validate import save_curbpack
 
-    return save_curbpack(path, document, ask=ask)
+    return save_curbpack(path, document, do_upgrade=do_upgrade)
 
 
 def _pack_directory_for_check(root: Path, pack_id: str) -> Path | None:

@@ -12,6 +12,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,7 +29,6 @@ from common.jsonio import dump_text, read_json, write_json
 from common.signing import generate_keypair, read_signature
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.review_items import ReviewItems
 from studio.compile.impl.report import compile_report, write_report
 from studio.check.check_model import _document_is_signed, _items_document
@@ -92,7 +93,7 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        ReviewItems.reset_save_session()
+        reset_upgrade_session()
 
     def _write_items(self, document: dict | None = None, *, path: Path | None = None) -> Path:
         target = path or (self.root / "review_items.json")
@@ -135,12 +136,15 @@ class Gen01ReviewItemsTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_review_items_loads_through_review_items_and_keeps_the_path(self):
@@ -352,25 +356,13 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         """GEN1-R04: a dirty upgraded review-items save asks and does not write on decline."""
         path = self._write_items()
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         changed = dict(ITEMS)
         changed["notes"] = "changed"
         save_review_items(path, changed)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
         write_items(path, [], marker={"notes": "changed"})
-        self.assertEqual(len(asked), 1)
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        save_review_items(path, changed)
+        save_review_items(path, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -384,13 +376,13 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         write_report(report_path, report)
         private, _public = generate_keypair()
         before = items_path.read_bytes()
-        asked = self._ask(upgrade=False)
         save_report_signature(
             report_path,
             name="Ada Reviewer",
             private_key=private,
             at="2026-12-21T12:00:00Z",
             items=load_items(items_path),
+            report_do_upgrade=True,
         )
         from app.review_model import _lock_review
 
@@ -403,16 +395,9 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         self.assertIn("signed", stored)
         self.assertNotIn("dirty", stored)
         self.assertNotIn("upgraded", stored)
-        self.assertGreaterEqual(len(asked), 1)
         self.assertEqual(items_path.read_bytes(), before)
         self.assertFalse(_review_is_locked(repo, run_path))
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        _lock_review(repo, run_path)
+        _lock_review(repo, run_path, do_upgrade=True)
         locked = json.loads(items_path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(items_path))
         self.assertEqual(locked["format_version"], 1)
@@ -446,9 +431,7 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         path = self._write_items()
         model, _read_version, _current_version = read_review_items(path)
         model.notes = "changed"
-        asked = self._ask(upgrade=True)
-        model.save()
-        self.assertEqual(len(asked), 1)
+        model.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["notes"], "changed")

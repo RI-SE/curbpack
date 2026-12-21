@@ -115,7 +115,14 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
                 write_items(items_path, copied)
             extra["review_items"] = load_items(items_path)
             if (query.get("remedy") or [""])[0] == "1":
-                write_items(items_path, extra["review_items"], marker={"remedy": True})
+                from studio import upgrade as upgrade_session
+
+                write_items(
+                    items_path,
+                    extra["review_items"],
+                    marker={"remedy": True},
+                    do_upgrade=upgrade_session.session_accept_upgrade,
+                )
                 extra["review_items"] = load_items(items_path)
             document = read_items_document(items_path) if items_path.is_file() else {}
             extra["remedy_ready"] = isinstance(document, dict) and document.get("remedy") is True
@@ -288,7 +295,14 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             if reuse_flag == "0":
                 for item in _items:
                     item.pop("remediation_history", None)
-            write_items(items_path, _items, marker=marker)
+            from studio import upgrade as upgrade_session
+
+            write_items(
+                items_path,
+                _items,
+                marker=marker,
+                do_upgrade=upgrade_session.session_accept_upgrade,
+            )
         else:
             fresh_start = isinstance(stored, dict) and stored.get("started_fresh") is True
         extra["review_items"] = (
@@ -321,7 +335,14 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             and not remedy_locked
             and view != "report"
         ):
-            write_items(items_path, load_items(items_path), marker={"remedy": True})
+            from studio import upgrade as upgrade_session
+
+            write_items(
+                items_path,
+                load_items(items_path),
+                marker={"remedy": True},
+                do_upgrade=upgrade_session.session_accept_upgrade,
+            )
             extra["remedy_ready"] = True
         _attach_outside(extra, stored_now)
         if remedy_locked:

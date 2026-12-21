@@ -19,6 +19,7 @@ from common.signing import generate_keypair, signed_block
 from models.pydantic import Pack
 from models.pydantic.base import Document
 from studio.pack.impl.editing import read_pack_seal
+from studio.upgrade import confirm_upgrade, reset_upgrade_session, revert_upgrade
 
 PACK = {
     "id": "pack",
@@ -36,9 +37,8 @@ class Gen01DocumentTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        reset = getattr(Document, "reset_save_session", None)
-        if callable(reset):
-            reset()
+        reset_upgrade_session()
+        self.addCleanup(reset_upgrade_session)
 
     def _write(self, document: dict, name: str = "pack.json") -> Path:
         path = self.root / name
@@ -265,6 +265,50 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertEqual(current.read_bytes(), before_current)
         self.assertEqual(older.read_bytes(), before_older)
 
+    def test_save_uses_dirty_and_upgraded_without_a_dialog(self):
+        """Save writes from dirty and upgraded. Document.save does not ask."""
+        current = self._write({**PACK, "format_version": 1}, "current.json")
+        older = self._write(dict(PACK), "older.json")
+        clean = Pack.from_file(current)
+        self.assertFalse(clean.dirty)
+        self.assertFalse(clean.upgraded)
+        before_current = current.read_bytes()
+        clean.save()
+        self.assertEqual(current.read_bytes(), before_current)
+
+        upgraded = Pack.from_file(older)
+        self.assertFalse(upgraded.dirty)
+        self.assertTrue(upgraded.upgraded)
+        before_older = older.read_bytes()
+        upgraded.save()
+        upgraded.save(do_upgrade=True)
+        self.assertEqual(older.read_bytes(), before_older)
+
+        created = Pack(**PACK)
+        created.name = "created"
+        self.assertTrue(created.dirty)
+        self.assertFalse(created.upgraded)
+        created_path = self.root / "created-flags.json"
+        created.save(created_path)
+        self.assertEqual(json.loads(created_path.read_text(encoding="utf-8"))["name"], "created")
+        self.assertFalse(created.dirty)
+        self.assertFalse(created.upgraded)
+
+        pack = Pack.from_file(older)
+        pack.name = "changed"
+        self.assertTrue(pack.dirty)
+        self.assertTrue(pack.upgraded)
+        pack.save()
+        self.assertEqual(older.read_bytes(), before_older)
+        self.assertTrue(pack.dirty)
+        self.assertTrue(pack.upgraded)
+        pack.save(do_upgrade=True)
+        stored = json.loads(older.read_text(encoding="utf-8"))
+        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["name"], "changed")
+        self.assertFalse(pack.dirty)
+        self.assertFalse(pack.upgraded)
+
     def test_dirty_upgraded_save_asks_and_decline_leaves_the_file(self):
         """GEN1-R04: dirty upgraded save asks; decline does not write and leaves the object."""
         path = self._write(dict(PACK))
@@ -273,15 +317,19 @@ class Gen01DocumentTest(unittest.TestCase):
         pack.name = "changed"
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return False, False
 
-        pack.save(ask=ask)
+        from studio import upgrade as upgrade_dialog
+
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", upgrade_dialog._default_dialog))
+        if pack.dirty and (not pack.upgraded or confirm_upgrade(pack)):
+            pack.save(do_upgrade=True)
         self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
+        self.assertIs(asked[0], pack)
         pack.save()
-        self.assertEqual(path.read_bytes(), before)
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(pack.name, "changed")
         self.assertTrue(pack.dirty)
@@ -292,13 +340,9 @@ class Gen01DocumentTest(unittest.TestCase):
         path = self._write(dict(PACK))
         pack = Pack.from_file(path)
         pack.name = "changed"
-
-        def ask(dialog):
-            self.assertTrue(dialog.get("can_revert"))
-            return {"upgrade": False, "stop_asking": False, "revert": True}
-
         before = path.read_bytes()
-        pack.save(ask=ask)
+        self.assertIsNotNone(pack.load_path)
+        revert_upgrade(pack)
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(pack.name, "pack")
         self.assertFalse(pack.dirty)
@@ -309,15 +353,8 @@ class Gen01DocumentTest(unittest.TestCase):
         """GEN1-R04: without a load path, revert is not offered and the object stays."""
         pack = Pack.from_json(json.dumps(PACK))
         pack.name = "changed"
-        asked = []
-
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": False, "stop_asking": False, "revert": True}
-
-        pack.save(ask=ask)
-        self.assertEqual(len(asked), 1)
-        self.assertFalse(asked[0].get("can_revert"))
+        self.assertIsNone(pack.load_path)
+        revert_upgrade(pack)
         self.assertEqual(pack.name, "changed")
         self.assertTrue(pack.dirty)
 
@@ -328,11 +365,12 @@ class Gen01DocumentTest(unittest.TestCase):
         path = self._write(document)
         pack = Pack.from_file(path)
         pack.name = "changed"
+        from studio import upgrade as upgrade_dialog
 
-        def ask(dialog):
-            return {"upgrade": True, "stop_asking": False, "revert": False}
-
-        pack.save(ask=ask)
+        upgrade_dialog.show_upgrade_dialog = lambda document: (True, False)
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", upgrade_dialog._default_dialog))
+        if pack.dirty and (not pack.upgraded or confirm_upgrade(pack)):
+            pack.save(do_upgrade=True)
         text = path.read_text(encoding="utf-8")
         stripped = text.lstrip()
         self.assertTrue(
@@ -374,15 +412,21 @@ class Gen01DocumentTest(unittest.TestCase):
         pack.name = "one"
         asks = []
 
-        def ask(dialog):
-            asks.append(dialog)
-            return {"upgrade": True, "stop_asking": True, "revert": False}
+        def dialog(document):
+            asks.append(document)
+            return True, True
 
-        pack.save(ask=ask)
+        from studio import upgrade as upgrade_dialog
+
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", upgrade_dialog._default_dialog))
+        if pack.dirty and (not pack.upgraded or confirm_upgrade(pack)):
+            pack.save(do_upgrade=True)
         second = self._write(dict(PACK), "two.json")
         other = Pack.from_file(second)
         other.name = "two"
-        other.save(ask=ask)
+        if other.dirty and (not other.upgraded or confirm_upgrade(other)):
+            other.save(do_upgrade=True)
         self.assertEqual(len(asks), 1)
         second_text = second.read_text(encoding="utf-8")
         self.assertTrue(
@@ -392,42 +436,41 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertEqual(json.loads(second_text)["name"], "two")
         self.assertFalse(other.dirty)
         self.assertFalse(other.upgraded)
-        Document.reset_save_session()
+        reset_upgrade_session()
         third = self._write(dict(PACK), "three.json")
         again = Pack.from_file(third)
         again.name = "three"
-        again.save(ask=ask)
+        if again.dirty and (not again.upgraded or confirm_upgrade(again)):
+            again.save(do_upgrade=True)
         self.assertEqual(len(asks), 2)
 
-    def test_checkbox_decline_skips_later_asks_and_writes_and_logs(self):
-        """GEN1-R04: stop-asking plus decline does not ask or write later; a warning is logged."""
+    def test_decline_does_not_write_and_a_later_save_asks_again(self):
+        """A no applies to the current save. The next dirty upgraded save asks again."""
         first = self._write(dict(PACK), "one.json")
         before_first = first.read_bytes()
         pack = Pack.from_file(first)
         pack.name = "one"
         asks = []
 
-        def ask(dialog):
-            asks.append(dialog)
-            return {"upgrade": False, "stop_asking": True, "revert": False}
+        def dialog(document):
+            asks.append(document)
+            return False, True
 
-        pack.save(ask=ask)
+        from studio import upgrade as upgrade_dialog
+
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", upgrade_dialog._default_dialog))
+        if pack.dirty and (not pack.upgraded or confirm_upgrade(pack)):
+            pack.save(do_upgrade=True)
         self.assertEqual(first.read_bytes(), before_first)
         second = self._write(dict(PACK), "two.json")
         before = second.read_bytes()
         other = Pack.from_file(second)
         other.name = "two"
-        with self.assertLogs("models.pydantic.base", level="WARNING") as logged:
-            other.save(ask=ask)
-        self.assertEqual(len(asks), 1)
-        self.assertEqual(second.read_bytes(), before)
-        self.assertTrue(logged.output)
-        Document.reset_save_session()
-        third = self._write(dict(PACK), "three.json")
-        again = Pack.from_file(third)
-        again.name = "three"
-        again.save(ask=ask)
+        if other.dirty and (not other.upgraded or confirm_upgrade(other)):
+            other.save(do_upgrade=True)
         self.assertEqual(len(asks), 2)
+        self.assertEqual(second.read_bytes(), before)
 
     def test_signed_converted_pack_still_verifies(self):
         """GEN1-R04: a signed version-0 pack that load converted still verifies while dirty is false."""

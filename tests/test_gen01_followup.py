@@ -1,10 +1,9 @@
-"""GEN-01 follow-up. One write path, an explicit save result, and no unlink shortcut.
+"""GEN-01 follow-up. One write path, dirty and upgraded flags, and no unlink shortcut.
 
-These tests lock the three integration corrections after GEN-01:
+These tests lock the integration corrections after GEN-01:
 ownership writes a new working copy in the current format without deleting the
-copied files first; Document.save reports whether the write happened, was
-declined, or still needs an answer; save_* adapters pass that result through
-and do not keep a second document lifecycle.
+copied files first; Document.save writes from dirty and upgraded; save_*
+adapters pass do_upgrade through and do not keep a second document lifecycle.
 """
 
 from __future__ import annotations
@@ -19,14 +18,13 @@ from claims.bind import write_claim
 from common.jsonio import dump_text
 from common.signing import generate_keypair, sign_object
 from common.store import load_claim, load_pack, save_claim, save_pack, save_requirement
-from models.pydantic import base as document_base
-from models.pydantic.base import Document
 from models.pydantic.claim import Claim
 from models.pydantic.pack import Pack
 from requirements.ownership import take_ownership
 from studio.claim.claims_model import claim_write_needs_ask
 from studio.compile.impl.report import report_write_needs_ask
 from studio.review.impl.items import items_write_needs_ask
+from studio.upgrade import reset_upgrade_session, still_needs_upgrade
 
 
 PACK = {
@@ -70,10 +68,8 @@ class Gen01FollowupTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        Document.reset_save_session()
-        self.addCleanup(Document.reset_save_session)
-        document_base._ASK = None
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        reset_upgrade_session()
+        self.addCleanup(reset_upgrade_session)
 
     def _write(self, directory: Path, name: str, document: dict) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
@@ -81,95 +77,121 @@ class Gen01FollowupTest(unittest.TestCase):
         path.write_text(dump_text(document), encoding="utf-8")
         return path
 
-    def test_save_reports_wrote_declined_needs_ask_and_unchanged(self):
-        """A caller can tell a completed save from a declined or unanswered upgrade."""
+    def test_save_uses_dirty_and_upgraded_without_status_codes(self):
+        """A caller tells a completed save from flags. Document.save does not ask."""
         path = self._write(self.root, "pack.json", dict(PACK))
         pack = Pack.from_file(path)
-        self.assertEqual(pack.save(), Document.SAVE_UNCHANGED)
+        before = path.read_bytes()
+        pack.save()
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(pack.dirty)
 
         pack.name = "changed"
-        before = path.read_bytes()
-        self.assertEqual(pack.save(), Document.SAVE_NEEDS_ASK)
+        pack.save()
         self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(pack.dirty)
+        self.assertTrue(pack.upgraded)
+        self.assertTrue(still_needs_upgrade(pack))
 
-        declined = pack.save(
-            ask=lambda dialog: {"upgrade": False, "stop_asking": False, "revert": False}
-        )
-        self.assertEqual(declined, Document.SAVE_DECLINED)
-        self.assertEqual(path.read_bytes(), before)
-
-        wrote = pack.save(
-            ask=lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
-        )
-        self.assertEqual(wrote, Document.SAVE_WROTE)
+        pack.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(stored["format_version"], 1)
         self.assertEqual(stored["name"], "changed")
-        self.assertEqual(pack.save(), Document.SAVE_UNCHANGED)
+        self.assertFalse(pack.dirty)
+        self.assertFalse(pack.upgraded)
+        after = path.read_bytes()
+        pack.save()
+        self.assertEqual(path.read_bytes(), after)
 
-    def test_save_claim_returns_the_document_save_result(self):
-        """save_claim is a thin adapter: it returns Document.save's result."""
+    def test_save_claim_writes_only_when_the_caller_allows_upgrade(self):
+        """save_claim is a thin adapter: it writes through Claim and returns the Claim."""
         path = self._write(self.root, "claim-a.json", dict(CLAIM))
         loaded = load_claim(path)
-        self.assertEqual(save_claim(path.parent, loaded), Document.SAVE_UNCHANGED)
+        before = path.read_bytes()
+        unchanged = save_claim(path.parent, loaded)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(unchanged.dirty)
 
         changed = dict(CLAIM)
         changed["description"] = "Changed evidence."
-        before = path.read_bytes()
-        self.assertEqual(save_claim(path.parent, changed), Document.SAVE_NEEDS_ASK)
+        blocked = save_claim(path.parent, changed)
         self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(still_needs_upgrade(blocked))
 
-        declined = save_claim(
-            path.parent,
-            changed,
-            ask=lambda dialog: {"upgrade": False, "stop_asking": False, "revert": False},
-        )
-        self.assertEqual(declined, Document.SAVE_DECLINED)
-        self.assertEqual(path.read_bytes(), before)
-
-        wrote = save_claim(
-            path.parent,
-            changed,
-            ask=lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False},
-        )
-        self.assertEqual(wrote, Document.SAVE_WROTE)
+        wrote = save_claim(path.parent, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(stored["format_version"], 1)
         self.assertEqual(stored["description"], "Changed evidence.")
+        self.assertFalse(wrote.dirty)
+        self.assertFalse(wrote.upgraded)
 
         created = dict(CLAIM)
         created["id"] = "claim-b"
-        self.assertEqual(save_claim(self.root, created), Document.SAVE_WROTE)
+        created_model = save_claim(self.root, created)
         self.assertEqual(
             json.loads((self.root / "claim-b.json").read_text(encoding="utf-8"))["format_version"],
             1,
         )
+        self.assertFalse(created_model.dirty)
 
-    def test_write_claim_returns_the_same_save_result(self):
-        """write_claim does not hide whether the Claim save wrote or asked."""
+    def test_write_claim_does_not_write_an_older_file_without_upgrade(self):
+        """write_claim does not hide whether the Claim save still needs an upgrade."""
         path = self._write(self.root, "claim-a.json", dict(CLAIM))
         changed = dict(CLAIM)
         changed["description"] = "Changed evidence."
-        self.assertEqual(write_claim(path.parent, changed), Document.SAVE_NEEDS_ASK)
+        before = path.read_bytes()
+        blocked = write_claim(path.parent, changed)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(still_needs_upgrade(blocked))
+        wrote = write_claim(path.parent, changed, do_upgrade=True)
+        self.assertFalse(still_needs_upgrade(wrote))
         self.assertEqual(
-            write_claim(
-                path.parent,
-                changed,
-                ask=lambda dialog: {"upgrade": False, "stop_asking": False, "revert": False},
-            ),
-            Document.SAVE_DECLINED,
+            json.loads(path.read_text(encoding="utf-8"))["description"],
+            "Changed evidence.",
         )
 
-    def test_ui_ask_helpers_use_the_save_result_not_file_bytes(self):
-        """The UI decides from the save result. Unchanged bytes are not the signal."""
-        self.assertTrue(claim_write_needs_ask(Document.SAVE_NEEDS_ASK))
-        self.assertFalse(claim_write_needs_ask(Document.SAVE_DECLINED))
-        self.assertFalse(claim_write_needs_ask(Document.SAVE_WROTE))
-        self.assertFalse(claim_write_needs_ask(Document.SAVE_UNCHANGED))
-        self.assertTrue(items_write_needs_ask(Document.SAVE_NEEDS_ASK))
-        self.assertFalse(items_write_needs_ask(Document.SAVE_DECLINED))
-        self.assertTrue(report_write_needs_ask(Document.SAVE_NEEDS_ASK))
-        self.assertFalse(report_write_needs_ask(Document.SAVE_WROTE))
+    def test_ui_ask_helpers_use_dirty_and_upgraded_not_file_bytes(self):
+        """The UI decides from dirty and upgraded. Unchanged bytes are not the signal."""
+        path = self._write(self.root, "claim-a.json", dict(CLAIM))
+        claim = Claim.from_file(path)
+        self.assertFalse(claim_write_needs_ask(claim))
+        claim.description = "Changed evidence."
+        claim.save()
+        self.assertTrue(claim_write_needs_ask(claim))
+        self.assertTrue(claim_write_needs_ask(claim, {}))
+        self.assertFalse(claim_write_needs_ask(claim, {"upgrade": ["0"]}))
+        claim.save(do_upgrade=True)
+        self.assertFalse(claim_write_needs_ask(claim))
+
+        from models.pydantic.review_items import ReviewItems
+        from models.pydantic.review_report import ReviewReport
+        from studio.compile.impl.report import compile_report
+
+        items_path = self._write(self.root, "review_items.json", {"items": [], "notes": "keep"})
+        items = ReviewItems.from_file(items_path)
+        items.notes = "changed"
+        items.save()
+        self.assertTrue(items_write_needs_ask(items))
+        items.save(do_upgrade=True)
+        self.assertFalse(items_write_needs_ask(items))
+
+        report = compile_report(
+            run_result={
+                "tool": "curbcheck",
+                "tool_version": "0.0.1a",
+                "packs": [{"id": "cra-baseline", "version": "0.1.0", "digest": "abc"}],
+                "claims": [],
+            },
+            requirements=[],
+            claims=[],
+        )
+        report_path = self._write(self.root, "review-report.json", report)
+        loaded_report = ReviewReport.from_file(report_path)
+        loaded_report.decision = "I read the first run."
+        loaded_report.save()
+        self.assertTrue(report_write_needs_ask(loaded_report))
+        loaded_report.save(do_upgrade=True)
+        self.assertFalse(report_write_needs_ask(loaded_report))
 
     def test_ownership_writes_current_format_without_unlinking_copied_files(self):
         """A new working copy is saved in the current format. Copied files stay in place."""
@@ -220,14 +242,15 @@ class Gen01FollowupTest(unittest.TestCase):
         self.assertTrue((copied / "pack.json").read_text(encoding="utf-8").lstrip().startswith('{\n  "format_version"') or (copied / "pack.json").read_text(encoding="utf-8").lstrip().startswith('{"format_version"'))
 
     def test_save_pack_of_an_older_file_does_not_bypass_the_upgrade_question(self):
-        """Editing an existing older Pack still asks. Ownership is the new-copy path."""
+        """Editing an existing older Pack still needs do_upgrade. Ownership is the new-copy path."""
         directory = self.root / "pack"
         path = self._write(directory, "pack.json", dict(PACK))
         before = path.read_bytes()
         changed = dict(PACK)
         changed["status"] = "draft"
-        self.assertEqual(save_pack(directory, changed), Document.SAVE_NEEDS_ASK)
+        blocked = save_pack(directory, changed)
         self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(still_needs_upgrade(blocked))
         loaded = load_pack(path)
         self.assertEqual(loaded["status"], "reviewed")
 
@@ -243,14 +266,10 @@ class Gen01FollowupTest(unittest.TestCase):
         path = self._write(self.root, "claim-a.json", sealed)
         changed = dict(load_claim(path))
         changed["description"] = "Changed evidence."
-        wrote = save_claim(
-            path.parent,
-            changed,
-            ask=lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False},
-        )
-        self.assertEqual(wrote, Document.SAVE_WROTE)
+        wrote = save_claim(path.parent, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertNotIn("signed", stored)
+        self.assertFalse(wrote.dirty)
 
         resealed = sign_object(
             {key: value for key, value in stored.items() if key != "signed"},
@@ -259,29 +278,23 @@ class Gen01FollowupTest(unittest.TestCase):
             at="2026-12-21T13:00:00Z",
         )
         wrote_seal = save_claim(path.parent, resealed)
-        self.assertEqual(wrote_seal, Document.SAVE_WROTE)
         saved = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(saved["signed"]["at"], "2026-12-21T13:00:00Z")
         self.assertEqual(Claim.from_file(path).description, "Changed evidence.")
+        self.assertFalse(wrote_seal.dirty)
 
-    def test_save_requirement_of_an_older_changed_file_asks(self):
-        """save_requirement uses the same save result as Document.save."""
+    def test_save_requirement_of_an_older_changed_file_needs_upgrade(self):
+        """save_requirement writes an older changed file only when do_upgrade is true."""
         directory = self.root / "pack"
         self._write(directory, "pack.json", dict(PACK))
         path = self._write(directory, "REQ-A.json", dict(REQUIREMENT))
         changed = dict(REQUIREMENT)
         changed["note"] = "Edited."
         before = path.read_bytes()
-        self.assertEqual(save_requirement(directory, changed), Document.SAVE_NEEDS_ASK)
+        blocked = save_requirement(directory, changed)
         self.assertEqual(path.read_bytes(), before)
-        self.assertEqual(
-            save_requirement(
-                directory,
-                changed,
-                ask=lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False},
-            ),
-            Document.SAVE_WROTE,
-        )
+        self.assertTrue(still_needs_upgrade(blocked))
+        save_requirement(directory, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(stored["format_version"], 1)
         self.assertEqual(stored["note"], "Edited.")

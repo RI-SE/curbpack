@@ -12,19 +12,19 @@ from studio.compile.impl import load_report, validate_report, write_report
 from studio.review.impl.retire import apply_pending, refuse_conflicts
 
 
-def save_report_decision(path: Path, text: str, *, ask=None) -> dict:
+def save_report_decision(path: Path, text: str, *, do_upgrade: bool = False) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     decided = record_decision(load_report(path), text)
-    write_report(path, decided, ask=ask)
+    write_report(path, decided, do_upgrade=do_upgrade)
     return decided
 
 
-def save_report_assessments(path: Path, assessments: list[dict], *, ask=None) -> dict:
+def save_report_assessments(path: Path, assessments: list[dict], *, do_upgrade: bool = False) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     updated = record_assessments(load_report(path), assessments)
-    write_report(path, updated, ask=ask)
+    write_report(path, updated, do_upgrade=do_upgrade)
     return updated
 
 
@@ -33,14 +33,14 @@ def save_report_update(
     *,
     decision: str,
     assessments: list[dict] | None,
-    ask=None,
+    do_upgrade: bool = False,
 ) -> dict:
     """Write decision and assessments together. A failed check leaves the file unchanged."""
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     updated = record_review_update(load_report(path), decision=decision, assessments=assessments)
-    outcome = write_report(path, updated, ask=ask)
-    return updated, outcome
+    saved = write_report(path, updated, do_upgrade=do_upgrade)
+    return updated, saved
 
 
 def save_report_signature(
@@ -53,8 +53,8 @@ def save_report_signature(
     claims_dir: Path | None = None,
     trust: dict[str, bytes] | None = None,
     items: list[dict] | None = None,
-    ask=None,
-    report_ask=None,
+    do_upgrade: bool = False,
+    report_do_upgrade: bool = False,
 ) -> tuple:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
@@ -71,11 +71,9 @@ def save_report_signature(
                 name=name,
                 private_key=private_key,
                 at=at,
-                ask=ask,
+                do_upgrade=do_upgrade,
             )
-            from models.pydantic.base import Document
-
-            return current, Document.SAVE_UNCHANGED
+            return current, None
         _reject_if_signed(current)
     if assessments is not None:
         current = record_assessments(current, assessments)
@@ -99,14 +97,14 @@ def save_report_signature(
             raise ModelError("review report", "claims", "the Claims directory")
         refuse_conflicts(current, claims_dir, trust or {})
     sealed = sign_report(current, name=name, private_key=private_key, at=at)
-    outcome = write_report(path, sealed, ask=report_ask)
+    saved = write_report(path, sealed, do_upgrade=report_do_upgrade)
     stored = load_report(path)
     if not isinstance(stored.get("signed"), dict):
-        return current, outcome
+        return current, saved
     if sealed_items is not None:
         from studio.review.impl.items import report_items_path, save_review_items
 
-        save_review_items(report_items_path(path), sealed_items, ask=report_ask)
+        save_review_items(report_items_path(path), sealed_items, do_upgrade=report_do_upgrade)
     if sealed.get("remove_retired_checks") is True:
         apply_pending(
             sealed,
@@ -115,9 +113,9 @@ def save_report_signature(
             name=name,
             private_key=private_key,
             at=at,
-            ask=ask,
+            do_upgrade=do_upgrade,
         )
-    return sealed, outcome
+    return sealed, saved
 
 
 def record_review_update(report: dict, *, decision: str, assessments: list[dict] | None) -> dict:

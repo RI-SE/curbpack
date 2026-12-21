@@ -309,8 +309,8 @@ def load_items(path: Path) -> list[dict]:
     return [row for row in document["items"] if isinstance(row, dict)]
 
 
-def save_review_items(path: Path, document: dict, *, ask=None) -> str:
-    """Write review items through ReviewItems. Returns the Document.save result."""
+def save_review_items(path: Path, document: dict, *, do_upgrade: bool = False):
+    """Write review items through ReviewItems. Returns the ReviewItems."""
     from models.pydantic.review_items import ReviewItems
 
     rows = document.get("items") if isinstance(document, dict) else None
@@ -321,7 +321,7 @@ def save_review_items(path: Path, document: dict, *, ask=None) -> str:
     return ReviewItems.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: ReviewItems.from_file(path),
     )
 
@@ -332,8 +332,8 @@ def write_items(
     *,
     signed: dict | None = None,
     marker: dict | None = None,
-    ask=None,
-) -> str:
+    do_upgrade: bool = False,
+):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     kept: dict = {}
@@ -365,40 +365,19 @@ def write_items(
     document: dict = {"items": items, **kept}
     if signed is not None:
         document["signed"] = signed
-    return save_review_items(path, document, ask=ask)
+    return save_review_items(path, document, do_upgrade=do_upgrade)
 
 
-def items_ask_from_form(form: dict):
-    from models.pydantic import base as document_base
+def items_do_upgrade(form: dict) -> bool:
+    from studio.upgrade import confirm_upgrade_from_form
 
-    if document_base._ASK is not None:
-        return None
-    answer = (form.get("upgrade") or [""])[0].strip()
-    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
-    revert = (form.get("revert") or [""])[0].strip() == "1"
-
-    def ask(dialog: dict) -> dict:
-        if answer == "1":
-            return {"upgrade": True, "stop_asking": stop, "revert": False}
-        if answer == "0":
-            return {
-                "upgrade": False,
-                "stop_asking": stop,
-                "revert": revert and bool(dialog.get("can_revert")),
-            }
-        return {}
-
-    return ask
+    return confirm_upgrade_from_form(form)
 
 
 def items_save_declined(form: dict) -> bool:
-    from models.pydantic import base as document_base
+    from studio.upgrade import form_upgrade_answer
 
-    if document_base._SESSION_DECLINE:
-        return True
-    return (form.get("upgrade") or [""])[0].strip() == "0" or (
-        form.get("revert") or [""]
-    )[0].strip() == "1"
+    return form_upgrade_answer(form) in {"no", "revert"}
 
 
 def items_file_still_older(path: Path) -> bool:
@@ -411,17 +390,14 @@ def items_file_still_older(path: Path) -> bool:
     return bool(model.upgraded)
 
 
-def items_write_needs_ask(outcome: str) -> bool:
-    from models.pydantic.base import Document
+def items_write_needs_ask(document, form: dict | None = None) -> bool:
+    from studio.upgrade import still_needs_upgrade, upgrade_blocked
 
-    return outcome == Document.SAVE_NEEDS_ASK
-
-
-def items_upgrade_stopped(outcome: str) -> bool:
-    """True when a dirty upgraded items save was declined."""
-    from models.pydantic.base import Document
-
-    return outcome == Document.SAVE_DECLINED
+    if document is None or isinstance(document, str):
+        return False
+    if form is None:
+        return still_needs_upgrade(document)
+    return upgrade_blocked(document, form) == "ask"
 
 
 def items_upgrade_ask_html(form: dict, action: str) -> bytes:
@@ -473,15 +449,17 @@ def open_review_items(
     if files_by_check is None and repo is not None and run_name:
         files_by_check = load_files_sidecar(studio_temp_dir(repo), run_name)
     new_items = items_from_run(run, files_by_check)
+    from studio import upgrade as upgrade_session
+
     if not path.is_file():
         write_items(path, new_items)
         return new_items, "ready"
     if choice == "continue":
         merged = merge_items(load_items(path), new_items)
-        write_items(path, merged)
+        write_items(path, merged, do_upgrade=upgrade_session.session_accept_upgrade)
         return merged, "continued"
     if choice == "start":
-        write_items(path, new_items)
+        write_items(path, new_items, do_upgrade=upgrade_session.session_accept_upgrade)
         return new_items, "restarted"
     return load_items(path), "ask"
 
@@ -921,7 +899,7 @@ def _outside_event(pending: dict, choice: str) -> dict:
     return event
 
 
-def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict, *, ask=None) -> str:
+def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict, *, do_upgrade: bool = False):
     """Keep the claim and the rows from before the latest Studio change."""
     import copy
 
@@ -940,7 +918,7 @@ def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action:
                 },
             }
         },
-        ask=ask,
+        do_upgrade=do_upgrade,
     )
 
 
@@ -951,7 +929,7 @@ def settle_regression(
     *,
     run_name: str,
     run_path: str,
-    ask=None,
+    do_upgrade: bool = False,
 ) -> str:
     """Project a full run, or stop when it fails a Check the original report passed.
 
@@ -960,12 +938,12 @@ def settle_regression(
     document = read_items_document(items_path) if items_path.is_file() else {}
     items = load_items(items_path)
     extra = outside(failing_checks(new_run), failing_checks(source_run), items)
-    from models.pydantic.base import Document
+    from studio.upgrade import still_needs_upgrade
 
     if extra:
         snapshot = document.get("studio_snapshot")
         studio = snapshot.get("action") if isinstance(snapshot, dict) else None
-        outcome = write_items(
+        saved = write_items(
             items_path,
             items,
             marker={
@@ -976,24 +954,24 @@ def settle_regression(
                     "studio": studio,
                 }
             },
-            ask=ask,
+            do_upgrade=do_upgrade,
         )
-        if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
-            return outcome
+        if still_needs_upgrade(saved):
+            return saved
         return "outside"
     projected = project_run(items, new_run, remediation="Check", source=source_run)
-    outcome = write_items(
+    saved = write_items(
         items_path,
         projected,
         marker={"pending_outside": None, "studio_snapshot": None},
-        ask=ask,
+        do_upgrade=do_upgrade,
     )
-    if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
-        return outcome
+    if still_needs_upgrade(saved):
+        return saved
     return "applied"
 
 
-def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=None) -> str:
+def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, do_upgrade: bool = False):
     """Record the outside Checks and update only the original deviations."""
     document = read_items_document(items_path)
     pending = document.get("pending_outside") if isinstance(document, dict) else None
@@ -1006,11 +984,11 @@ def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=Non
         items_path,
         projected,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
-        ask=ask,
+        do_upgrade=do_upgrade,
     )
 
 
-def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) -> str:
+def rollback_pending(items_path: Path, repo: Path, *, do_upgrade: bool = False, items_do_upgrade: bool | None = None):
     """Restore the latest Studio change. Files edited outside Studio stay as they are."""
     document = read_items_document(items_path)
     snapshot = document.get("studio_snapshot")
@@ -1023,11 +1001,11 @@ def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) 
     if repo.resolve() not in target.parents:
         raise ModelError("remediation", "rollback", "a claim inside this repository")
     from common.store import save_claim
-    from models.pydantic.base import Document
+    from studio.upgrade import still_needs_upgrade
 
-    outcome = save_claim(target.parent, snapshot["claim"], ask=ask)
-    if outcome != Document.SAVE_WROTE:
-        return outcome
+    saved_claim = save_claim(target.parent, snapshot["claim"], do_upgrade=do_upgrade)
+    if still_needs_upgrade(saved_claim):
+        return saved_claim
     pending = document.get("pending_outside") if isinstance(document.get("pending_outside"), dict) else {}
     events = [row for row in (document.get("outside") or []) if isinstance(row, dict)]
     if pending.get("checks"):
@@ -1037,7 +1015,7 @@ def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) 
         items_path,
         restored,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
-        ask=items_ask if items_ask is not None else ask,
+        do_upgrade=do_upgrade if items_do_upgrade is None else items_do_upgrade,
     )
 
 
@@ -1187,8 +1165,8 @@ def load_remedy_report(path: Path) -> dict:
     return RemedyReport.saved_object(path)
 
 
-def save_remedy_report(path: Path, document: dict, *, ask=None) -> str:
-    """Write a remedy report through RemedyReport. Returns the Document.save result."""
+def save_remedy_report(path: Path, document: dict, *, do_upgrade: bool = False):
+    """Write a remedy report through RemedyReport. Returns the RemedyReport."""
     from models.pydantic.remedy_report import RemedyReport
 
     if not isinstance(document, dict):
@@ -1198,7 +1176,7 @@ def save_remedy_report(path: Path, document: dict, *, ask=None) -> str:
     return RemedyReport.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: RemedyReport.from_file(path),
         signed_aware=True,
     )
@@ -1581,18 +1559,16 @@ def record_check_change(
     new_args: dict,
     *,
     name: str | None = None,
-    ask=None,
-) -> str:
+    do_upgrade: bool = False,
+):
     """A changed Check configuration keeps the item and records old_check_digest."""
-    from models.pydantic.base import Document
-
     path = _workspace_from_return(repo, return_to)
     if path is None:
-        return Document.SAVE_UNCHANGED
+        return None
     old_digest = check_digest(old_check, old_args if isinstance(old_args, dict) else {})
     new_digest = check_digest(new_check, new_args if isinstance(new_args, dict) else {})
     if old_digest == new_digest:
-        return Document.SAVE_UNCHANGED
+        return None
     updated = []
     for item in load_items(path):
         if item_key(item) == (claim_id, old_digest):
@@ -1604,7 +1580,7 @@ def record_check_change(
                 name=name,
             )
         updated.append(item)
-    return write_items(path, updated, ask=ask)
+    return write_items(path, updated, do_upgrade=do_upgrade)
 
 
 def record_rebind(
@@ -1615,14 +1591,12 @@ def record_rebind(
     signed: bool = False,
     matched: bool = False,
     name: str | None = None,
-    ask=None,
-) -> str:
+    do_upgrade: bool = False,
+):
     """Rebind checks the binding and records that on the binding item."""
-    from models.pydantic.base import Document
-
     path = _workspace_from_return(repo, return_to)
     if path is None:
-        return Document.SAVE_UNCHANGED
+        return None
     items = load_items(path)
     digest = binding_digest()
     if not any(item_key(item) == (claim_id, digest) for item in items):
@@ -1639,19 +1613,17 @@ def record_rebind(
             if matched:
                 item["decision"] = "pass"
         updated.append(item)
-    return write_items(path, updated, ask=ask)
+    return write_items(path, updated, do_upgrade=do_upgrade)
 
 
-def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None) -> str:
+def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, do_upgrade: bool = False):
     """Remove the Check, or the Claim when none remain. Uses the existing Claim writers."""
     from common.store import load_claim, save_claim
     from studio.claim.impl.bind import rebind, retire_claim
 
-    from models.pydantic.base import Document
-
     if digest == binding_digest():
         retire_claim(claims_dir, claim_id)
-        return Document.SAVE_WROTE
+        return None
     path = Path(claims_dir) / f"{claim_id}.json"
     if not path.is_file():
         raise ModelError(f"claim {claim_id}", "id", "an existing claim file")
@@ -1670,8 +1642,8 @@ def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None)
         raise ModelError("review_item", "check_digest", "a Check on this Claim")
     if not kept:
         retire_claim(claims_dir, claim_id)
-        return Document.SAVE_WROTE
-    return save_claim(claims_dir, rebind(claim, checks=kept), ask=ask)
+        return None
+    return save_claim(claims_dir, rebind(claim, checks=kept), do_upgrade=do_upgrade)
 
 
 def remedy_report_path(report_path: Path) -> Path:

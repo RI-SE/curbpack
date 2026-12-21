@@ -107,7 +107,7 @@ def apply_consolidation(
     references: list[dict],
     *,
     digests: dict[str, str],
-    ask=None,
+    do_upgrade: bool = False,
 ) -> dict:
     """Save one unsigned Requirement and remove the other unsigned drafts, or write nothing."""
     if "published" in Path(directory).parts:
@@ -151,12 +151,12 @@ def apply_consolidation(
             source = directory / f"{item['id']}.json"
             shutil.copy2(source, txn / source.name)
         retained_path = directory / f"{retained_id}.json"
-        from models.pydantic.base import Document
+        from studio.upgrade import still_needs_upgrade
 
-        outcome = save_working_requirement(
-            directory, merged, expected_digest=digests[retained_id], ask=ask
+        saved = save_working_requirement(
+            directory, merged, expected_digest=digests[retained_id], do_upgrade=do_upgrade
         )
-        if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
+        if still_needs_upgrade(saved):
             raise ModelError(
                 f"requirement {retained_id}",
                 "upgrade",

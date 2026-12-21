@@ -64,9 +64,9 @@ def assign_reference_numbers(references: list[dict]) -> list[dict]:
 
 
 def save_working_requirement(
-    directory: Path, requirement: dict, *, expected_digest: str, ask=None
-) -> str:
-    """Save a working Requirement through Requirement. Returns the Document.save result."""
+    directory: Path, requirement: dict, *, expected_digest: str, do_upgrade: bool = False
+):
+    """Save a working Requirement through Requirement. Returns the Requirement."""
     from common.store import save_requirement
     from models.pydantic.requirement import Requirement
 
@@ -78,7 +78,7 @@ def save_working_requirement(
             "version",
             "the digest read before this save",
         )
-    return save_requirement(directory, requirement, ask=ask)
+    return save_requirement(directory, requirement, do_upgrade=do_upgrade)
 
 
 def _refuse_published_directory(directory: Path) -> None:
@@ -148,9 +148,10 @@ def publish_requirement(requirement: dict, *, name: str, private_key: bytes, at:
     return validate_requirement(signed, published=True)
 
 
-def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str):
-    """Sign the pack directory digest and save pack.json. Returns the Document.save result."""
+def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str, form: dict | None = None):
+    """Sign the pack directory digest and save pack.json."""
     from common.store import read_pack
+    from studio.upgrade import save_confirmed
 
     pack, _read_version, _current_version = read_pack(root / "pack.json")
     unsigned = pack.model_dump()
@@ -161,7 +162,7 @@ def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str):
     pending["signed"] = {"at": at, "name": name, "signature": ""}
     digest = pack_directory_digest(root, pending)
     pack.signed = signed_block(digest, name=name, private_key=private_key, at=at)
-    return pack.save()
+    return save_confirmed(pack, form=form)
 
 
 def read_pack_seal(root: Path, trust: dict[str, bytes]) -> dict:

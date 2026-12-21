@@ -404,8 +404,8 @@ def load_curbpack(path: Path) -> dict:
     return model.model_dump()
 
 
-def save_curbpack(path: Path, document: dict, *, ask=None) -> str:
-    """Write curbpack.json through CurbpackConfig. Returns the Document.save result."""
+def save_curbpack(path: Path, document: dict, *, do_upgrade: bool = False):
+    """Write curbpack.json through CurbpackConfig. Returns the CurbpackConfig."""
     from models.pydantic.curbpack import CurbpackConfig
 
     checked = validate_curbpack_config(document)
@@ -414,7 +414,7 @@ def save_curbpack(path: Path, document: dict, *, ask=None) -> str:
     return CurbpackConfig.write_mapping(
         path,
         shaped,
-        ask=ask,
+        do_upgrade=do_upgrade,
         loader=lambda: CurbpackConfig.from_file(path),
     )
 

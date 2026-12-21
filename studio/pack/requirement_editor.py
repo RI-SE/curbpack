@@ -224,36 +224,15 @@ def _requirement_upgrade_ask_form(requirement_id: str, query: dict) -> str:
 
 
 def _upgrade_save_declined(form: dict) -> bool:
-    from models.pydantic import base as document_base
+    from studio.upgrade import form_upgrade_answer
 
-    if document_base._SESSION_DECLINE:
-        return True
-    return (form.get("upgrade") or [""])[0].strip() == "0" or (
-        form.get("revert") or [""]
-    )[0].strip() == "1"
+    return form_upgrade_answer(form) in {"no", "revert"}
 
 
-def _requirement_ask_from_form(form: dict):
-    from models.pydantic import base as document_base
+def _requirement_do_upgrade(form: dict) -> bool:
+    from studio.upgrade import confirm_upgrade_from_form
 
-    if document_base._ASK is not None:
-        return None
-    answer = (form.get("upgrade") or [""])[0].strip()
-    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
-    revert = (form.get("revert") or [""])[0].strip() == "1"
-
-    def ask(dialog: dict) -> dict:
-        if answer == "1":
-            return {"upgrade": True, "stop_asking": stop, "revert": False}
-        if answer == "0":
-            return {
-                "upgrade": False,
-                "stop_asking": stop,
-                "revert": revert and bool(dialog.get("can_revert")),
-            }
-        return {}
-
-    return ask
+    return confirm_upgrade_from_form(form)
 
 
 def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> str | bytes:
@@ -300,11 +279,11 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
         return f"/requirements/requirement/{quote(requirement_id, safe='')}?saved=1"
     edited = apply_edits(requirement, _edits_from_form(requirement, form))
     unchanged = edited == requirement
-    outcome = save_working_requirement(
+    saved = save_working_requirement(
         directory,
         edited,
         expected_digest=(form.get("expected_digest") or [""])[0],
-        ask=_requirement_ask_from_form(form),
+        do_upgrade=_requirement_do_upgrade(form),
     )
     extra = _pack_query(form) or _open_copy_query(form)
     kept = []
@@ -314,9 +293,10 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
             kept.append(f"{key}={quote(value, safe='')}")
     if kept:
         extra = f"{extra}&{'&'.join(kept)}" if extra else "&".join(kept)
-    from models.pydantic.base import Document
+    from studio.upgrade import upgrade_blocked
 
-    if outcome == Document.SAVE_NEEDS_ASK and not unchanged:
+    blocked = upgrade_blocked(saved, form)
+    if blocked == "ask" and not unchanged:
         from studio.pack.pages import editor_page
 
         asked = {
@@ -326,7 +306,7 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
         }
         asked["upgrade_ask"] = ["1"]
         return editor_page(_editor_model(ws, requirement_id, asked))
-    if outcome != Document.SAVE_WROTE:
+    if blocked or (saved.dirty and not unchanged):
         suffix = f"?{extra}" if extra else ""
         return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&saved=1" if extra else "?saved=1"
@@ -428,16 +408,17 @@ def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str | b
         signed = approve_working_copy(requirement, name=name, private_key=private, at=_now())
     else:
         signed = publish_requirement(requirement, name=name, private_key=private, at=_now())
-    outcome = save_working_requirement(
+    saved = save_working_requirement(
         directory,
         signed,
         expected_digest=(form.get("expected_digest") or [""])[0],
-        ask=_requirement_ask_from_form(form),
+        do_upgrade=_requirement_do_upgrade(form),
     )
     extra = _pack_query(form)
-    from models.pydantic.base import Document
+    from studio.upgrade import upgrade_blocked
 
-    if outcome == Document.SAVE_NEEDS_ASK:
+    blocked = upgrade_blocked(saved, form)
+    if blocked == "ask":
         from studio.pack.pages import editor_page
 
         asked = {
@@ -448,7 +429,7 @@ def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str | b
         asked["upgrade_ask"] = ["1"]
         asked["sign_ask"] = ["1"]
         return editor_page(_editor_model(ws, requirement_id, asked))
-    if outcome != Document.SAVE_WROTE:
+    if blocked or saved.dirty:
         suffix = f"?{extra}" if extra else ""
         return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&signed=1" if extra else "?signed=1"

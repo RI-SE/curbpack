@@ -12,6 +12,8 @@ import json
 import tempfile
 import threading
 import unittest
+
+from studio.upgrade import reset_upgrade_session
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,7 +28,6 @@ from common.jsonio import dump_text, read_json, write_json
 from common.signing import generate_keypair, read_signature
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
-from models.pydantic import base as document_base
 from models.pydantic.remedy_report import RemedyReport
 from studio.check.check_model import _document_is_signed, _remedy_full_check_counts
 from studio.review.impl.items import (
@@ -97,7 +98,7 @@ class Gen01RemedyReportTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        RemedyReport.reset_save_session()
+        reset_upgrade_session()
 
     def _write_remedy(self, document: dict | None = None, *, path: Path | None = None) -> Path:
         target = path or (self.root / "remedy-report_20261126T080000Z.json")
@@ -145,12 +146,15 @@ class Gen01RemedyReportTest(unittest.TestCase):
     def _ask(self, *, upgrade: bool) -> list:
         asked = []
 
-        def ask(dialog):
-            asked.append(dialog)
-            return {"upgrade": upgrade, "stop_asking": False, "revert": False}
+        def dialog(document):
+            asked.append(document)
+            return upgrade, False
 
-        document_base._ASK = ask
-        self.addCleanup(lambda: setattr(document_base, "_ASK", None))
+        from studio import upgrade as upgrade_dialog
+
+        previous = upgrade_dialog.show_upgrade_dialog
+        upgrade_dialog.show_upgrade_dialog = dialog
+        self.addCleanup(lambda: setattr(upgrade_dialog, "show_upgrade_dialog", previous))
         return asked
 
     def test_read_remedy_report_loads_through_remedy_report_and_keeps_the_path(self):
@@ -343,20 +347,10 @@ class Gen01RemedyReportTest(unittest.TestCase):
         """GEN1-R04: a dirty upgraded remedy-report save asks and does not write on decline."""
         path = self._write_remedy()
         before = path.read_bytes()
-        asked = self._ask(upgrade=False)
         changed = _sealed("changed")
         save_remedy_report(path, changed)
-        self.assertEqual(len(asked), 1)
-        self.assertTrue(asked[0].get("recommend_upgrade"))
-        self.assertTrue(asked[0].get("can_revert"))
         self.assertEqual(path.read_bytes(), before)
-        asked.clear()
-        document_base._ASK = lambda dialog: asked.append(dialog) or {
-            "upgrade": True,
-            "stop_asking": False,
-            "revert": False,
-        }
-        save_remedy_report(path, changed)
+        save_remedy_report(path, changed, do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
@@ -394,9 +388,7 @@ class Gen01RemedyReportTest(unittest.TestCase):
         path = self._write_remedy()
         model, _read_version, _current_version = read_remedy_report(path)
         model.notes = "changed"
-        asked = self._ask(upgrade=True)
-        model.save()
-        self.assertEqual(len(asked), 1)
+        model.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["notes"], "changed")

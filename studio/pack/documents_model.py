@@ -238,20 +238,16 @@ def _curbpack_upgrade_ask_form(query: dict) -> str:
 
 
 def _curbpack_save_declined(form: dict) -> bool:
-    from models.pydantic import base as document_base
+    from studio.upgrade import form_upgrade_answer
 
-    if document_base._SESSION_DECLINE:
-        return True
-    return (form.get("upgrade") or [""])[0].strip() == "0" or (
-        form.get("revert") or [""]
-    )[0].strip() == "1"
+    return form_upgrade_answer(form) in {"no", "revert"}
 
 
 def _save_curbpack(ws: Workspace, form: dict) -> str:
     from urllib.parse import quote, urlencode
 
     from app.server import _registered_repo_path
-    from models.pydantic import base as document_base
+    from studio.upgrade import confirm_upgrade_from_form, upgrade_blocked
 
     repo_id = (form.get("repo") or [""])[0].strip()
     if not repo_id:
@@ -259,13 +255,8 @@ def _save_curbpack(ws: Workspace, form: dict) -> str:
     set_open_repo(ws.root, repo_id)
     if (form.get("action") or [""])[0].strip() == "save":
         repo = _registered_repo_path(ws, repo_id)
-        ask = None
-        if document_base._ASK is None:
-            ask = _upgrade_ask_from_form(form)
-        outcome = _save_curbpack_form(repo, form, ask=ask)
-        from models.pydantic.base import Document
-
-        if outcome == Document.SAVE_NEEDS_ASK:
+        saved = _save_curbpack_form(repo, form, do_upgrade=confirm_upgrade_from_form(form))
+        if upgrade_blocked(saved, form) == "ask":
             asked = {
                 "repo": repo_id,
                 "upgrade_ask": "1",
@@ -284,7 +275,7 @@ def _save_curbpack(ws: Workspace, form: dict) -> str:
     return f"/requirements?repo={quote(repo_id)}"
 
 
-def _save_curbpack_form(repo: Path, form: dict, *, ask=None) -> str:
+def _save_curbpack_form(repo: Path, form: dict, *, do_upgrade: bool = False):
     from common.validate import load_curbpack, save_curbpack
 
     packs = [
@@ -321,7 +312,7 @@ def _save_curbpack_form(repo: Path, form: dict, *, ask=None) -> str:
     if exclude:
         document["exclude_requirements"] = exclude
         document.pop("requirements", None)
-    return save_curbpack(path, document, ask=ask)
+    return save_curbpack(path, document, do_upgrade=do_upgrade)
 
 
 def _save_pack_document(ws: Workspace, form: dict) -> str:
@@ -435,15 +426,10 @@ def _add_pack_to_repo(
     packs_changed = pack_id not in packs
     if packs_changed:
         packs.append(pack_id)
-        from models.pydantic import base as document_base
+        from studio.upgrade import confirm_upgrade_from_form, still_needs_upgrade
 
-        ask = None
-        if document_base._ASK is None:
-            ask = _upgrade_ask_from_form(form or {})
-        outcome = _write_curbpack(repo, packs, ask=ask)
-        from models.pydantic.base import Document
-
-        if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
+        saved = _write_curbpack(repo, packs, do_upgrade=confirm_upgrade_from_form(form or {}))
+        if still_needs_upgrade(saved):
             return False
     pack_dir.mkdir(parents=True, exist_ok=True)
     model = Pack.model_validate(Pack._shape(checked_pack, sealed=False))
@@ -467,7 +453,6 @@ def _update_pack_info(
     """Write name and source on an existing pack.json. Does not add a field for the adapter."""
     from app.server import _adapter_for_url, _locate_repo_pack
     from common.store import read_pack
-    from models.pydantic import base as document_base
 
     located = _locate_repo_pack(ws, (pack_id or "").strip(), repo_id)
     if located is None:
@@ -498,29 +483,7 @@ def _update_pack_info(
     elif pack.source is not None:
         pack.source = None
         pack.model_fields_set.discard("source")
-    ask = None
-    if document_base._ASK is None:
-        ask = _upgrade_ask_from_form(form or {})
-    from models.pydantic.base import Document
+    from studio.upgrade import save_confirmed, still_needs_upgrade
 
-    outcome = pack.save(ask=ask)
-    return outcome in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}
-
-
-def _upgrade_ask_from_form(form: dict):
-    answer = (form.get("upgrade") or [""])[0].strip()
-    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
-    revert = (form.get("revert") or [""])[0].strip() == "1"
-
-    def ask(dialog: dict) -> dict:
-        if answer == "1":
-            return {"upgrade": True, "stop_asking": stop, "revert": False}
-        if answer == "0":
-            return {
-                "upgrade": False,
-                "stop_asking": stop,
-                "revert": revert and bool(dialog.get("can_revert")),
-            }
-        return {}
-
-    return ask
+    saved = save_confirmed(pack, form=form or {})
+    return not still_needs_upgrade(saved)

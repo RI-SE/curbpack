@@ -19,7 +19,6 @@ from the one temporary compatibility search when those bytes lack the key.
 from __future__ import annotations
 
 import json
-import logging
 import re
 import time
 from pathlib import Path
@@ -33,13 +32,9 @@ from common.store import CURRENT_FORMAT_VERSION, apply_format_chain
 
 from .legacy_format import search_format_version
 
-_LOG = logging.getLogger(__name__)
 _PREFIX = 32
 _PREFIX_NAMES_KEY = re.compile(r'"format_version"\s*:')
 _PREFIX_VERSION = re.compile(r'"format_version"\s*:\s*(-?\d+)')
-_ASK: Optional[Callable[[dict], dict]] = None
-_SESSION_ACCEPT = False
-_SESSION_DECLINE = False
 _PRIVATE = ("_upgraded", "_dirty", "_load_path", "_loading")
 
 
@@ -47,11 +42,6 @@ class Document(BaseModel):
     """Base for one saved document. Subclasses declare the fields and `_shape`."""
 
     model_config = ConfigDict(strict=True, extra="forbid", validate_assignment=True)
-
-    SAVE_WROTE: ClassVar[str] = "wrote"
-    SAVE_UNCHANGED: ClassVar[str] = "unchanged"
-    SAVE_DECLINED: ClassVar[str] = "declined"
-    SAVE_NEEDS_ASK: ClassVar[str] = "needs_ask"
 
     VERSION: ClassVar[int] = CURRENT_FORMAT_VERSION
 
@@ -80,13 +70,6 @@ class Document(BaseModel):
         if private is not None and name in private:
             return private[name]
         return getattr(self, name)
-
-    @classmethod
-    def reset_save_session(cls) -> None:
-        """Clear the process checkbox. A later Studio start asks again."""
-        global _SESSION_ACCEPT, _SESSION_DECLINE
-        _SESSION_ACCEPT = False
-        _SESSION_DECLINE = False
 
     @classmethod
     def from_file(cls, path: Path, *, sealed: bool = False) -> "Document":
@@ -266,41 +249,12 @@ class Document(BaseModel):
                 finally:
                     self._set_private("_loading", False)
 
-    def save(self, path: Optional[Path] = None, ask: Optional[Callable[[dict], dict]] = None) -> str:
-        """Write the newest format when dirty. An upgraded dirty save asks first.
-
-        Returns wrote, unchanged, declined, or needs_ask. The caller does not
-        infer that result from the file bytes.
-        """
-        global _SESSION_ACCEPT, _SESSION_DECLINE
+    def save(self, path: Optional[Path] = None, do_upgrade: bool = False) -> None:
+        """Write the newest format when dirty. An upgraded dirty save needs do_upgrade."""
         if not self._get_private("_dirty"):
-            return self.SAVE_UNCHANGED
-        if self._get_private("_upgraded"):
-            if _SESSION_DECLINE:
-                _LOG.warning("upgrade save declined for this process; file not written")
-                return self.SAVE_DECLINED
-            if not _SESSION_ACCEPT:
-                callback = ask if ask is not None else _ASK
-                if callback is None:
-                    return self.SAVE_NEEDS_ASK
-                dialog = {
-                    "recommend_upgrade": True,
-                    "can_revert": self._get_private("_load_path") is not None,
-                }
-                answer = callback(dialog) or {}
-                if answer.get("stop_asking") and answer.get("upgrade"):
-                    _SESSION_ACCEPT = True
-                elif answer.get("stop_asking") and not answer.get("upgrade"):
-                    _SESSION_DECLINE = True
-                    _LOG.warning("upgrade save declined for this process; file not written")
-                if not answer.get("upgrade"):
-                    load_path = self._get_private("_load_path")
-                    if answer.get("revert") and load_path is not None:
-                        restored = type(self).from_file(load_path)
-                        self._restore(restored)
-                    if answer.get("upgrade") is False or answer.get("revert"):
-                        return self.SAVE_DECLINED
-                    return self.SAVE_NEEDS_ASK
+            return
+        if self._get_private("_upgraded") and not do_upgrade:
+            return
         target = Path(path) if path is not None else self._get_private("_load_path")
         if target is None:
             raise ModelError(self._object_name(), "path", "the disk path given by the caller")
@@ -312,7 +266,6 @@ class Document(BaseModel):
         self._set_private("_load_path", target)
         self._set_private("_dirty", False)
         self._set_private("_upgraded", False)
-        return self.SAVE_WROTE
 
     def apply_mapping(self, document: dict, *, signed_aware: bool = False) -> bool:
         """Copy caller fields onto this loaded document. False when nothing changed."""
@@ -354,30 +307,33 @@ class Document(BaseModel):
         path: Path,
         shaped: dict,
         *,
-        ask: Optional[Callable[[dict], dict]] = None,
+        do_upgrade: bool = False,
         loader: Optional[Callable[[], "Document"]] = None,
         signed_aware: bool = False,
-    ) -> str:
+    ) -> "Document":
         """Load or create this class, apply the shaped dict, and save through the model."""
         path = Path(path)
         if path.is_file():
             model = loader() if loader is not None else cls.from_file(path)
             if not model.apply_mapping(shaped, signed_aware=signed_aware):
-                return cls.SAVE_UNCHANGED
-            return model.save(ask=ask)
+                return model
+            model.save(do_upgrade=do_upgrade)
+            return model
         model = cls.model_validate(shaped)
         model._set_private("_dirty", True)
         model._set_private("_upgraded", False)
         path.parent.mkdir(parents=True, exist_ok=True)
-        return model.save(path)
+        model.save(path)
+        return model
 
     @classmethod
-    def write_created(cls, path: Path, shaped: dict) -> str:
+    def write_created(cls, path: Path, shaped: dict) -> "Document":
         """Write a new document in the current format, replacing any copied file."""
         model = cls.model_validate(shaped)
         model._set_private("_dirty", True)
         model._set_private("_upgraded", False)
-        return model.save(Path(path))
+        model.save(Path(path))
+        return model
 
     def _restore(self, other: "Document") -> None:
         self._set_private("_loading", True)
