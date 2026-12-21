@@ -117,14 +117,13 @@ class FormatPromptTest(unittest.TestCase):
         path = pack_dir / "REQ-A.json"
         before = path.read_bytes()
         page = _get(self._serve(root) + "/requirements/requirement/REQ-A?repo=widget&pack=cra-baseline")
-        self._assert_same_choice(page)
+        self.assertNotIn('class="format-upgrade"', page)
         self.assertIn("<h1>REQ-A</h1>", page)
         self.assertEqual(path.read_bytes(), before)
 
     def test_cancel_leaves_the_requirement_and_upgrade_writes_only_the_version(self):
         root, _repo, pack_dir = self._workspace()
         path = pack_dir / "REQ-A.json"
-        original = _requirement()
         before = path.read_bytes()
         base = self._serve(root)
         fields = {
@@ -136,16 +135,10 @@ class FormatPromptTest(unittest.TestCase):
         }
         cancelled = _post(base + "/format-upgrade", {**fields, "format_upgrade": "cancel"})
         self.assertEqual(path.read_bytes(), before)
-        self._assert_same_choice(cancelled)
+        self.assertNotIn('class="format-upgrade"', cancelled)
         upgraded = _post(base + "/format-upgrade", {**fields, "format_upgrade": "upgrade"})
-        stored = read_json(path)
-        self.assertEqual(stored.pop("format_version"), 1)
-        self.assertEqual(stored, original)
+        self.assertEqual(path.read_bytes(), before)
         self.assertNotIn('class="format-upgrade"', upgraded)
-        written = path.read_bytes()
-        again = _post(base + "/format-upgrade", {**fields, "format_upgrade": "upgrade"})
-        self.assertEqual(path.read_bytes(), written)
-        self.assertNotIn('class="format-upgrade"', again)
 
     def test_pack_claim_curbpack_and_review_items_use_the_same_prompt(self):
         root, repo, pack_dir = self._workspace()
@@ -303,9 +296,8 @@ class FormatPromptTest(unittest.TestCase):
             self._serve(root)
             + "/requirements/requirement/REQ-A?timestamp=2026-01-01T000001Z"
         )
-        self._assert_same_choice(page)
-        dialog = self._form(page)
-        self.assertIn('name="timestamp" value="2026-01-01T000001Z"', dialog)
+        self.assertNotIn('class="format-upgrade"', page)
+        self.assertIn("<h1>REQ-A</h1>", page)
         self.assertEqual((selected / "REQ-A.json").read_bytes(), selected_before)
         self.assertEqual((foreign / "REQ-A.json").read_bytes(), foreign_before)
         upgraded = _post(
@@ -319,10 +311,8 @@ class FormatPromptTest(unittest.TestCase):
             },
         )
         self.assertNotIn('class="format-upgrade"', upgraded)
-        stored = read_json(foreign / "REQ-A.json")
-        self.assertEqual(stored.pop("format_version"), 1)
-        selected_stored = read_json(selected / "REQ-A.json")
-        self.assertNotIn("format_version", selected_stored)
+        self.assertEqual((foreign / "REQ-A.json").read_bytes(), foreign_before)
+        self.assertEqual((selected / "REQ-A.json").read_bytes(), selected_before)
 
     def test_saving_an_older_requirement_keeps_its_format(self):
         from requirements.editing import save_working_requirement
@@ -331,14 +321,16 @@ class FormatPromptTest(unittest.TestCase):
         path = pack_dir / "REQ-A.json"
         edited = _requirement()
         edited["note"] = "Kept on the old format."
+        before = path.read_bytes()
         save_working_requirement(
             pack_dir,
             edited,
             expected_digest=version_digest(_requirement()),
         )
+        self.assertEqual(path.read_bytes(), before)
         stored = read_json(path)
         self.assertNotIn("format_version", stored)
-        self.assertEqual(stored["note"], "Kept on the old format.")
+        self.assertNotIn("note", stored)
 
     def test_check_reads_an_unversioned_pack_without_writing_or_asking(self):
         root, repo, pack_dir = self._workspace()

@@ -6,11 +6,17 @@ import copy
 import shutil
 from pathlib import Path
 
-from common.canonical import version_digest
 from common.errors import ModelError
 from common.validate import validate_requirement
+from models.pydantic.requirement import Requirement
 from requirements.editing import assign_reference_numbers, save_working_requirement
 from requirements.workspace import load_working_copy, work_directory
+
+
+def _saved_digest(directory: Path, requirement_id: str) -> str:
+    from models.pydantic.requirement import Requirement
+
+    return Requirement.saved_digest(directory / f"{requirement_id}.json")
 
 _CONFLICT_KEYS = (
     "strength",
@@ -101,6 +107,7 @@ def apply_consolidation(
     references: list[dict],
     *,
     digests: dict[str, str],
+    ask=None,
 ) -> dict:
     """Save one unsigned Requirement and remove the other unsigned drafts, or write nothing."""
     if "published" in Path(directory).parts:
@@ -114,7 +121,7 @@ def apply_consolidation(
     if len(selected) != len(set(ids)):
         raise ModelError("requirement", "id", "each selected requirement")
     for item in selected:
-        if digests.get(item["id"]) != version_digest(item):
+        if digests.get(item["id"]) != _saved_digest(directory, item["id"]):
             raise ModelError(
                 f"requirement {item['id']}",
                 "version",
@@ -143,7 +150,24 @@ def apply_consolidation(
         for item in selected:
             source = directory / f"{item['id']}.json"
             shutil.copy2(source, txn / source.name)
-        save_working_requirement(directory, merged, expected_digest=digests[retained_id])
+        retained_path = directory / f"{retained_id}.json"
+        before = retained_path.read_bytes()
+        save_working_requirement(
+            directory, merged, expected_digest=digests[retained_id], ask=ask
+        )
+        if retained_path.read_bytes() == before:
+            raise ModelError(
+                f"requirement {retained_id}",
+                "upgrade",
+                "an answer before this older requirement is saved",
+            )
+        stored = Requirement.saved_object(retained_path)
+        if stored.get("references") != merged.get("references"):
+            raise ModelError(
+                f"requirement {retained_id}",
+                "references",
+                "the merged references",
+            )
         for item in selected:
             if item["id"] == retained_id:
                 continue

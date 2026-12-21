@@ -72,8 +72,10 @@ class CompareApplyPostTest(unittest.TestCase):
                 "field": "remediation_hint",
                 "value": "from the source",
                 "requirement_id": "CRA-ANNEX-VII-RISK",
-                "source_digest": version_digest(source_requirement),
-                "destination_digest": version_digest(destination_requirement),
+                "source_digest": version_digest(load_requirement(source / "CRA-ANNEX-VII-RISK.json")),
+                "destination_digest": version_digest(
+                    load_requirement(destination / "CRA-ANNEX-VII-RISK.json")
+                ),
             }
             try:
                 refused = dict(form)

@@ -30,10 +30,18 @@ def _require_demo_requirement(ws: Workspace) -> Path:
     )
 
 
-def _demo_requirement(ws: Workspace) -> bytes:
+def _demo_requirement(ws: Workspace, query: dict | None = None) -> bytes:
+    query = query or {}
     requirement = load_requirement(_require_demo_requirement(ws))
     reading = snapshot(ws.root)["requirement_reading"]
-    return requirement_page(requirement, reading)
+    message = ""
+    if (query.get("upgrade_ask") or [""])[0]:
+        message = "This requirement is an older format. Save it in the current format?"
+    elif (query.get("saved") or [""])[0]:
+        message = "Saved."
+    elif (query.get("published") or [""])[0]:
+        message = "Published."
+    return requirement_page(requirement, reading, message=message, query=query)
 
 
 def edits_for_requirement(requirement: dict, form: dict) -> dict:
@@ -62,21 +70,60 @@ def edits_for_requirement(requirement: dict, form: dict) -> dict:
     }
 
 
-def _save_demo_requirement(ws: Workspace, form: dict) -> str:
-    current = load_requirement(_require_demo_requirement(ws))
+def _save_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
+    path = _require_demo_requirement(ws)
+    current = load_requirement(path)
     edited = apply_edits(current, edits_for_requirement(current, form))
-    save_requirement(ws.pack, edited)
+    from studio.pack.requirement_editor import _requirement_ask_from_form
+
+    before = path.read_bytes()
+    save_requirement(ws.pack, edited, ask=_requirement_ask_from_form(form))
+    from studio.pack.requirement_editor import _upgrade_save_declined
+
+    wrote = path.read_bytes() != before
+    declined = _upgrade_save_declined(form)
+    if not wrote and edited != current and declined:
+        return "/requirement"
+    if not wrote and edited != current:
+        asked = {
+            key: list(values)
+            for key, values in form.items()
+            if key not in {"upgrade", "stop_asking", "revert"}
+        }
+        asked["upgrade_ask"] = ["1"]
+        return _demo_requirement(ws, asked)
     return "/requirement?saved=1"
 
 
-def _publish_demo_requirement(ws: Workspace, form: dict) -> str:
+def _publish_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
     from app.server import _now
 
     name = (form.get("name") or [""])[0].strip()
     private, _public = load_or_create_key(ws.keys, name)
-    current = load_requirement(_require_demo_requirement(ws))
+    path = _require_demo_requirement(ws)
+    current = load_requirement(path)
     published = publish_requirement(current, name=name, private_key=private, at=_now())
-    save_requirement(ws.pack, published, published=True)
+    from studio.pack.requirement_editor import _requirement_ask_from_form
+
+    before = path.read_bytes()
+    save_requirement(
+        ws.pack, published, published=True, ask=_requirement_ask_from_form(form)
+    )
+    from studio.pack.requirement_editor import _upgrade_save_declined
+
+    wrote = path.read_bytes() != before
+    declined = _upgrade_save_declined(form)
+    if not wrote and declined:
+        return "/requirement"
+    if not wrote:
+        asked = {
+            key: list(values)
+            for key, values in form.items()
+            if key not in {"upgrade", "stop_asking", "revert"}
+        }
+        asked["upgrade_ask"] = ["1"]
+        asked["publish_ask"] = ["1"]
+        return _demo_requirement(ws, asked)
     return "/requirement?published=1"
 
 

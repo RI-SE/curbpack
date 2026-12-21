@@ -124,6 +124,9 @@ def _write_owned_copy(
         "pack": pack["id"],
         "version": pack["version"],
     }
+    pack_path = directory / "pack.json"
+    if pack_path.is_file():
+        pack_path.unlink()
     save_pack(directory, owned_pack)
     items = list(requirements)
     if addition is not None and not any(item.get("id") == requirement_id for item in items):
@@ -145,6 +148,9 @@ def _write_owned_copy(
         }
         if requirement["id"] == requirement_id and edits:
             owned = apply_edits(owned, edits)
+        owned_path = directory / f"{requirement['id']}.json"
+        if owned_path.is_file():
+            owned_path.unlink()
         save_requirement(directory, owned)
 
 

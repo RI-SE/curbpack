@@ -89,8 +89,10 @@ class EditAndPersistTest(unittest.TestCase):
             save_requirement(root, edited)
             pack, requirements = load_pack_directory(root)
             self.assertEqual(pack["version"], "0.1.0")
-            self.assertEqual(requirements[0], edited)
-            self.assertEqual(load_requirement(root / "CRA-ANNEX-VII-RISK.json"), edited)
+            saved = dict(edited)
+            saved["format_version"] = 1
+            self.assertEqual(requirements[0], saved)
+            self.assertEqual(load_requirement(root / "CRA-ANNEX-VII-RISK.json"), saved)
 
     def test_publisher_signature_does_not_cover_a_working_copy(self):
         private, public = generate_keypair()

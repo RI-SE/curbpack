@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
-| Current task | Task 3 — Requirement |
-| Last completed task | Task 2 — Pack |
-| Last verified tests | python3 -m unittest tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_arch02_read_pack -v — Ran 81 tests in 8.854s, OK. |
+| Current task | Task 4 — Claim |
+| Last completed task | Task 3 — Requirement |
+| Last verified tests | python3 -m unittest tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_arch02_remaining_docs — Ran 96 tests in 10.654s, OK. Known later failures: python3 -m unittest tests.test_e2e_annex_vii tests.test_rev03_review tests.test_review_deviations tests.test_vl04_claim_binding — FAILED failures=2 errors=9, Claim digest. |
 | Last checkpoint commit | fca278ffcb7b23b7a3ae8ea91d4f574a84609393 |
-| RED commit | 386a42d934ae4620a27f27ed119c83579e8253e4 |
-| Locked tests | tests/test_gen01_pack.py |
+| RED commit | 15ef35506b217c8225495cbcf38e7b8666bf1e84 |
+| Locked tests | tests/test_gen01_requirement.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | read_pack cleared the load path after Pack.from_file. python3 -m unittest tests.test_gen01_pack.Gen01PackTest.test_read_pack_loads_through_pack_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath. Restored. |
+| Planted fault | read_requirement cleared the load path after Requirement.from_file. python3 -m unittest tests.test_gen01_requirement.Gen01RequirementTest.test_read_requirement_loads_through_requirement_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath. Restored. |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No docs/req document. |
 | Packs v2 | docs/reference/packs2.md. Absent format_version means version 0. Present stored value is only integer 1. A JSON boolean is not an integer. A stored format_version is part of the version digest of the saved representation. A saved file that lacks the key is hashed as saved. signed.signature stays out of its own digest. No new field. |
 | Blockers | None |
-| **Exact next action** | Task 3 lock: commit tests/test_gen01_requirement.py and the work-log line, then implement GREEN. |
+| **Exact next action** | Task 4 IMPL-START: write Claim tests, observe RED, review, and lock. |
 
 ## Current behavior
 
@@ -155,12 +155,12 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Stop if:** a production Requirement read or write still bypasses `Requirement`; a save writes an older format; an unchanged save writes; or the next class is started before this commit. Locked FMT-01 Requirement rows that still save after load with no edit, keep an older format, or ask on open, are updated in this task under the 2026-12-20 authorization.
 
 - [x] RED observed for the intended behavior.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 4 — Claim
 
@@ -299,3 +299,9 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-21 / Task 3 IMPL-START:** GEN1-R01–R04 for Requirement. Test writer: Grok 4.7. Production Requirement reads still include `read_requirement` via `read_json` then `Requirement._load`, `load_pack_directory`, the Requirement editor `read_json` digest and signature, and `studio/format_prompt.py`. Writers still include `save_requirement`, `save_working_requirement` (older files keep `format_version` absent), Requirement Convert, and `studio/pack/impl/workspace.py`. Opening an older Requirement still shows Convert.
 - **2026-12-21 / Task 3 RED:** `python3 -m unittest tests.test_gen01_requirement -v` — Ran 14 tests in 2.129s, FAILED (failures=12). Failures: create still writes without `format_version` first; `read_requirement` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; opening still shows Convert; the editor still loads a Requirement-rejected file; dirty upgraded `save_requirement` writes without asking; `save_working_requirement` writes without asking; unchanged `save_requirement` writes; editor save writes without asking. `test_accepted_requirement_save_writes_format_version_first` already passed through Task 1 `Requirement.save`. `test_signed_converted_requirement_still_verifies` already passed because the editor hashes the saved file. That is the missing Requirement behavior.
 - **2026-12-21 / Task 3 test review:** First review required the signed converted case to observe the editor `data-signature="valid"` and required POST errors not to be swallowed. Those observations were added. `python3 -m unittest tests.test_gen01_requirement -v` — Ran 14 tests in 2.104s, FAILED (failures=12). Same missing Requirement behavior. Second review: Ready to lock. Minor notes: search fixture is insertion order rather than sorted keys; rejected editor requires the substring `format_version`; unchanged save compares bytes.
+- **2026-12-21 / Task 3 lock:** `15ef35506b217c8225495cbcf38e7b8666bf1e84`. Locked `tests/test_gen01_requirement.py`.
+- **2026-12-21 / Task 3 GREEN:** Requirement is the reader and writer. `load_requirement` validates through `Requirement.from_file` and returns `Requirement.saved_object`, so a digest or signature of the loaded dict matches the saved file, including a version-0 file that lacks `format_version`. Opening does not ask or write. Unchanged save does not write. Dirty upgraded save asks. `publish_requirement` and `approve_working_copy` stamp `format_version` 1 before `sign_object`. `sign_object` itself does not stamp, because the locked signed-converted test writes a version-0 signed file. A content change does not restore the previous `signed` block. Studio editor, sign, demo, Compare, Consolidate, and extract review ask before an older Requirement is saved, honor a process-wide decline, and do not report Saved or Published when the file was not written. Compare field lists ignore stored `format_version`.
+- **2026-12-21 / Task 3 traceable test updates:** Locked FMT-01 Requirement rows follow GEN-01 under the 2026-12-20 authorization. `tests/test_vl02_exchange.py` and `tests/test_requirements_export.py` include `format_version` 1 before sign-then-save, because save now writes the key and would otherwise invalidate a signature made without it. `tests/test_m1_requirement.py` expects `format_version` 1 after save. `tests/test_requirements_ui.py` posts `upgrade=1` for an older Requirement save. Compare and consolidate tests hash the saved or loaded Requirement after `save_requirement`. `tests/test_vl03_compare_form.py` hashes `load_requirement` of the saved files. Locked `tests/test_gen01_requirement.py` is unchanged versus `15ef35506b217c8225495cbcf38e7b8666bf1e84`.
+- **2026-12-21 / Task 3 planted fault:** `read_requirement` cleared `_load_path` after `Requirement.from_file`. `python3 -m unittest tests.test_gen01_requirement.Gen01RequirementTest.test_read_requirement_loads_through_requirement_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_requirement -v` — Ran 14 tests in 2.215s, OK.
+- **2026-12-21 / Task 3 review:** Earlier reviews required saved-file digests, refusal when an older dirty upgraded save did not write, Studio ask on Compare/Consolidate/demo, session-decline without a second ask, demo decline without a false Saved/Published report, ask payload kept on the POST response, and no restore of a stale `signed` block after a content change. Those were fixed in scope. Final review: Ready to merge Yes. Minor leftovers: Requirement copies Document load so `published=` can reach `_shape`; `read_requirement` infers stored version from `upgraded`; ownership create-saves newest format after unlinking the copied files; `save_requirement` still returns the path when a declined upgraded save does not write, same as Task 2 `save_pack`.
+- **2026-12-21 / Task 3 validation:** `python3 -m unittest tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_arch02_remaining_docs` — Ran 96 tests in 10.654s, OK. `python3 -m unittest tests.test_vl03_compare_form tests.test_requirements_compare tests.test_requirements_compare_apply tests.test_requirements_consolidate tests.test_requirements_consolidate_apply tests.test_requirement_demo_post tests.test_requirement_demo_seal tests.test_requirements_ui tests.test_m1_requirement tests.test_vl02_exchange tests.test_requirements_export tests.test_requirements_publish` — OK when m1 runs alone or after those modules without `tests.test_requirements_publish`. `python3 -m unittest tests.test_e2e_annex_vii tests.test_rev03_review tests.test_review_deviations tests.test_vl04_claim_binding tests.test_requirements_compare.CompareCopiesTest.test_changed_hint_and_source_args_are_listed -v` — Ran 63 tests in 22.547s, FAILED (failures=2, errors=9). The compare field-list test passed. Remaining failures are Claim digest mismatches for Task 4. `tests.test_m1_requirement.ExtractRequirementTest.test_annex_vii_point_3_is_an_unsigned_draft` fails after `tests.test_requirements_publish` because that test mutates the shared extract hints; isolated m1 passes.

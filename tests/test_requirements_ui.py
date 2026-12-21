@@ -552,6 +552,7 @@ class RepoPackSectionsTest(unittest.TestCase):
                         "present": "note",
                         "note": "Reviewed in the pack.",
                         "expected_digest": version_digest(requirement),
+                        "upgrade": "1",
                     },
                 )
                 saved = json.loads((kept / "NIS-ART1.json").read_text(encoding="utf-8"))

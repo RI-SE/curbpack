@@ -78,8 +78,14 @@ class CompareFormPageTest(unittest.TestCase):
         )
         self.assertEqual(changed["current"]["note"], "Current note.")
         self.assertEqual(changed["proposed"]["note"], "Proposed note.")
-        self.assertEqual(changed["destination_digest"], version_digest(current))
-        self.assertEqual(changed["source_digest"], version_digest(proposed))
+        self.assertEqual(
+            changed["destination_digest"],
+            version_digest(load_requirement(destination / "CRA-ANNEX-VII-RISK.json")),
+        )
+        self.assertEqual(
+            changed["source_digest"],
+            version_digest(load_requirement(proposal / "CRA-ANNEX-VII-RISK.json")),
+        )
         self.assertEqual(changed["changed"], ["note"])
         self.assertEqual(unchanged["changed"], [])
         after = {

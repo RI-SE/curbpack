@@ -613,7 +613,7 @@ def make_handler(ws: Workspace):
             if path == "/requirements/compare":
                 return compare_page(_compare_model(ws, query))
             if path == "/requirements/consolidate":
-                return consolidate_page(_consolidate_model(ws))
+                return consolidate_page(_consolidate_model(ws, query))
             if path.startswith("/requirements/requirement/") and path.endswith(
                 "/try-discovery/file"
             ):
@@ -627,7 +627,7 @@ def make_handler(ws: Workspace):
                 requirement_id = path[len("/requirements/requirement/") :]
                 return editor_page(_editor_model(ws, requirement_id, query))
             if path == "/requirement":
-                return _demo_requirement(ws)
+                return _demo_requirement(ws, query)
             if path == "/discover/repo":
                 return discover_page(_discover_model(ws, query, product=True))
             if path == "/discover":
@@ -728,7 +728,11 @@ def make_handler(ws: Workspace):
                 return
             if path.startswith("/requirements/requirement/") and path.endswith("/sign"):
                 requirement_id = path[len("/requirements/requirement/") : -len("/sign")]
-                self._redirect(_sign_requirement(ws, requirement_id, form))
+                outcome = _sign_requirement(ws, requirement_id, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path.startswith("/requirements/requirement/") and path.endswith("/try-discovery"):
                 requirement_id = path[
@@ -745,10 +749,18 @@ def make_handler(ws: Workspace):
                 self._redirect(outcome)
                 return
             if path == "/requirements/consolidate/apply":
-                self._redirect(_apply_consolidation_form(ws, form))
+                outcome = _apply_consolidation_form(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/requirements/extract/review":
-                self._redirect(_apply_extraction_review(ws, form))
+                outcome = _apply_extraction_review(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/requirements/compare/form/apply":
                 outcome = apply_compare_form(ws, form)
@@ -778,10 +790,18 @@ def make_handler(ws: Workspace):
                 self._redirect(_abort_discover(ws, job_id))
                 return
             if path == "/requirement":
-                self._redirect(_save_demo_requirement(ws, form))
+                outcome = _save_demo_requirement(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/publish":
-                self._redirect(_publish_demo_requirement(ws, form))
+                outcome = _publish_demo_requirement(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/seal-pack":
                 self._redirect(_seal_demo_pack(ws, form))

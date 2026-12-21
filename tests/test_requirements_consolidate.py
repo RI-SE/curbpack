@@ -134,8 +134,10 @@ class ApplyConsolidationTest(unittest.TestCase):
             {"note": "Keep the first note."},
             self._references(left, right),
             digests={
-                "CRA-ANNEX-VII-RISK": version_digest(left),
-                "FIXTURE-VII-1A": version_digest(right),
+                "CRA-ANNEX-VII-RISK": version_digest(
+                    load_requirement(self.copy / "CRA-ANNEX-VII-RISK.json")
+                ),
+                "FIXTURE-VII-1A": version_digest(load_requirement(self.copy / "FIXTURE-VII-1A.json")),
             },
         )
         self.assertNotIn("signed", merged)
@@ -159,8 +161,12 @@ class ApplyConsolidationTest(unittest.TestCase):
                 {},
                 self._references(left, right),
                 digests={
-                    "CRA-ANNEX-VII-RISK": version_digest(left),
-                    "FIXTURE-VII-1A": version_digest(right),
+                    "CRA-ANNEX-VII-RISK": version_digest(
+                        load_requirement(self.copy / "CRA-ANNEX-VII-RISK.json")
+                    ),
+                    "FIXTURE-VII-1A": version_digest(
+                        load_requirement(self.copy / "FIXTURE-VII-1A.json")
+                    ),
                 },
             )
         self.assertEqual(_bytes(self.copy), before)

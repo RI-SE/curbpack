@@ -59,6 +59,8 @@ def _stored_behind(path: Path, kind: str) -> tuple[int, int] | None:
         _document, read_version, current_version = reader(path)
     except (ModelError, OSError, ValueError):
         return None
+    if kind in {"pack", "requirement"}:
+        return None
     if read_version >= current_version:
         return None
     return read_version, current_version
@@ -138,23 +140,11 @@ def apply_format_upgrade(ws, form: dict) -> str:
     kind = (form.get("kind") or [""])[0].strip()
     repo_id = (form.get("repo") or [""])[0].strip()
     try:
-        if kind == "requirement":
-            requirement_id = (form.get("requirement") or [""])[0].strip()
-            directory, _pack, requirement = _open_requirement(ws, requirement_id, form)
-            if directory is None or requirement is None:
-                return next_path
-            from common.store import save_requirement
-
-            document = _document_to_save(directory / f"{requirement_id}.json", "requirement")
-            if document is None:
-                return next_path
-            save_requirement(directory, document)
+        if kind in {"requirement", "pack"}:
             return next_path
         if not repo_id:
             return next_path
         repo = _registered_repo_path(ws, repo_id)
-        if kind == "pack":
-            return next_path
         if kind == "claim":
             from common.store import _safe_id, save_claim
             from discovery.door import repo_claims_dir

@@ -9,6 +9,31 @@ import re
 from app.pages import page, repo_config_panel
 
 
+def requirement_upgrade_ask_form(action: str, query: dict) -> str:
+    if (query.get("upgrade_ask") or [""])[0] != "1":
+        return ""
+    hidden = []
+    for key, values in query.items():
+        if key in {"upgrade_ask", "saved", "signed", "merged"}:
+            continue
+        for value in values:
+            hidden.append(
+                f'<input type="hidden" name="{html.escape(str(key))}" value="{html.escape(str(value), quote=True)}">'
+            )
+    return (
+        f'<form method="post" action="{html.escape(action)}">'
+        + "".join(hidden)
+        + "<p>This requirement is an older format. Save it in the current format?</p>"
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+
+
 def documents_page(model: dict) -> bytes:
     rows = [_document_row(document) for document in model.get("documents") or []]
     repo_id = str(model.get("repo_id") or "")
@@ -1123,6 +1148,7 @@ def consolidate_page(model: dict) -> bytes:
  · <a href="/requirements/copy">Requirements list</a></p>
 <h1>Consolidate</h1>
 <p class="muted">Leaving this page does not save a merge.</p>
+{requirement_upgrade_ask_form("/requirements/consolidate/apply", model.get("query") or {})}
 {listed}
 """
     return page("Consolidate", body)
@@ -1207,6 +1233,7 @@ Published releases appear as <strong>Published · version</strong>.</p>
 <label>Right<select name="right">{_options_html(right)}</select></label>
 <p><button type="submit">Show differences</button></p>
 </form>
+{requirement_upgrade_ask_form("/requirements/compare/apply", model.get("query") or {})}
 {sections}
 """
     return page("Compare", body)
@@ -1497,6 +1524,7 @@ if (fields) {
     }
     body = f"""
 {model.get("format_prompt") or ""}
+{model.get("upgrade_ask") or ""}
 <p class="muted"><a href="/requirements">Pack Sources</a>
  · <a href="{html.escape(str(model.get("list_href") or "/requirements/copy"))}">Requirements list</a></p>
 <div class="req-head">
