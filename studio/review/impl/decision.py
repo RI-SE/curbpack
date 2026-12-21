@@ -86,6 +86,9 @@ def save_report_signature(
             current = record_assessments(current, transferred)
             validate_report(current)
         sealed_items, digest = sign_items_document(items, name=name, private_key=private_key, at=at)
+        payload = {key: value for key, value in sealed_items.items() if key != "signed"}
+        payload["format_version"] = 1
+        sealed_items = sign_object(payload, name=name, private_key=private_key, at=at)
         current = copy.deepcopy(current)
         current["items_digest"] = digest
     if current.get("remove_retired_checks") is True:
@@ -95,9 +98,9 @@ def save_report_signature(
     sealed = sign_report(current, name=name, private_key=private_key, at=at)
     write_report(path, sealed)
     if sealed_items is not None:
-        from studio.review.impl.items import report_items_path
+        from studio.review.impl.items import report_items_path, save_review_items
 
-        write_json(report_items_path(path), sealed_items)
+        save_review_items(report_items_path(path), sealed_items)
     if sealed.get("remove_retired_checks") is True:
         apply_pending(
             sealed,

@@ -848,7 +848,11 @@ def make_handler(ws: Workspace):
                 self._redirect(_remove_check(ws, form))
                 return
             if path == "/check":
-                self._redirect(_run_check(ws, form))
+                outcome = _run_check(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/report-pdf":
                 from app.review_model import review_report_pdf
@@ -864,7 +868,11 @@ def make_handler(ws: Workspace):
                 self._redirect(outcome)
                 return
             if path == "/review":
-                self._redirect(_save_review_decision(ws, form))
+                outcome = _save_review_decision(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/sign":
                 outcome = _sign_review(ws, form)
@@ -881,7 +889,11 @@ def make_handler(ws: Workspace):
                 self._redirect(outcome)
                 return
             if path == "/review/recheck":
-                self._redirect(_recheck(ws, form))
+                outcome = _recheck(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/outside":
                 outcome = _ack_outside(ws, form)
@@ -898,7 +910,11 @@ def make_handler(ws: Workspace):
                 self._redirect(outcome)
                 return
             if path == "/review/remedy":
-                self._redirect(_create_remedy(ws, form))
+                outcome = _create_remedy(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/studio":
                 self._redirect(_save_studio(ws, form))

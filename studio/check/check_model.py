@@ -263,8 +263,13 @@ def _document_is_signed(path: Path) -> bool:
     if not path.is_file():
         return False
     try:
-        document = read_json(path)
-    except (OSError, ValueError):
+        if path.name == "review_items.json" or path.name.endswith(".items.json"):
+            from studio.review.impl.items import read_items_document
+
+            document = read_items_document(path)
+        else:
+            document = read_json(path)
+    except (ModelError, OSError, ValueError):
         return False
     return isinstance(document, dict) and isinstance(document.get("signed"), dict)
 
@@ -273,8 +278,10 @@ def _items_document(path: Path) -> dict:
     if not path.is_file():
         return {}
     try:
-        document = read_json(path)
-    except (OSError, ValueError):
+        from studio.review.impl.items import read_items_document
+
+        document = read_items_document(path)
+    except (ModelError, OSError, ValueError):
         return {}
     return document if isinstance(document, dict) else {}
 
@@ -579,7 +586,7 @@ def _execute_check(repo: Path) -> tuple[dict, Path]:
     return result, out
 
 
-def regress_remediation(repo: Path, source: str, *, result: dict | None = None, out: Path | None = None) -> str:
+def regress_remediation(repo: Path, source: str, *, result: dict | None = None, out: Path | None = None, ask=None) -> str:
     """Run every Check, then project the original deviations or store an outside warning."""
     from studio.review.impl.items import items_home, settle_regression
 
@@ -591,23 +598,26 @@ def regress_remediation(repo: Path, source: str, *, result: dict | None = None, 
     if result is None or out is None:
         result, out = _execute_check(repo)
     stamp = out.parent.name if out.name == "run-result.json" else out.name
-    document = read_json(path)
+    from studio.review.impl.items import read_items_document
+
+    document = read_items_document(path)
     names = [name for name in (document.get("projected_runs") or []) if isinstance(name, str)]
     if stamp not in names:
         names.append(stamp)
     from studio.review.impl.items import write_items, load_items
 
-    write_items(path, load_items(path), marker={"projected_runs": names})
+    write_items(path, load_items(path), marker={"projected_runs": names}, ask=ask)
     return settle_regression(
         path,
         _load_compared_run(Path(source)),
         result,
         run_name=stamp,
         run_path=str(out.resolve()),
+        ask=ask,
     )
 
 
-def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str) -> None:
+def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str, *, ask=None) -> None:
     """A Check while Remedy is open updates that copy and is not its own row."""
     from urllib.parse import parse_qs, urlparse
 
@@ -615,10 +625,10 @@ def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str) ->
     source = (query.get("report") or query.get("result") or [""])[0]
     if not source:
         return
-    regress_remediation(repo, source, result=result, out=out)
+    regress_remediation(repo, source, result=result, out=out, ask=ask)
 
 
-def _run_check(ws: Workspace, form: dict) -> str:
+def _run_check(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path
@@ -652,7 +662,21 @@ def _run_check(ws: Workspace, form: dict) -> str:
             and "\\" not in return_to
             and "mode=remediation" in return_to
         ):
-            _project_open_remedy(repo, out, result, return_to)
+            from studio.review.impl.items import (
+                items_ask_from_form,
+                items_home,
+                items_upgrade_ask_html,
+                items_write_needs_ask,
+            )
+            from urllib.parse import parse_qs, urlparse
+
+            query = parse_qs(urlparse(return_to).query)
+            source = (query.get("report") or query.get("result") or [""])[0]
+            items_path = items_home(repo, Path(source)) if source else None
+            before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
+            _project_open_remedy(repo, out, result, return_to, ask=items_ask_from_form(form))
+            if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+                return items_upgrade_ask_html(form, "/check")
             return return_to
         if return_to.startswith("/review") and not return_to.startswith("//") and "\\" not in return_to:
             return (

@@ -292,13 +292,19 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         query = parse_qs(urlparse(return_to).query)
         source = (query.get("report") or query.get("result") or [""])[0]
     items_path = items_home(repo, Path(source)) if source else None
+    before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
     if items_path is not None and items_path.is_file():
+        from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+
         remember_studio_edit(
             items_path,
             claim,
             claim_file_relative(repo, directory, claim_id),
             {"claim_id": claim_id, "check": "binding"},
+            ask=items_ask_from_form(form),
         )
+        if items_write_needs_ask(items_path, before_items, form):
+            return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
     path = directory / f"{claim_id}.json"
     before = path.read_bytes() if path.is_file() else b""
     write_claim(directory, updated, ask=_claim_ask_from_form(form))
@@ -309,6 +315,8 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     if before and not wrote:
         return _claims_redirect(form, f"requirement_id={requirement_id}")
     matched = updated.get("requirement_digest") == version_digest(requirement)
+    from studio.review.impl.items import items_ask_from_form
+
     record_rebind(
         repo,
         return_to,
@@ -316,11 +324,22 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         signed=bool(name),
         matched=matched,
         name=name,
+        ask=items_ask_from_form(form),
     )
-    if source:
+    if items_path is not None and items_path.is_file():
+        from studio.review.impl.items import items_upgrade_ask_html, items_write_needs_ask
+
+        before_after = items_path.read_bytes()
+        if source:
+            from studio.check.check_model import regress_remediation
+
+            regress_remediation(repo, source, ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_path, before_after, form):
+            return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
+    elif source:
         from studio.check.check_model import regress_remediation
 
-        regress_remediation(repo, source)
+        regress_remediation(repo, source, ask=items_ask_from_form(form))
     target = _claims_redirect(form, f"saved=1&requirement_id={requirement_id}")
     if name and (target.startswith("/review?") or target == "/review"):
         join = "&" if "?" in target else "?"

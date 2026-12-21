@@ -283,79 +283,204 @@ def merge_items(existing: list[dict], new_items: list[dict]) -> list[dict]:
 
 
 def read_review_items(path: Path):
-    """Load review_items.json as ReviewItems. The reader gate and ReviewItems both accept the raw dict."""
+    """Load review_items.json as ReviewItems. Does not write.
+
+    Returns (ReviewItems, stored_version, current_version).
+    """
     from common.store import CURRENT_FORMAT_VERSION
     from models.pydantic.review_items import ReviewItems
 
-    raw = read_json(path)
-    rows = raw.get("items") if isinstance(raw, dict) else None
-    if not isinstance(rows, list):
-        raise ModelError("review_items", "items", "a list")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    model = ReviewItems._load(raw, sealed=False)
+    model = ReviewItems.from_file(path)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
+
+
+def read_items_document(path: Path) -> dict:
+    """The saved review-items representation after ReviewItems has accepted the file."""
+    model, _read_version, _current_version = read_review_items(path)
+    document = model.model_dump()
+    return document if isinstance(document, dict) else {}
 
 
 def load_items(path: Path) -> list[dict]:
     if not path.is_file():
         return []
-    model, _read_version, _current_version = read_review_items(path)
-    document = model.model_dump()
+    document = read_items_document(path)
     return [row for row in document["items"] if isinstance(row, dict)]
 
 
-def save_review_items(path: Path, document: dict) -> None:
-    from common.store import read_format_document, stamp_saved_document
+def _review_items_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_review_items(path: Path, document: dict, *, ask=None) -> None:
+    """Write review items through ReviewItems. An unchanged file is left alone."""
+    from models.pydantic.review_items import ReviewItems
 
     rows = document.get("items") if isinstance(document, dict) else None
     if not isinstance(rows, list):
         raise ModelError("review_items", "items", "a list")
-    read_format_document(document, "review_items")
-    write_json(path, stamp_saved_document(document))
+    path = Path(path)
+    ReviewItems._shape(document, sealed=False)
+    if path.is_file():
+        model, _read_version, _current_version = read_review_items(path)
+        if _review_items_fields(model.model_dump()) == _review_items_fields(document):
+            return
+        current = model.model_dump()
+        extra = getattr(model, "__pydantic_extra__", None)
+        for name in list(current):
+            if name == "format_version" or name in document:
+                continue
+            if extra is not None and name in extra:
+                extra.pop(name, None)
+                model.__dict__.pop(name, None)
+            elif name in ReviewItems.model_fields:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        for name, value in document.items():
+            if name == "format_version":
+                continue
+            setattr(model, name, value)
+        model._set_private("_dirty", True)
+        model.save(ask=ask)
+        return
+    shaped = ReviewItems._shape(document, sealed=False)
+    model = ReviewItems.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    model.save(path)
 
 
-def write_items(path: Path, items: list[dict], *, signed: dict | None = None, marker: dict | None = None) -> None:
+def write_items(
+    path: Path,
+    items: list[dict],
+    *,
+    signed: dict | None = None,
+    marker: dict | None = None,
+    ask=None,
+) -> None:
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     kept: dict = {}
     if path.is_file():
-        current = read_json(path)
-        if isinstance(current, dict):
-            for key in (
-                "history_from",
-                "started_fresh",
-                "remedy",
-                "projected_runs",
-                "notes",
-                "remedy_notes",
-                "work_saved",
-                "review_locked",
-                "remedy_locked",
-                "remedy_revoked",
-                "outside",
-                "pending_outside",
-                "studio_snapshot",
-            ):
-                if key in current:
-                    kept[key] = current[key]
+        current = read_items_document(path)
+        for key in (
+            "history_from",
+            "started_fresh",
+            "remedy",
+            "projected_runs",
+            "notes",
+            "remedy_notes",
+            "work_saved",
+            "review_locked",
+            "remedy_locked",
+            "remedy_revoked",
+            "outside",
+            "pending_outside",
+            "studio_snapshot",
+        ):
+            if key in current:
+                kept[key] = current[key]
     if marker:
         for key, value in marker.items():
             if value is None:
                 kept.pop(key, None)
             else:
                 kept[key] = value
-    from common.store import CURRENT_FORMAT_VERSION
-
     document: dict = {"items": items, **kept}
     if signed is not None:
         document["signed"] = signed
-    keep_older_format = (
-        isinstance(current, dict) and "format_version" not in current
-        if path.is_file()
-        else False
+    save_review_items(path, document, ask=ask)
+
+
+def items_ask_from_form(form: dict):
+    from models.pydantic import base as document_base
+
+    if document_base._ASK is not None:
+        return None
+    answer = (form.get("upgrade") or [""])[0].strip()
+    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
+    revert = (form.get("revert") or [""])[0].strip() == "1"
+
+    def ask(dialog: dict) -> dict:
+        if answer == "1":
+            return {"upgrade": True, "stop_asking": stop, "revert": False}
+        if answer == "0":
+            return {
+                "upgrade": False,
+                "stop_asking": stop,
+                "revert": revert and bool(dialog.get("can_revert")),
+            }
+        return {}
+
+    return ask
+
+
+def items_save_declined(form: dict) -> bool:
+    from models.pydantic import base as document_base
+
+    if document_base._SESSION_DECLINE:
+        return True
+    return (form.get("upgrade") or [""])[0].strip() == "0" or (
+        form.get("revert") or [""]
+    )[0].strip() == "1"
+
+
+def items_file_still_older(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        model, _read_version, _current_version = read_review_items(path)
+    except (ModelError, OSError, ValueError):
+        return False
+    return bool(model.upgraded)
+
+
+def items_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
+    if not before or not path.is_file() or path.read_bytes() != before:
+        return False
+    if items_save_declined(form):
+        return False
+    return items_file_still_older(path)
+
+
+def items_upgrade_stopped(path: Path, before: bytes, form: dict) -> bool:
+    """True when a dirty upgraded items save did not write."""
+    if not before or not path.is_file() or path.read_bytes() != before:
+        return False
+    return items_file_still_older(path)
+
+
+def items_upgrade_ask_html(form: dict, action: str) -> bytes:
+    from html import escape
+
+    from app.pages import page
+
+    asked = {
+        key: list(values)
+        for key, values in form.items()
+        if key not in {"upgrade", "stop_asking", "revert"}
+    }
+    hidden = []
+    for key, values in asked.items():
+        for value in values:
+            hidden.append(
+                f'<input type="hidden" name="{escape(str(key))}" value="{escape(str(value), quote=True)}">'
+            )
+    body = (
+        f'<form method="post" action="{escape(action)}">'
+        + "".join(hidden)
+        + "<p>This review items file is an older format. Save it in the current format?</p>"
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
     )
-    if not keep_older_format:
-        document["format_version"] = CURRENT_FORMAT_VERSION
-    write_json(path, document)
+    return page("Review", body)
 
 
 def open_review_items(
@@ -824,7 +949,7 @@ def _outside_event(pending: dict, choice: str) -> dict:
     return event
 
 
-def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict) -> None:
+def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action: dict, *, ask=None) -> None:
     """Keep the claim and the rows from before the latest Studio change."""
     import copy
 
@@ -843,6 +968,7 @@ def remember_studio_edit(items_path: Path, claim: dict, claim_file: str, action:
                 },
             }
         },
+        ask=ask,
     )
 
 
@@ -853,14 +979,13 @@ def settle_regression(
     *,
     run_name: str,
     run_path: str,
+    ask=None,
 ) -> str:
     """Project a full run, or stop when it fails a Check the original report passed.
 
     Returns "outside" or "applied". An outside result leaves the queue unchanged.
     """
-    document = read_json(items_path) if items_path.is_file() else {}
-    if not isinstance(document, dict):
-        document = {}
+    document = read_items_document(items_path) if items_path.is_file() else {}
     items = load_items(items_path)
     extra = outside(failing_checks(new_run), failing_checks(source_run), items)
     if extra:
@@ -877,6 +1002,7 @@ def settle_regression(
                     "studio": studio,
                 }
             },
+            ask=ask,
         )
         return "outside"
     projected = project_run(items, new_run, remediation="Check", source=source_run)
@@ -884,13 +1010,14 @@ def settle_regression(
         items_path,
         projected,
         marker={"pending_outside": None, "studio_snapshot": None},
+        ask=ask,
     )
     return "applied"
 
 
-def accept_pending(items_path: Path, source_run: dict, new_run: dict) -> None:
+def accept_pending(items_path: Path, source_run: dict, new_run: dict, *, ask=None) -> None:
     """Record the outside Checks and update only the original deviations."""
-    document = read_json(items_path)
+    document = read_items_document(items_path)
     pending = document.get("pending_outside") if isinstance(document, dict) else None
     if not isinstance(pending, dict) or not pending.get("checks"):
         raise ModelError("remediation", "outside", "a warning to acknowledge")
@@ -901,14 +1028,13 @@ def accept_pending(items_path: Path, source_run: dict, new_run: dict) -> None:
         items_path,
         projected,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
+        ask=ask,
     )
 
 
-def rollback_pending(items_path: Path, repo: Path, *, ask=None) -> None:
+def rollback_pending(items_path: Path, repo: Path, *, ask=None, items_ask=None) -> None:
     """Restore the latest Studio change. Files edited outside Studio stay as they are."""
-    document = read_json(items_path)
-    if not isinstance(document, dict):
-        document = {}
+    document = read_items_document(items_path)
     snapshot = document.get("studio_snapshot")
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get("claim"), dict):
         raise ModelError("remediation", "rollback", "a Studio change to restore")
@@ -933,6 +1059,7 @@ def rollback_pending(items_path: Path, repo: Path, *, ask=None) -> None:
         items_path,
         restored,
         marker={"outside": events, "pending_outside": None, "studio_snapshot": None},
+        ask=items_ask if items_ask is not None else ask,
     )
 
 
@@ -1421,8 +1548,8 @@ def latest_ready_remedy(temp_dir: Path, reports_dir: Path, run: dict) -> tuple[s
     found: list[tuple[str, list[dict]]] = []
     for path in sorted(Path(temp_dir).glob("review-report_*/review_items.json")):
         try:
-            document = read_json(path)
-        except (OSError, ValueError):
+            document = read_items_document(path)
+        except (ModelError, OSError, ValueError):
             continue
         if not isinstance(document, dict) or document.get("remedy") is not True:
             continue
@@ -1466,6 +1593,7 @@ def record_check_change(
     new_args: dict,
     *,
     name: str | None = None,
+    ask=None,
 ) -> None:
     """A changed Check configuration keeps the item and records old_check_digest."""
     path = _workspace_from_return(repo, return_to)
@@ -1486,7 +1614,7 @@ def record_check_change(
                 name=name,
             )
         updated.append(item)
-    write_items(path, updated)
+    write_items(path, updated, ask=ask)
 
 
 def record_rebind(
@@ -1497,6 +1625,7 @@ def record_rebind(
     signed: bool = False,
     matched: bool = False,
     name: str | None = None,
+    ask=None,
 ) -> None:
     """Rebind checks the binding and records that on the binding item."""
     path = _workspace_from_return(repo, return_to)
@@ -1518,7 +1647,7 @@ def record_rebind(
             if matched:
                 item["decision"] = "pass"
         updated.append(item)
-    write_items(path, updated)
+    write_items(path, updated, ask=ask)
 
 
 def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None) -> None:
@@ -1588,8 +1717,8 @@ def remediation_is_sealed(items_path: Path) -> bool:
     document: dict = {}
     if items_path.is_file():
         try:
-            loaded = read_json(items_path)
-        except (OSError, ValueError):
+            loaded = read_items_document(items_path)
+        except (ModelError, OSError, ValueError):
             loaded = {}
         if isinstance(loaded, dict):
             document = loaded
@@ -1641,8 +1770,8 @@ def _newest_sealed_review(directory: Path) -> tuple[Path, Path] | None:
     for report_path, items_path in pairs:
         try:
             report = read_json(report_path)
-            items = read_json(items_path)
-        except (OSError, ValueError):
+            items = read_items_document(items_path)
+        except (ModelError, OSError, ValueError):
             continue
         if (
             isinstance(report, dict)
@@ -1853,8 +1982,8 @@ def _signed_item_rows(
     if skip_same_content and same_run(report, run):
         return []
     try:
-        document = read_json(items_path)
-    except (OSError, ValueError):
+        document = read_items_document(items_path)
+    except (ModelError, OSError, ValueError):
         return []
     if not isinstance(document, dict):
         return []
@@ -1882,7 +2011,7 @@ def _verified_decision_rows(report_path: Path, items_path: Path, fallback: list[
         return fallback
     try:
         report = load_report(report_path)
-        document = read_json(items_path)
+        document = read_items_document(items_path)
     except (ModelError, OSError, ValueError):
         return fallback
     if not isinstance(report, dict) or not isinstance(document, dict):
@@ -1898,8 +2027,8 @@ def projected_run_names(repo: Path) -> set[str]:
         return names
     for path in temp.glob("*/review_items.json"):
         try:
-            document = read_json(path)
-        except (OSError, ValueError):
+            document = read_items_document(path)
+        except (ModelError, OSError, ValueError):
             continue
         if not isinstance(document, dict):
             continue

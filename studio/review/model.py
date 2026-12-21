@@ -100,7 +100,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             extra["review_locked"] = True
             _attach_signed_review(extra, Path(chosen))
         if extra["review_mode"] == "remediation":
-            from studio.review.impl.items import items_home, load_items, write_items
+            from studio.review.impl.items import items_home, load_items, read_items_document, write_items
             from common.jsonio import read_json as _read_items_file
 
             items_path = items_home(repo, Path(chosen))
@@ -108,7 +108,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
                 signed_items = Path(chosen).with_name(Path(chosen).stem + ".items.json")
                 copied = []
                 if signed_items.is_file():
-                    document = _read_items_file(signed_items)
+                    document = read_items_document(signed_items)
                     copied = [row for row in (document.get("items") or []) if isinstance(row, dict)]
                     for row in copied:
                         row.pop("signed", None)
@@ -117,7 +117,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             if (query.get("remedy") or [""])[0] == "1":
                 write_items(items_path, extra["review_items"], marker={"remedy": True})
                 extra["review_items"] = load_items(items_path)
-            document = _read_items_file(items_path) if items_path.is_file() else {}
+            document = read_items_document(items_path) if items_path.is_file() else {}
             extra["remedy_ready"] = isinstance(document, dict) and document.get("remedy") is True
             _attach_outside(extra, document)
             from studio.review.impl.items import remedy_report_path
@@ -175,6 +175,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             with_history,
             workspace_items_path,
             write_items,
+            read_items_document,
         )
         from common.jsonio import read_json as _read_items_file
 
@@ -187,7 +188,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
         resumed = (query.get("resume") or [""])[0] == "1"
         extra["review_resumed"] = resumed
         choice = ""
-        pre = _read_items_file(items_path) if items_path.is_file() else {}
+        pre = read_items_document(items_path) if items_path.is_file() else {}
         pre_locked = isinstance(pre, dict) and (
             pre.get("review_locked") is True or isinstance(pre.get("signed"), dict)
         )
@@ -218,7 +219,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             extra["existing_review_items"] = str(items_path)
         source_items: list[dict] = []
         signed_items: list[dict] = []
-        stored = _read_items_file(items_path) if items_path.is_file() else {}
+        stored = read_items_document(items_path) if items_path.is_file() else {}
         history_from = str(stored.get("history_from") or "") if isinstance(stored, dict) else ""
         query_remedy = (query.get("remedy") or [""])[0].strip()
         reuse_flag = (query.get("reuse") or [""])[0].strip()
@@ -254,7 +255,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
 
                     offer_items = offer_run.parent / "review_items.json"
                     try:
-                        offer_document = read_json(offer_items) if offer_items.is_file() else {}
+                        offer_document = read_items_document(offer_items) if offer_items.is_file() else {}
                     except (OSError, ValueError):
                         offer_document = {}
                     published = published_remedy_file(offer_run.parent, offer_document)
@@ -297,7 +298,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             [] if fresh_start or not source_items else retired_absences(source_items, loaded)
         )
         extra["run_reports"] = _reports_for_run(reports_folder, loaded)
-        stored_now = _read_items_file(items_path) if items_path.is_file() else {}
+        stored_now = read_items_document(items_path) if items_path.is_file() else {}
         notes = stored_now.get("notes") if isinstance(stored_now, dict) else ""
         report = {"run_result": loaded, "claims": [], "appendix": []}
         if isinstance(stored_now, dict) and stored_now.get("work_saved") is True:
@@ -369,8 +370,11 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             home = check_directory(run_path)
             if snap.is_file() and home is not None and snap.parent.resolve() == home.resolve():
                 try:
-                    document = _read_items_file(snap)
-                except (OSError, ValueError):
+                    if snap.name == "review_items.json" or snap.name.endswith(".items.json"):
+                        document = read_items_document(snap)
+                    else:
+                        document = _read_items_file(snap)
+                except (ModelError, OSError, ValueError):
                     document = None
                 signed = document.get("signed") if isinstance(document, dict) else None
                 if isinstance(signed, dict):
