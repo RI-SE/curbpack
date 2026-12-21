@@ -7,7 +7,6 @@ from pathlib import Path
 
 from common.canonical import version_digest, without_format_version
 from common.errors import ModelError
-from common.jsonio import read_json, write_json
 from common.validate import validate_claim, validate_requirement, validate_run_result
 from review.gitseal import read_claim_signature
 
@@ -229,29 +228,121 @@ def validate_report(obj: object) -> dict:
     return obj
 
 
-def write_report(path: Path, report: dict) -> None:
-    from common.store import stamp_saved_document
+def _review_report_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
 
-    write_json(path, stamp_saved_document(validate_report(report)))
+
+def write_report(path: Path, report: dict, *, ask=None) -> None:
+    """Write a review report through ReviewReport. An unchanged file is left alone."""
+    from models.pydantic.review_report import ReviewReport
+
+    checked = validate_report(report)
+    path = Path(path)
+    if path.is_file():
+        model, _read_version, _current_version = read_review_report(path)
+        if _review_report_fields(model.model_dump()) == _review_report_fields(checked):
+            return
+        for name in ReviewReport.model_fields:
+            if name in {"format_version", "signed"}:
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        saved_signed = ReviewReport.saved_object(path).get("signed")
+        if "signed" in checked and checked.get("signed") != saved_signed:
+            model.signed = checked["signed"]
+        elif model.signed is not None:
+            model.signed = None
+            model.model_fields_set.discard("signed")
+        model.save(ask=ask)
+        return
+    shaped = ReviewReport._shape(checked, sealed=False)
+    model = ReviewReport.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    model.save(path)
 
 
 def read_review_report(path: Path):
-    """Load a review report as ReviewReport. validate_report and ReviewReport both accept the raw dict."""
+    """Load a review report as ReviewReport. Does not write.
+
+    Returns (ReviewReport, stored_version, current_version).
+    """
     from common.store import CURRENT_FORMAT_VERSION
     from models.pydantic.review_report import ReviewReport
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("review report", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    validate_report(raw)
-    model = ReviewReport._load(raw, sealed=False)
+    model = ReviewReport.from_file(path)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_report(path: Path) -> dict:
-    model, _read_version, _current_version = read_review_report(path)
-    return model.model_dump()
+    """The saved review-report representation after ReviewReport has accepted the file."""
+    from models.pydantic.review_report import ReviewReport
+
+    read_review_report(path)
+    return ReviewReport.saved_object(path)
+
+
+def report_file_still_older(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        model, _read_version, _current_version = read_review_report(path)
+    except (ModelError, OSError, ValueError):
+        return False
+    return bool(model.upgraded)
+
+
+def report_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
+    from studio.review.impl.items import items_save_declined
+
+    if not before or not path.is_file() or path.read_bytes() != before:
+        return False
+    if items_save_declined(form):
+        return False
+    return report_file_still_older(path)
+
+
+def report_upgrade_stopped(path: Path, before: bytes, form: dict) -> bool:
+    """True when a dirty upgraded review-report save did not write."""
+    if not before or not path.is_file() or path.read_bytes() != before:
+        return False
+    return report_file_still_older(path)
+
+
+def report_upgrade_ask_html(form: dict, action: str) -> bytes:
+    from html import escape
+
+    from app.pages import page
+
+    asked = {
+        key: list(values)
+        for key, values in form.items()
+        if key not in {"upgrade", "stop_asking", "revert"}
+    }
+    hidden = []
+    for key, values in asked.items():
+        for value in values:
+            hidden.append(
+                f'<input type="hidden" name="{escape(str(key))}" value="{escape(str(value), quote=True)}">'
+            )
+    body = (
+        f'<form method="post" action="{escape(action)}">'
+        + "".join(hidden)
+        + "<p>This review report is an older format. Save it in the current format?</p>"
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+    return page("Review", body)
 
 
 def replace_saved_report(path: Path, report: dict, *, confirm: bool) -> None:

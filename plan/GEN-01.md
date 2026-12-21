@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
-| Current task | Task 8 — ReviewReport |
-| Last completed task | Task 7 — ReviewItems |
-| Last verified tests | python3 -m unittest tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt — Ran 138 tests in 21.636s, OK. python3 -m unittest tests.test_review_items tests.test_review_retire tests.test_review_flow tests.test_rev03_review tests.test_review_find tests.test_chk08_studio tests.test_ui_smoke tests.test_review_report_kept tests.test_check_rounds tests.test_fmt01_load tests.test_fmt01_prompt — Ran 156 tests in 39.141s, OK. |
+| Current task | Task 9 — RemedyReport |
+| Last completed task | Task 8 — ReviewReport |
+| Last verified tests | python3 -m unittest tests.test_gen01_review_report tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_arch02_remaining_docs — Ran 149 tests in 18.009s, OK. python3 -m unittest tests.test_review_compile tests.test_review_retire tests.test_review_deviations tests.test_rev03_review tests.test_review_ux tests.test_review_items tests.test_review_flow tests.test_chk08_studio tests.test_fmt01_prompt tests.test_review_report_kept tests.test_gen01_review_items tests.test_fmt01_load — Ran 199 tests in 43.151s, OK. |
 | Last checkpoint commit | 58c86974022f5b70a61830e3f22d75f2f4bf0ddd |
-| RED commit | 4cd4ab60fefe0674695e25ec48497f9f8957b56c |
-| Locked tests | tests/test_gen01_review_items.py |
+| RED commit | 7449c19cbbe5a16cb03e1c660da0e69fa9f25237 |
+| Locked tests | tests/test_gen01_review_report.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | read_review_items cleared _load_path after ReviewItems.from_file. python3 -m unittest tests.test_gen01_review_items.Gen01ReviewItemsTest.test_read_review_items_loads_through_review_items_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath(...). Restored. |
+| Planted fault | read_review_report cleared _load_path after ReviewReport.from_file. python3 -m unittest tests.test_gen01_review_report.Gen01ReviewReportTest.test_read_review_report_loads_through_review_report_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath(...). Restored. |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No docs/req document. |
 | Packs v2 | docs/reference/packs2.md. Absent format_version means version 0. Present stored value is only integer 1. A JSON boolean is not an integer. A stored format_version is part of the version digest of the saved representation. A saved file that lacks the key is hashed as saved. signed.signature stays out of its own digest. No new field. |
 | Blockers | None |
-| **Exact next action** | Task 8 RED: observe tests/test_gen01_review_report.py, review, and lock. |
+| **Exact next action** | Task 9 RED: write tests/test_gen01_remedy_report.py, observe RED, review, and lock. |
 
 ## Current behavior
 
@@ -234,13 +234,13 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_review_report tests.test_fmt01_load tests.test_arch02_remaining_docs -v`.
 **Stop if:** a production review-report read or write still bypasses `ReviewReport`; or the next class is started before this commit.
 
-- [ ] RED observed for the intended behavior.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 9 — RemedyReport
 
@@ -350,3 +350,9 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-21 / Task 8 IMPL-START:** GEN1-R01–R04 for ReviewReport. Test writer: Grok 4.7. Production review-report reads still include `read_review_report` via `read_json`, and remaining Check, Review, and sealed-review readers. Writers still include `write_report` via `write_json`. Review Sign already saves sealed items through ReviewItems. Opening an older review report already shows no Convert.
 - **2026-12-21 / Task 8 RED:** `python3 -m unittest tests.test_gen01_review_report -v` — Ran 13 tests in 0.599s, FAILED (failures=9, errors=1). Failures: `read_review_report` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; remaining readers still load a ReviewReport-rejected file; create still writes without `format_version` first; unchanged `write_report` writes; dirty upgraded save writes without asking; Review Sign writes an older report without asking. `test_opening_an_older_review_report_does_not_ask_or_write`, `test_read_review_report_rejects_a_current_file_that_fails_review_report_fields`, and `test_signed_converted_review_report_still_verifies` already passed. `test_accepted_review_report_save_writes_format_version_first` errors because `ReviewReport.save` has no kept path. That is the missing ReviewReport behavior.
 - **2026-12-21 / Task 8 test review:** First review required `_review_view` to observe the returned unreadability error, and declined Review Sign to leave `review-report_*.items.json` unwritten. Those observations were added. Directed re-review: Ready to lock.
+- **2026-12-21 / Task 8 lock:** `7449c19cbbe5a16cb03e1c660da0e69fa9f25237` locked `tests/test_gen01_review_report.py`.
+- **2026-12-21 / Task 8 GREEN:** ReviewReport is the reader and writer. `load_report` returns the saved representation so a signed version-0 report still verifies. Opening does not ask or write. Unchanged save does not write. Dirty upgraded save asks. Review Sign saves the report through ReviewReport and writes sealed items only after the report is saved. Remaining Check and Review readers go through `load_report`. Studio decision save and Sign ask before an older report is written. Decline leaves the report and sealed items unwritten. Locked `tests/test_gen01_review_report.py` is unchanged versus `7449c19cbbe5a16cb03e1c660da0e69fa9f25237`.
+- **2026-12-21 / Task 8 traceable test updates:** Locked FMT-01 review-report load row follows GEN-01 under the 2026-12-20 authorization. Unversioned review-report save after load with no edit does not write.
+- **2026-12-21 / Task 8 planted fault:** `read_review_report` cleared `_load_path` after `ReviewReport.from_file`. `python3 -m unittest tests.test_gen01_review_report.Gen01ReviewReportTest.test_read_review_report_loads_through_review_report_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_review_report -v` — Ran 13 tests in 1.168s, OK.
+- **2026-12-21 / Task 8 review:** First GREEN review: Ready to merge Yes. No blocking findings. Advisory leftovers: copied Document load methods; stored version inferred from `upgraded`; declined save still returns the in-memory dict; unused imports removed; `load_report` reads twice; production decision and sign helpers still reject a signed report.
+- **2026-12-21 / Task 8 validation:** `python3 -m unittest tests.test_gen01_review_report tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_arch02_remaining_docs` — Ran 149 tests in 18.009s, OK. `python3 -m unittest tests.test_review_compile tests.test_review_retire tests.test_review_deviations tests.test_rev03_review tests.test_review_ux tests.test_review_items tests.test_review_flow tests.test_chk08_studio tests.test_fmt01_prompt tests.test_review_report_kept tests.test_gen01_review_items tests.test_fmt01_load` — Ran 199 tests in 43.151s, OK.

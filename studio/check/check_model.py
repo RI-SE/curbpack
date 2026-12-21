@@ -267,6 +267,15 @@ def _document_is_signed(path: Path) -> bool:
             from studio.review.impl.items import read_items_document
 
             document = read_items_document(path)
+        elif path.name == "review-report.json" or (
+            path.name.startswith("review-report_")
+            and path.name.endswith(".json")
+            and not path.name.endswith(".items.json")
+            and not path.name.endswith(".remedy.json")
+        ):
+            from review.compile import load_report
+
+            document = load_report(path)
         else:
             document = read_json(path)
     except (ModelError, OSError, ValueError):
@@ -563,7 +572,17 @@ def _load_compared_run(path: Path) -> dict:
         name = path.name
         if name == "run-result.json" or (name.startswith("run-result_") and name.endswith(".json")):
             raise
-        document = read_json(path)
+        if name == "review-report.json" or (
+            name.startswith("review-report_")
+            and name.endswith(".json")
+            and not name.endswith(".items.json")
+            and not name.endswith(".remedy.json")
+        ):
+            from review.compile import load_report
+
+            document = load_report(path)
+        else:
+            document = read_json(path)
         if isinstance(document, dict) and isinstance(document.get("run_result"), dict):
             return document["run_result"]
         raise

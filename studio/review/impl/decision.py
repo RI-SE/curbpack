@@ -6,26 +6,25 @@ import copy
 from pathlib import Path
 
 from common.errors import ModelError
-from common.jsonio import write_json
 from common.signing import read_signature, sign_object
 from review.gitseal import git_commit_signature
 from studio.compile.impl import load_report, validate_report, write_report
 from studio.review.impl.retire import apply_pending, refuse_conflicts
 
 
-def save_report_decision(path: Path, text: str) -> dict:
+def save_report_decision(path: Path, text: str, *, ask=None) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     decided = record_decision(load_report(path), text)
-    write_report(path, decided)
+    write_report(path, decided, ask=ask)
     return decided
 
 
-def save_report_assessments(path: Path, assessments: list[dict]) -> dict:
+def save_report_assessments(path: Path, assessments: list[dict], *, ask=None) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     updated = record_assessments(load_report(path), assessments)
-    write_report(path, updated)
+    write_report(path, updated, ask=ask)
     return updated
 
 
@@ -34,12 +33,13 @@ def save_report_update(
     *,
     decision: str,
     assessments: list[dict] | None,
+    ask=None,
 ) -> dict:
     """Write decision and assessments together. A failed check leaves the file unchanged."""
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     updated = record_review_update(load_report(path), decision=decision, assessments=assessments)
-    write_report(path, updated)
+    write_report(path, updated, ask=ask)
     return updated
 
 
@@ -54,6 +54,7 @@ def save_report_signature(
     trust: dict[str, bytes] | None = None,
     items: list[dict] | None = None,
     ask=None,
+    report_ask=None,
 ) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
@@ -96,11 +97,14 @@ def save_report_signature(
             raise ModelError("review report", "claims", "the Claims directory")
         refuse_conflicts(current, claims_dir, trust or {})
     sealed = sign_report(current, name=name, private_key=private_key, at=at)
-    write_report(path, sealed)
+    write_report(path, sealed, ask=report_ask)
+    stored = load_report(path)
+    if not isinstance(stored.get("signed"), dict):
+        return current
     if sealed_items is not None:
         from studio.review.impl.items import report_items_path, save_review_items
 
-        save_review_items(report_items_path(path), sealed_items)
+        save_review_items(report_items_path(path), sealed_items, ask=report_ask)
     if sealed.get("remove_retired_checks") is True:
         apply_pending(
             sealed,
