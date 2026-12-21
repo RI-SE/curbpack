@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
-| Current task | Task 6 — RunResult |
-| Last completed task | Task 5 — CurbpackConfig |
-| Last verified tests | python3 -m unittest tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_prompt tests.test_cc02_check_configs — Ran 134 tests in 21.753s, OK. python3 -m unittest tests.test_sys03_door tests.test_check_editor tests.test_project_page tests.test_requirements_ui tests.test_chk01_check_page tests.test_pe02_missing_pack tests.test_requirements_catalog tests.test_pilot_pack_selection tests.test_cover_navigation tests.test_bf01_pilot_fixes tests.test_chk07_curbcheck tests.test_e2e_annex_vii tests.test_rev03_review tests.test_review_report_kept tests.test_review_replace_flow tests.test_review_discover_again tests.test_fmt01_chain — Ran 128 tests in 51.160s, OK. |
+| Current task | Task 7 — ReviewItems |
+| Last completed task | Task 6 — RunResult |
+| Last verified tests | python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document — Ran 121 tests in 15.950s, OK. python3 -m unittest tests.test_chk07_curbcheck tests.test_chk08_studio tests.test_m4_checks tests.test_sys03_door tests.test_rev03_review tests.test_e2e_annex_vii tests.test_remediation_hint tests.test_review_coverage_ui tests.test_vl04_claim_binding tests.test_chk01_check_page tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_run_result tests.test_review_report_kept tests.test_curbcheck_package — Ran 189 tests in 48.878s, OK. |
 | Last checkpoint commit | 4dfdaaf8d4472dcfd98d8205bd5e72e20b188f08 |
-| RED commit | none |
-| Locked tests | none |
+| RED commit | be20bddc6945410369d06559b76c1ab1696ceeb9 |
+| Locked tests | tests/test_gen01_run_result.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | none |
+| Planted fault | read_run_result cleared _load_path after RunResult.from_file. python3 -m unittest tests.test_gen01_run_result.Gen01RunResultTest.test_read_run_result_loads_through_run_result_and_keeps_the_path -v — FAIL: AssertionError: None != PosixPath(...). Restored. |
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No docs/req document. |
 | Packs v2 | docs/reference/packs2.md. Absent format_version means version 0. Present stored value is only integer 1. A JSON boolean is not an integer. A stored format_version is part of the version digest of the saved representation. A saved file that lacks the key is hashed as saved. signed.signature stays out of its own digest. No new field. |
 | Blockers | None |
-| **Exact next action** | Task 6 RED: write tests/test_gen01_run_result.py, observe RED, review, and lock. |
+| **Exact next action** | Task 7 RED: write tests/test_gen01_review_items.py, observe RED, review, and lock. |
 
 ## Current behavior
 
@@ -202,13 +202,13 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 **Validation:** earlier GEN-01 tests plus `python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result -v`.
 **Stop if:** a production run-result read or write still bypasses `RunResult`; or the next class is started before this commit.
 
-- [ ] RED observed for the intended behavior.
-- [ ] When a new test was added: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior.
+- [x] When a new test was added: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 7 — ReviewItems
 
@@ -330,4 +330,9 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-21 / Task 6 IMPL-START:** GEN1-R01–R04 for RunResult. Test writer: Grok 4.7. Production run-result reads still include `read_run_result` via `read_json`, and remaining `read_json` of a run-result file in Check and Review. Writers still include `save_run_result` via `write_json`. A run result has no signed block. A curbcheck run writes a new run-result file.
 - **2026-12-21 / Task 6 RED:** `python3 -m unittest tests.test_gen01_run_result -v` — Ran 11 tests in 1.070s, FAILED (failures=8, errors=1). Failures: `read_run_result` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; remaining readers still load a truncated-prefix file; create still writes without `format_version` first; unchanged `save_run_result` writes; dirty upgraded save writes without asking; `RunResult.save` has no kept path. Opening an older run result already does not ask or write. Current-file field rejection already passes. That is the missing RunResult behavior.
 - **2026-12-21 / Task 6 test review:** First review required `_remedy_full_check_counts` to refuse a RunResult-rejected file. That observation was added. Directed re-review: Ready to lock.
-- **2026-12-21 / Task 6 lock:** `python3 -m unittest tests.test_gen01_run_result -v` — Ran 11 tests in 1.070s, FAILED (failures=8, errors=1). Failures: `read_run_result` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; remaining readers still load a truncated-prefix file; create still writes without `format_version` first; unchanged `save_run_result` writes; dirty upgraded save writes without asking; `RunResult.save` has no kept path. Opening an older run result already does not ask or write. Current-file field rejection already passes. That is the missing RunResult behavior. Locked `tests/test_gen01_run_result.py`.
+- **2026-12-21 / Task 6 lock:** `python3 -m unittest tests.test_gen01_run_result -v` — Ran 11 tests in 1.070s, FAILED (failures=8, errors=1). Failures: `read_run_result` keeps no load path; truncated prefix is accepted; sorted version-1 file keeps no load path; remaining readers still load a truncated-prefix file; create still writes without `format_version` first; unchanged `save_run_result` writes; dirty upgraded save writes without asking; `RunResult.save` has no kept path. Opening an older run result already does not ask or write. Current-file field rejection already passes. That is the missing RunResult behavior. Locked `tests/test_gen01_run_result.py`. RED commit `be20bddc6945410369d06559b76c1ab1696ceeb9`.
+- **2026-12-21 / Task 6 GREEN:** RunResult is the reader and writer of a run-result file. Opening does not ask or write. Unchanged save does not write. Dirty upgraded save asks. Remaining Check and Review readers go through `load_run_result`. `_load_compared_run` re-raises a RunResult rejection of a run-result file and still unwraps nested `run_result` from a review-report source. `run_and_write` returns the saved representation when the write succeeded. Locked `tests/test_gen01_run_result.py` is unchanged versus `be20bddc6945410369d06559b76c1ab1696ceeb9`.
+- **2026-12-21 / Task 6 traceable test updates:** Locked FMT-01 run-result rows follow GEN-01 under the 2026-12-20 authorization. `tests/test_chk08_studio.py` binds the Claim to the saved Requirement so the digest includes stored `format_version`. `tests/test_review_coverage_ui.py` hashes the saved Claim after `write_claim`. `run_and_write` now returns the saved run, so `tests/test_e2e_annex_vii.py` and `tests/test_m4_checks.py` see `format_version` 1 after save.
+- **2026-12-21 / Task 6 planted fault:** `read_run_result` cleared `_load_path` after `RunResult.from_file`. `python3 -m unittest tests.test_gen01_run_result.Gen01RunResultTest.test_read_run_result_loads_through_run_result_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_run_result -v` — Ran 11 tests in 2.094s, OK.
+- **2026-12-21 / Task 6 review:** First review found `_load_compared_run` could still load a RunResult-rejected run-result file that also contained nested `run_result`. That helper now re-raises for a run-result file. Directed re-review: previous finding fixed; review-report unwrap still works; Ready to merge Yes. Advisory: copied Document load methods; stored version inferred from `upgraded`; `save_run_result` returns the path when a declined save does not write; prefix object name `runresult`.
+- **2026-12-21 / Task 6 validation:** `python3 -m unittest tests.test_gen01_run_result tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document` — Ran 121 tests in 15.950s, OK. `python3 -m unittest tests.test_chk07_curbcheck tests.test_chk08_studio tests.test_m4_checks tests.test_sys03_door tests.test_rev03_review tests.test_e2e_annex_vii tests.test_remediation_hint tests.test_review_coverage_ui tests.test_vl04_claim_binding tests.test_chk01_check_page tests.test_fmt01_load tests.test_arch02_run_result tests.test_gen01_run_result tests.test_review_report_kept tests.test_curbcheck_package` — Ran 189 tests in 48.878s, OK.

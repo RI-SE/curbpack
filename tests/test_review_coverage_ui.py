@@ -13,7 +13,7 @@ from app.server import Workspace, make_handler
 from checks.run import build_run_result
 from claims.bind import build_claim, write_claim
 from common.jsonio import write_json
-from common.store import save_run_result
+from common.store import load_claim, save_run_result
 from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
 from tests.test_claims_binding_ui import _seed_two_requirements
@@ -53,6 +53,8 @@ class ReviewCoverageUiTest(unittest.TestCase):
             )
             write_claim(product / "curbpack" / "claims", passed)
             write_claim(product / "curbpack" / "claims", failed)
+            passed = load_claim(product / "curbpack" / "claims" / "claim-a.json")
+            failed = load_claim(product / "curbpack" / "claims" / "claim-b.json")
             save_run_result(
                 product / ".curbpack" / "run-result_20261014T080000Z.json",
                 build_run_result(
