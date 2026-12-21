@@ -223,7 +223,9 @@ def _remedy_full_check_counts(repo: Path | None, directory: Path | None, documen
     active = active_remedy_report(directory, document) if directory is not None else None
     if active is not None and active.is_file():
         try:
-            sealed = read_json(active)
+            from studio.review.impl.items import load_remedy_report
+
+            sealed = load_remedy_report(active)
         except (OSError, ValueError):
             sealed = None
         if isinstance(sealed, dict):
@@ -276,6 +278,12 @@ def _document_is_signed(path: Path) -> bool:
             from review.compile import load_report
 
             document = load_report(path)
+        elif path.name == "remedy-report.json" or (
+            path.name.startswith("remedy-report_") and path.name.endswith(".json")
+        ) or path.name.endswith(".remedy.json"):
+            from studio.review.impl.items import load_remedy_report
+
+            document = load_remedy_report(path)
         else:
             document = read_json(path)
     except (ModelError, OSError, ValueError):

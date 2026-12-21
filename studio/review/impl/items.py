@@ -1189,30 +1189,72 @@ def sign_remedy_document(
 
 
 def read_remedy_report(path: Path):
-    """Load a remedy report as RemedyReport. The reader gate and RemedyReport both accept the raw dict."""
+    """Load a remedy report as RemedyReport. Does not write.
+
+    Returns (RemedyReport, stored_version, current_version).
+    """
     from common.store import CURRENT_FORMAT_VERSION
     from models.pydantic.remedy_report import RemedyReport
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("remedy report", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    model = RemedyReport._load(raw, sealed=False)
+    model = RemedyReport.from_file(path)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_remedy_report(path: Path) -> dict:
-    model, _read_version, _current_version = read_remedy_report(path)
-    return model.model_dump()
+    """The saved remedy-report representation after RemedyReport has accepted the file."""
+    from models.pydantic.remedy_report import RemedyReport
+
+    read_remedy_report(path)
+    return RemedyReport.saved_object(path)
 
 
-def save_remedy_report(path: Path, document: dict) -> Path:
-    from common.store import read_format_document, stamp_saved_document
+def _remedy_report_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_remedy_report(path: Path, document: dict, *, ask=None) -> Path:
+    """Write a remedy report through RemedyReport. An unchanged file is left alone."""
+    from models.pydantic.remedy_report import RemedyReport
 
     if not isinstance(document, dict):
         raise ModelError("remedy report", "(root)", "object")
-    read_format_document(document, "remedy report")
-    write_json(path, stamp_saved_document(document))
+    path = Path(path)
+    RemedyReport._shape(document, sealed=False)
+    if path.is_file():
+        model, _read_version, _current_version = read_remedy_report(path)
+        if _remedy_report_fields(model.model_dump()) == _remedy_report_fields(document):
+            return path
+        current = model.model_dump()
+        extra = getattr(model, "__pydantic_extra__", None)
+        for name in list(current):
+            if name == "format_version" or name in document:
+                continue
+            if extra is not None and name in extra:
+                extra.pop(name, None)
+                model.__dict__.pop(name, None)
+            elif name in RemedyReport.model_fields:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        for name, value in document.items():
+            if name in {"format_version", "signed"}:
+                continue
+            setattr(model, name, value)
+        saved_signed = RemedyReport.saved_object(path).get("signed")
+        if "signed" in document and document.get("signed") != saved_signed:
+            model.signed = document["signed"]
+        elif model.signed is not None:
+            model.signed = None
+            model.model_fields_set.discard("signed")
+        model._set_private("_dirty", True)
+        model.save(ask=ask)
+        return path
+    shaped = RemedyReport._shape(document, sealed=False)
+    model = RemedyReport.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    model.save(path)
     return path
 
 
@@ -1749,6 +1791,10 @@ def _newest_signed(directory: Path, *patterns: str) -> Path | None:
                     from review.compile import load_report
 
                     document = load_report(path)
+                elif path.name == "remedy-report.json" or (
+                    path.name.startswith("remedy-report_") and path.name.endswith(".json")
+                ) or path.name.endswith(".remedy.json"):
+                    document = load_remedy_report(path)
                 else:
                     document = read_json(path)
             except (ModelError, OSError, ValueError):
@@ -1815,8 +1861,8 @@ def remedy_bundle(
                 signed_path = pair[1]
     if remedy_path.is_file():
         try:
-            document = read_json(remedy_path)
-        except (OSError, ValueError):
+            document = load_remedy_report(remedy_path)
+        except (ModelError, OSError, ValueError):
             document = None
         if isinstance(document, dict):
             remedy_items = [row for row in document.get("items") or [] if isinstance(row, dict)]
@@ -1871,8 +1917,8 @@ def _legacy_remedies(
     found: list[tuple[str, list[dict], list[dict]]] = []
     for path in sorted(folder.glob("review-report_*.remedy.json")):
         try:
-            document = read_json(path)
-        except (OSError, ValueError):
+            document = load_remedy_report(path)
+        except (ModelError, OSError, ValueError):
             continue
         if not isinstance(document, dict) or not isinstance(document.get("signed"), dict):
             continue
@@ -1904,8 +1950,8 @@ def _directory_remedies(
         if skip_directory is not None and path.parent.resolve() == Path(skip_directory).resolve():
             continue
         try:
-            document = read_json(path)
-        except (OSError, ValueError):
+            document = load_remedy_report(path)
+        except (ModelError, OSError, ValueError):
             continue
         if not isinstance(document, dict) or not isinstance(document.get("signed"), dict):
             continue

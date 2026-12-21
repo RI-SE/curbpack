@@ -101,7 +101,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             _attach_signed_review(extra, Path(chosen))
         if extra["review_mode"] == "remediation":
             from studio.review.impl.items import items_home, load_items, read_items_document, write_items
-            from common.jsonio import read_json as _read_items_file
+            from studio.review.impl.items import load_remedy_report as _read_remedy_file
 
             items_path = items_home(repo, Path(chosen))
             if not items_path.is_file():
@@ -124,7 +124,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
 
             remedy_path = remedy_report_path(Path(chosen))
             if remedy_path.is_file():
-                remedy_document = _read_items_file(remedy_path)
+                remedy_document = _read_remedy_file(remedy_path)
                 remedy_signed = remedy_document.get("signed") if isinstance(remedy_document, dict) else None
                 if isinstance(remedy_signed, dict):
                     extra["remedy_signed"] = True
@@ -177,7 +177,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             write_items,
             read_items_document,
         )
-        from common.jsonio import read_json as _read_items_file
+        from studio.review.impl.items import load_remedy_report as _read_remedy_file
 
         temp_dir = studio_temp_dir(repo)
         from studio.review.impl.items import check_directory, items_home, run_stem
@@ -328,7 +328,7 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
             extra["remedy_locked"] = True
             extra["remedy_signed"] = True
             if active_remedy is not None and active_remedy.is_file():
-                sealed = _read_items_file(active_remedy)
+                sealed = _read_remedy_file(active_remedy)
                 signed = sealed.get("signed") if isinstance(sealed, dict) else None
                 if isinstance(signed, dict):
                     extra["remedy_signer"] = str(signed.get("name") or "")
@@ -372,8 +372,14 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
                 try:
                     if snap.name == "review_items.json" or snap.name.endswith(".items.json"):
                         document = read_items_document(snap)
+                    elif snap.name == "review-report.json" or (
+                        snap.name.startswith("review-report_")
+                        and snap.name.endswith(".json")
+                        and not snap.name.endswith(".remedy.json")
+                    ):
+                        document = load_report(snap)
                     else:
-                        document = _read_items_file(snap)
+                        document = _read_remedy_file(snap)
                 except (ModelError, OSError, ValueError):
                     document = None
                 signed = document.get("signed") if isinstance(document, dict) else None

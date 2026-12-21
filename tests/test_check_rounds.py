@@ -15,6 +15,16 @@ def _body() -> dict:
     return {"tool": "curbcheck", "tool_version": "0", "packs": [], "claims": []}
 
 
+def _signed_report(name: str, at: str, signature: str = "seal") -> dict:
+    return {
+        "run_result": _body(),
+        "requirements": [],
+        "claims": [],
+        "appendix": [],
+        "signed": {"name": name, "at": at, "signature": signature},
+    }
+
+
 class CheckDirectoryTest(unittest.TestCase):
     def test_identical_runs_do_not_share_a_review(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -27,7 +37,7 @@ class CheckDirectoryTest(unittest.TestCase):
             write_json(second / "run-result.json", _body())
             write_json(
                 first / "review-report.json",
-                {"signed": {"name": "Niklas", "at": "2026-11-24T08:00:00Z", "signature": "seal"}},
+                _signed_report("Niklas", "2026-11-24T08:00:00Z"),
             )
             write_json(
                 first / "remedy-report.json",
@@ -36,7 +46,7 @@ class CheckDirectoryTest(unittest.TestCase):
             write_json(folder / "run-result_20261122T101800Z.json", _body())
             write_json(
                 folder / "review-report_20261122T110000Z.json",
-                {"run_result": _body(), "signed": {"name": "Niklas", "at": "t", "signature": "s"}},
+                _signed_report("Niklas", "t", "s"),
             )
             rows = _annotate_rounds(None, folder, _performed_checks(str(folder)), "alpha")
         by_when = {row["when"]: row for row in rows}
@@ -64,7 +74,7 @@ class CheckDirectoryTest(unittest.TestCase):
             write_json(run / "run-result.json", _body())
             write_json(
                 run / "review-report.json",
-                {"signed": {"name": "Niklas", "at": "2026-11-24T08:00:00Z", "signature": "seal"}},
+                _signed_report("Niklas", "2026-11-24T08:00:00Z"),
             )
             write_json(
                 run / "remedy-report_20261125T100000Z.json",
@@ -119,7 +129,7 @@ class CheckDirectoryTest(unittest.TestCase):
             )
             write_json(
                 run / "review-report_20261124T080000Z.json",
-                {"signed": {"name": "Niklas", "at": "2026-11-24T08:00:00Z", "signature": "seal"}},
+                _signed_report("Niklas", "2026-11-24T08:00:00Z"),
             )
             write_json(
                 run / "remedy-report_20261124T090000Z.json",

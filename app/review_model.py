@@ -1189,6 +1189,12 @@ def _create_remedy(ws: Workspace, form: dict) -> str | bytes:
         reference=reference,
         full_checks=full_checks,
     )
+    from common.signing import sign_object
+    from common.store import stamp_saved_document
+
+    signed_at = str((sealed.get("signed") or {}).get("at") or "")
+    payload = stamp_saved_document({key: value for key, value in sealed.items() if key != "signed"})
+    sealed = sign_object(payload, name=name, private_key=private, at=signed_at)
     save_remedy_report(target, sealed)
     from studio.review.impl.remedy_report import publish_remedy_reading
 
