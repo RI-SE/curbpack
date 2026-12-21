@@ -271,22 +271,47 @@ def load_claims(directory: Path, *, extra_checks: dict | None = None) -> list[di
     return claims
 
 
-def save_run_result(path: Path, result: dict) -> Path:
+def _run_result_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_run_result(path: Path, result: dict, *, ask=None) -> Path:
+    """Write a run-result file through RunResult. An unchanged file is left alone."""
+    from models.pydantic.run_result import RunResult
+
     checked = validate_run_result(result)
-    write_json(path, stamp_saved_document(checked))
+    path = Path(path)
+    if path.is_file():
+        model, _read_version, _current_version = read_run_result(path)
+        if _run_result_fields(model.model_dump()) == _run_result_fields(checked):
+            return path
+        for name in RunResult.model_fields:
+            if name == "format_version":
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        model.save(ask=ask)
+        return path
+    shaped = RunResult._shape(checked, sealed=False)
+    model = RunResult.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
     return path
 
 
 def read_run_result(path: Path):
-    """Load a run result as RunResult. validate_run_result and RunResult both accept the raw dict."""
+    """Load a run result as RunResult. Does not write.
+
+    Returns (RunResult, stored_version, current_version).
+    """
     from models.pydantic.run_result import RunResult
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("run result", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    validate_run_result(raw)
-    model = RunResult._load(raw, sealed=False)
+    model = RunResult.from_file(path)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 

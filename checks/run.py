@@ -15,7 +15,7 @@ from checks.schema import load_check_configs, registry_entry, validate_entry_arg
 from common.canonical import pack_directory_digest, version_digest
 from common.errors import CheckError, ModelError
 from common.jsonio import read_json
-from common.store import load_claims, load_pack_directory, save_run_result
+from common.store import load_claims, load_pack_directory, load_run_result, save_run_result
 from common.validate import load_curbpack, validate_run_result
 from common.version import TOOL, TOOL_VERSION
 
@@ -386,4 +386,13 @@ def run_and_write(
         repo, packs_root, skip=skip, pack_ids=pack_ids, requirement_ids=requirement_ids
     )
     save_run_result(out, result)
+    try:
+        saved = load_run_result(out)
+    except (ModelError, OSError, ValueError):
+        return result, code
+    checked = validate_run_result(result)
+    if {key: value for key, value in saved.items() if key != "format_version"} == {
+        key: value for key, value in checked.items() if key != "format_version"
+    }:
+        return saved, code
     return result, code

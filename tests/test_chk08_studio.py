@@ -15,7 +15,7 @@ from app.server import Workspace, make_handler
 from claims.bind import build_claim, write_claim
 from common.jsonio import write_json
 from common.validate import validate_requirement
-from common.store import load_run_result, save_pack, save_requirement
+from common.store import load_requirement, load_run_result, save_pack, save_requirement
 from discovery.door import created_curbpack
 from discovery.repos import add_repo, load_repos, save_repos
 from requirements.extract.pipeline import draft_pack
@@ -50,10 +50,10 @@ def _requirement(requirement_id: str, pack_id: str = "cra-baseline") -> dict:
     }
 
 
-def _exist_claim(claim_id: str, requirement_id: str, path: str) -> dict:
+def _exist_claim(claim_id: str, requirement_id: str, path: str, requirement: dict | None = None) -> dict:
     return build_claim(
         claim_id=claim_id,
-        requirement=validate_requirement(_requirement(requirement_id)),
+        requirement=requirement or validate_requirement(_requirement(requirement_id)),
         source="documents",
         args={"path": path},
         checks=[{"check": "exist", "args": {"paths": [path]}}],
@@ -89,7 +89,12 @@ class CheckRunTest(unittest.TestCase):
             (repo / "README.md").write_text("hello from widget\n", encoding="utf-8")
             write_claim(
                 repo / "kept" / "claims",
-                _exist_claim("claim-readme", "CRA-PURPOSE", "README.md"),
+                _exist_claim(
+                    "claim-readme",
+                    "CRA-PURPOSE",
+                    "README.md",
+                    load_requirement(pack_dir / "CRA-PURPOSE.json"),
+                ),
             )
             write_json(
                 repo / "curbpack.json",
@@ -169,7 +174,12 @@ class ReviewCompileTest(unittest.TestCase):
             (repo / "README.md").write_text("hello from widget\n", encoding="utf-8")
             write_claim(
                 repo / "kept" / "claims",
-                _exist_claim("claim-readme", "CRA-PURPOSE", "README.md"),
+                _exist_claim(
+                    "claim-readme",
+                    "CRA-PURPOSE",
+                    "README.md",
+                    load_requirement(pack_dir / "CRA-PURPOSE.json"),
+                ),
             )
             write_json(
                 repo / "curbpack.json",

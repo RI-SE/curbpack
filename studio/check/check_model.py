@@ -241,11 +241,9 @@ def _remedy_full_check_counts(repo: Path | None, directory: Path | None, documen
     if path is None:
         return None
     try:
-        loaded = read_json(path)
-    except (OSError, ValueError):
+        loaded = load_run_result(path)
+    except (ModelError, OSError, ValueError):
         return None
-    if isinstance(loaded, dict) and isinstance(loaded.get("run_result"), dict):
-        loaded = loaded["run_result"]
     if not isinstance(loaded, dict):
         return None
     return _outcome_counts(loaded)
@@ -552,10 +550,16 @@ def _check_report(ws: Workspace, query: dict, editor: dict) -> tuple[dict | None
 
 
 def _load_compared_run(path: Path) -> dict:
-    document = read_json(path)
-    if isinstance(document, dict) and isinstance(document.get("run_result"), dict):
-        return document["run_result"]
-    return load_run_result(path)
+    try:
+        return load_run_result(path)
+    except (ModelError, OSError, ValueError):
+        name = path.name
+        if name == "run-result.json" or (name.startswith("run-result_") and name.endswith(".json")):
+            raise
+        document = read_json(path)
+        if isinstance(document, dict) and isinstance(document.get("run_result"), dict):
+            return document["run_result"]
+        raise
 
 
 def remediation_results_dir(repo: Path) -> Path:

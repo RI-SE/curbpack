@@ -924,7 +924,7 @@ def _remedy_source_run(directory: Path | None) -> dict | None:
     path = directory / "run-result.json"
     if not path.is_file():
         return None
-    loaded = read_json(path)
+    loaded = load_run_result(path)
     return loaded if isinstance(loaded, dict) else None
 
 
