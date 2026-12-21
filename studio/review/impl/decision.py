@@ -226,7 +226,10 @@ def sign_report(report: dict, *, name: str, private_key: bytes, at: str) -> dict
     _reject_if_signed(report)
     if "run_result" not in report:
         raise ModelError("review report", "run_result", "the run result that was reviewed")
-    return sign_object(report, name=name, private_key=private_key, at=at)
+    from common.store import stamp_saved_document
+
+    stamped = stamp_saved_document(validate_report(copy.deepcopy(report)))
+    return sign_object(stamped, name=name, private_key=private_key, at=at)
 
 
 def _reject_if_signed(report: dict) -> None:

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from curbcheck.api import _pack_version_dir, claims_dir, packs_dir, reports_dir, results_dir
 from common.errors import ModelError
 from common.jsonio import read_json, write_json
+from common.store import load_pack
 from discovery.door import created_curbpack, set_open_repo
 from discovery.repos import load_repos
 from requirements.catalog import list_formex_adapter_choices, make_document_id
@@ -73,7 +74,7 @@ def _documents_model(ws: Workspace, query: dict) -> dict:
                     )
                     continue
                 pack_file = pack_dir / "pack.json"
-                pack = read_json(pack_file)
+                pack = load_pack(pack_file)
                 source = pack.get("source") if isinstance(pack, dict) else {}
                 if not isinstance(source, dict):
                     source = {}
@@ -108,18 +109,6 @@ def _documents_model(ws: Workspace, query: dict) -> dict:
                 "label": "curbpack.json",
             }
         )
-    for item in documents:
-        if item.get("missing"):
-            continue
-        pack_id = str(item.get("id") or "")
-        candidates.append(
-            {
-                "path": Path(item["pack_dir"]) / "pack.json",
-                "kind": "pack",
-                "fields": {"repo": repo_id, "pack": pack_id},
-                "label": f"{pack_id}/pack.json",
-            }
-        )
     dialog_defaults = created_curbpack() if file_absent else config
     return {
         "format_prompt": compatibility_forms(
@@ -148,7 +137,38 @@ def _documents_model(ws: Workspace, query: dict) -> dict:
         "job": _catalog_job(ws, query),
         "message": _catalog_message(query, added="Pack added."),
         "error": (query.get("error") or [""])[0],
+        "upgrade_ask": _upgrade_ask_form(query),
     }
+
+
+def _upgrade_ask_form(query: dict) -> str:
+    if (query.get("upgrade_ask") or [""])[0] != "1":
+        return ""
+    fields = []
+    for name in ("repo", "pack", "name", "official_name", "url", "adapter_id"):
+        value = (query.get(name) or [""])[0]
+        fields.append(
+            f'<input type="hidden" name="{name}" value="{html_escape(value)}">'
+        )
+    hidden = "".join(fields)
+    return (
+        '<form method="post" action="/requirements/documents">'
+        '<input type="hidden" name="action" value="update">'
+        f"{hidden}"
+        '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+
+
+def html_escape(value: str) -> str:
+    from html import escape
+
+    return escape(value, quote=True)
 
 
 def _edit_adapter_choices() -> list[dict]:
@@ -238,12 +258,31 @@ def _save_pack_document(ws: Workspace, form: dict) -> str:
         adapter_id=(form.get("adapter_id") or [""])[0],
     )
     if (form.get("action") or [""])[0].strip() == "update":
-        _update_pack_info(
+        saved = _update_pack_info(
             ws,
             repo_id,
             (form.get("pack") or [""])[0],
+            form=form,
             **pack_fields,
         )
+        declined = (form.get("upgrade") or [""])[0].strip() == "0" or (
+            form.get("revert") or [""]
+        )[0].strip() == "1"
+        if not saved and declined:
+            return f"/requirements?repo={quote(repo_id)}"
+        if not saved:
+            from urllib.parse import urlencode
+
+            asked = {
+                "repo": repo_id,
+                "upgrade_ask": "1",
+                "pack": (form.get("pack") or [""])[0],
+                "name": pack_fields["name"],
+                "official_name": pack_fields["official_name"],
+                "url": pack_fields["url"],
+                "adapter_id": pack_fields["adapter_id"],
+            }
+            return "/requirements?" + urlencode(asked)
         return f"/requirements?repo={quote(repo_id)}&updated=1"
     _add_pack_to_repo(ws, repo_id, **pack_fields)
     return f"/requirements?repo={quote(repo_id)}&added=1"
@@ -260,6 +299,7 @@ def _add_pack_to_repo(
 ) -> None:
     from app.server import _adapter_for_url, _registered_repo_path, _write_curbpack
     from common.validate import pack_namespace, validate_curbpack_config, validate_pack
+    from models.pydantic.pack import Pack
     from requirements.extract.pipeline import draft_pack
 
     repo = _registered_repo_path(ws, repo_id)
@@ -293,7 +333,10 @@ def _add_pack_to_repo(
         pack["source"] = source
     checked_pack = validate_pack(pack)
     pack_dir.mkdir(parents=True, exist_ok=True)
-    write_json(pack_dir / "pack.json", checked_pack)
+    model = Pack.model_validate(Pack._shape(checked_pack, sealed=False))
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(pack_dir / "pack.json")
     packs = [item for item in config.get("packs") or [] if isinstance(item, str)]
     if pack_id not in packs:
         packs.append(pack_id)
@@ -309,15 +352,18 @@ def _update_pack_info(
     official_name: str,
     url: str,
     adapter_id: str = "",
-) -> None:
+    form: dict | None = None,
+) -> bool:
     """Write name and source on an existing pack.json. Does not add a field for the adapter."""
     from app.server import _adapter_for_url, _locate_repo_pack
-    from common.validate import validate_pack
+    from common.store import read_pack
+    from models.pydantic import base as document_base
 
     located = _locate_repo_pack(ws, (pack_id or "").strip(), repo_id)
     if located is None:
         raise ModelError("pack", "id", f"a pack named in curbpack.json, not {pack_id}")
-    _chosen, pack_dir, pack = located
+    _chosen, pack_dir, _listed = located
+    pack, _read_version, _current_version = read_pack(pack_dir / "pack.json")
     wanted = (adapter_id or "").strip()
     cleaned_url = "" if wanted == "manual" else url.strip()
     inferred = _adapter_for_url(cleaned_url) if cleaned_url else None
@@ -326,8 +372,8 @@ def _update_pack_info(
     ):
         raise ModelError("pack", "adapter", "the adapter that matches this URL")
     if name.strip():
-        pack["name"] = name.strip()
-    source = dict(pack["source"]) if isinstance(pack.get("source"), dict) else {}
+        pack.name = name.strip()
+    source = dict(pack.source) if isinstance(pack.source, dict) else {}
     official = official_name.strip()
     if official:
         source["instrument"] = official
@@ -338,7 +384,31 @@ def _update_pack_info(
     else:
         source.pop("url", None)
     if source:
-        pack["source"] = source
-    else:
-        pack.pop("source", None)
-    write_json(pack_dir / "pack.json", validate_pack(pack))
+        pack.source = source
+    elif pack.source is not None:
+        pack.source = None
+        pack.model_fields_set.discard("source")
+    ask = None
+    if document_base._ASK is None:
+        ask = _upgrade_ask_from_form(form or {})
+    pack.save(ask=ask)
+    return not pack.dirty
+
+
+def _upgrade_ask_from_form(form: dict):
+    answer = (form.get("upgrade") or [""])[0].strip()
+    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
+    revert = (form.get("revert") or [""])[0].strip() == "1"
+
+    def ask(dialog: dict) -> dict:
+        if answer == "1":
+            return {"upgrade": True, "stop_asking": stop, "revert": False}
+        if answer == "0":
+            return {
+                "upgrade": False,
+                "stop_asking": stop,
+                "revert": revert and bool(dialog.get("can_revert")),
+            }
+        return {}
+
+    return ask

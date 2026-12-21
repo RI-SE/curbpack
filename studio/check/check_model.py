@@ -11,7 +11,7 @@ from curbcheck.api import _pack_version_dir, packs_dir, reports_dir
 from curbcheck.api import claims_dir
 from common.errors import ModelError
 from common.jsonio import read_json
-from common.store import load_run_result
+from common.store import load_pack, load_run_result
 
 if TYPE_CHECKING:
     from app.server import Workspace
@@ -162,7 +162,7 @@ def _pack_version_text(packs_root: Path, pack_id: str, pack_dir: Path) -> str:
     if pack_dir != packs_root / pack_id:
         return pack_dir.name
     try:
-        version = read_json(pack_dir / "pack.json").get("version")
+        version = load_pack(pack_dir / "pack.json").get("version")
     except (OSError, ValueError, AttributeError):
         return ""
     return version if isinstance(version, str) else ""

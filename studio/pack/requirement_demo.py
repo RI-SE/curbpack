@@ -92,5 +92,13 @@ def _seal_demo_pack(ws: Workspace, form: dict) -> str:
             "a prepared sample under packs/cra-baseline/ "
             "(use Prepare sample workspace on the cover)",
         )
+    path = ws.pack / "pack.json"
+    before = path.read_bytes()
     seal_pack_directory(ws.pack, name=name, private_key=private, at=_now())
+    if path.read_bytes() == before:
+        raise ModelError(
+            "pack",
+            "upgrade",
+            "an answer before this older pack is saved",
+        )
     return "/requirement?sealed=1"

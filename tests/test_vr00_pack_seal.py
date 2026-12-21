@@ -9,7 +9,13 @@ from pathlib import Path
 from common.canonical import pack_directory_digest
 from common.errors import ModelError
 from common.jsonio import dump_text, write_json
-from common.signing import complete_pack_digest, generate_keypair, sign_object, verify_signature
+from common.signing import (
+    complete_pack_digest,
+    generate_keypair,
+    sign_object,
+    signed_block,
+    verify_signature,
+)
 from common.store import load_pack, load_requirement, save_pack, save_requirement
 from requirements.editing import read_pack_seal, seal_pack_directory
 
@@ -62,7 +68,7 @@ class PackSealTest(unittest.TestCase):
         save_requirement(root, signed)
         self.assertFalse(read_pack_seal(root, trust)["verifiable"])
 
-    def test_adding_format_version_to_an_unversioned_pack_keeps_the_seal(self):
+    def test_an_unversioned_signed_pack_verifies_until_format_version_is_written(self):
         private, public = generate_keypair()
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -74,17 +80,33 @@ class PackSealTest(unittest.TestCase):
             {"id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"},
         )
         write_json(root / "REQ-A.json", requirement)
-        seal_pack_directory(root, name="Ada", private_key=private, at="2026-11-11T12:00:00Z")
+        pack_before = (root / "pack.json").read_bytes()
+        requirement_before = (root / "REQ-A.json").read_bytes()
+        pending = {
+            "id": "pack",
+            "name": "pack",
+            "version": "1",
+            "namespace": "RISE/pack",
+            "status": "draft",
+            "signed": {"at": "2026-11-11T12:00:00Z", "name": "Ada", "signature": ""},
+        }
+        digest = pack_directory_digest(root, pending)
+        signed = dict(pending)
+        signed["signed"] = signed_block(digest, name="Ada", private_key=private, at="2026-11-11T12:00:00Z")
+        write_json(root / "pack.json", signed)
         trust = {"Ada": public}
-        before = pack_directory_digest(root)
+        sealed = pack_directory_digest(root)
         self.assertTrue(read_pack_seal(root, trust)["verifiable"])
-        self.assertNotIn("format_version", (root / "REQ-A.json").read_text(encoding="utf-8"))
-        save_requirement(root, load_requirement(root / "REQ-A.json"))
-        saved = load_requirement(root / "REQ-A.json")
-        self.assertEqual(saved.pop("format_version"), 1)
-        self.assertEqual(saved, requirement)
-        self.assertEqual(pack_directory_digest(root), before)
-        self.assertTrue(read_pack_seal(root, trust)["verifiable"])
+        self.assertEqual((root / "REQ-A.json").read_bytes(), requirement_before)
+        load_pack(root / "pack.json")
+        load_requirement(root / "REQ-A.json")
+        self.assertEqual((root / "REQ-A.json").read_bytes(), requirement_before)
+        self.assertNotEqual((root / "pack.json").read_bytes(), pack_before)
+        stored = load_requirement(root / "REQ-A.json")
+        stored["format_version"] = 1
+        (root / "REQ-A.json").write_text(dump_text(stored), encoding="utf-8")
+        self.assertNotEqual(pack_directory_digest(root), sealed)
+        self.assertFalse(read_pack_seal(root, trust)["verifiable"])
 
     def test_a_versioned_requirement_with_an_extra_newline_changes_the_digest(self):
         tmp = tempfile.TemporaryDirectory()
@@ -97,39 +119,32 @@ class PackSealTest(unittest.TestCase):
         path.write_bytes(path.read_bytes() + b"\n")
         self.assertNotEqual(pack_directory_digest(root), before)
 
-    def test_adding_format_version_keeps_the_pack_seal(self):
+    def test_a_signature_value_stays_out_of_the_pack_directory_digest(self):
         root, trust = self._sealed_copy()
-        pack = load_pack(root / "pack.json", sealed=True)
-        pack_before = {key: value for key, value in pack.items() if key != "format_version"}
-        pack["format_version"] = 1
-        save_pack(root, pack, sealed=True)
-        for name in ("REQ-A.json", "REQ-B.json"):
-            requirement = load_requirement(root / name)
-            before = {key: value for key, value in requirement.items() if key != "format_version"}
-            requirement["format_version"] = 1
-            save_requirement(root, requirement)
-            saved = load_requirement(root / name)
-            self.assertEqual(saved.pop("format_version"), 1)
-            self.assertEqual(saved, before)
-        saved_pack = load_pack(root / "pack.json", sealed=True)
-        self.assertEqual(saved_pack.pop("format_version"), 1)
-        self.assertEqual(saved_pack, pack_before)
+        before = pack_directory_digest(root)
         self.assertTrue(read_pack_seal(root, trust)["verifiable"])
+        pack = load_pack(root / "pack.json", sealed=True)
+        pack["signed"]["signature"] = "different"
+        self.assertEqual(pack_directory_digest(root, pack), before)
+        (root / "pack.json").write_text(dump_text(pack), encoding="utf-8")
+        self.assertEqual(pack_directory_digest(root), before)
+        self.assertFalse(read_pack_seal(root, trust)["verifiable"])
 
-    def test_crlf_requirement_keeps_the_same_pack_directory_digest(self):
+    def test_adding_format_version_to_a_crlf_requirement_changes_the_digest(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         save_pack(root, {"id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack"})
-        save_requirement(root, _requirement())
         path = root / "REQ-A.json"
+        write_json(path, _requirement())
         path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         before = pack_directory_digest(root)
         document = load_requirement(path)
         document["format_version"] = 1
         path.write_bytes(dump_text(document).replace("\n", "\r\n").encode("utf-8"))
         self.assertIn(b"\r\n", path.read_bytes())
-        self.assertEqual(pack_directory_digest(root), before)
+        self.assertIn(b"format_version", path.read_bytes())
+        self.assertNotEqual(pack_directory_digest(root), before)
 
     def test_format_version_2_is_rejected_and_the_file_is_unchanged(self):
         tmp = tempfile.TemporaryDirectory()

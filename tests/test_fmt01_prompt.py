@@ -154,7 +154,7 @@ class FormatPromptTest(unittest.TestCase):
         base = self._serve(root)
         pack_before = (pack_dir / "pack.json").read_bytes()
         pack_page = _get(base + "/requirements?repo=widget")
-        self._assert_same_choice(pack_page)
+        self.assertNotIn("Convert cra-baseline/pack.json", pack_page)
         self.assertEqual((pack_dir / "pack.json").read_bytes(), pack_before)
 
         claim_before = (repo / "kept" / "claims" / "claim-a.json").read_bytes()
@@ -241,9 +241,9 @@ class FormatPromptTest(unittest.TestCase):
         curbpack_before = (repo / "curbpack.json").read_bytes()
         pack_before = (pack_dir / "pack.json").read_bytes()
         page = _get(base + "/requirements?repo=widget")
-        self.assertEqual(page.count('class="format-upgrade"'), 2)
+        self.assertEqual(page.count('class="format-upgrade"'), 1)
         self.assertIn("Convert curbpack.json from format version 0 to version 1?", page)
-        self.assertIn("Convert cra-baseline/pack.json from format version 0 to version 1?", page)
+        self.assertNotIn("Convert cra-baseline/pack.json", page)
         self.assertEqual((repo / "curbpack.json").read_bytes(), curbpack_before)
         self.assertEqual((pack_dir / "pack.json").read_bytes(), pack_before)
         _post(
@@ -257,7 +257,7 @@ class FormatPromptTest(unittest.TestCase):
             },
         )
         self.assertEqual((repo / "curbpack.json").read_bytes(), curbpack_before)
-        self.assertEqual(read_json(pack_dir / "pack.json")["format_version"], 1)
+        self.assertEqual((pack_dir / "pack.json").read_bytes(), pack_before)
         remaining = _get(base + "/requirements?repo=widget")
         self._assert_same_choice(remaining)
         self.assertIn("Convert curbpack.json from format version 0 to version 1?", remaining)

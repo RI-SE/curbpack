@@ -869,6 +869,8 @@ def _active_adapter(ws: Workspace) -> dict:
 def _catalog_message(query: dict, *, added: str) -> str:
     if (query.get("added") or [""])[0]:
         return added
+    if (query.get("upgrade_ask") or [""])[0]:
+        return "This pack is an older format. Save it in the current format?"
     if (query.get("updated") or [""])[0]:
         return "Pack info saved."
     if (query.get("extracted") or [""])[0]:
@@ -1539,7 +1541,9 @@ def _locate_repo_pack(ws: Workspace, pack_id: str, repo_id: str = "") -> tuple[s
     pack_file = pack_dir / "pack.json"
     if not pack_file.is_file():
         return None
-    pack = read_json(pack_file)
+    from common.store import load_pack
+
+    pack = load_pack(pack_file)
     if not isinstance(pack, dict):
         return None
     return chosen, pack_dir, pack

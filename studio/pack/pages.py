@@ -98,6 +98,7 @@ Change project from the top bar.</p>
 {claims_line}
 {source_actions}
 {flash}
+{model.get("upgrade_ask") or ""}
 <div class="card">{table}</div>
 {dialog}
 {edit_dialog}

@@ -109,12 +109,19 @@ class FormatLoadTest(unittest.TestCase):
 
     def test_unversioned_pack_loads_as_version_1_until_save(self):
         document = {"id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}
-        self._round_trip(
-            document,
-            "pack.json",
-            read_pack,
-            lambda path, loaded: save_pack(path.parent, loaded),
-        )
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "pack.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_pack(path)
+        dumped = loaded.model_dump()
+        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(read_version, 0)
+        self.assertEqual(current_version, 1)
+        self.assertEqual(path.read_bytes(), before)
+        save_pack(path.parent, dumped)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_requirement_loads_as_version_1_until_save(self):
         self._round_trip(
@@ -299,22 +306,20 @@ class FormatLoadTest(unittest.TestCase):
         self.assertEqual(loaded_run["format_version"], 1)
         self.assertNotIn("format_version", loaded_report["run_result"])
         self.assertTrue(same_run(loaded_report, loaded_run))
-        versioned_run = dict(run)
-        versioned_run["format_version"] = 1
         versioned_claim = dict(claim)
         versioned_claim["format_version"] = 1
-        versioned_requirement = dict(requirement)
-        versioned_requirement["format_version"] = 1
-        compiled = compile_report(
-            run_result=versioned_run,
-            requirements=[versioned_requirement],
-            claims=[versioned_claim],
-        )
-        self.assertNotIn("format_version", compiled["run_result"])
-        self.assertNotIn("format_version", compiled["claims"][0])
-        self.assertNotIn("format_version", compiled["requirements"][0])
-        self.assertEqual(version_digest(compiled), version_digest(report))
-        self.assertTrue(same_run(compiled, loaded_run))
+        before_run = (root / "run-result.json").read_bytes()
+        before_report = (root / "review-report.json").read_bytes()
+        with self.assertRaises(ModelError) as caught:
+            compile_report(
+                run_result=run,
+                requirements=[requirement],
+                claims=[versioned_claim],
+            )
+        self.assertEqual(caught.exception.field, "conditions")
+        self.assertIn("Claim claim-a must be the Claim that ran", caught.exception.expected)
+        self.assertEqual((root / "run-result.json").read_bytes(), before_run)
+        self.assertEqual((root / "review-report.json").read_bytes(), before_report)
 
     def test_a_requirement_at_version_2_is_rejected_and_the_file_stays(self):
         self._rejected(_requirement(), "REQ-A.json", read_requirement, 2)
