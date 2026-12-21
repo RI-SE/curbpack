@@ -3,8 +3,8 @@
 GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04. Opening does not ask and does not write.
 Without a change there is no save. A dirty upgraded save asks. Seal saves
 pack.json and does not write Requirement files. format_version is first.
-The pack directory digest ignores format_version for old sorted files and
-new prefix-first files.
+A prefix-first Requirement file changes the pack directory digest. pack.json
+is hashed as canonical JSON, so its key order does not.
 """
 
 from __future__ import annotations
@@ -466,8 +466,8 @@ class Gen01PackTest(unittest.TestCase):
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["name"], "changed")
 
-    def test_prefix_first_pack_file_keeps_the_directory_digest(self):
-        """GEN1-R03: prefix-first pack.json and Requirement files keep the directory digest."""
+    def test_prefix_first_requirement_bytes_change_the_directory_digest(self):
+        """GEN1-R03: Requirement bytes are hashed as stored, so prefix-first bytes change the digest."""
         document = dict(PACK)
         document["description"] = "House pack"
         document["format_version"] = 1
@@ -486,19 +486,32 @@ class Gen01PackTest(unittest.TestCase):
             },
             "references": [{"nr": 1, "locator": "VII.3", "law_text": "Assess the risk."}],
         }
+        sorted_requirement = dump_text(requirement)
+        prefix_requirement = dump_document_text(requirement)
+        self.assertNotEqual(sorted_requirement, prefix_requirement)
+        order_sorted = self.root / "order-sorted"
+        order_prefix = self.root / "order-prefix"
+        order_sorted.mkdir()
+        order_prefix.mkdir()
+        (order_sorted / "pack.json").write_text(dump_text(document), encoding="utf-8")
+        (order_prefix / "pack.json").write_text(dump_document_text(document), encoding="utf-8")
+        (order_sorted / "REQ-A.json").write_text(sorted_requirement, encoding="utf-8")
+        (order_prefix / "REQ-A.json").write_text(sorted_requirement, encoding="utf-8")
+        self.assertNotEqual(
+            (order_sorted / "pack.json").read_bytes(),
+            (order_prefix / "pack.json").read_bytes(),
+        )
+        self.assertEqual(pack_directory_digest(order_sorted), pack_directory_digest(order_prefix))
+        same_pack = dump_document_text(document)
         sorted_dir = self.root / "sorted"
         prefix_dir = self.root / "prefix"
         sorted_dir.mkdir()
         prefix_dir.mkdir()
-        (sorted_dir / "pack.json").write_text(dump_text(document), encoding="utf-8")
-        (prefix_dir / "pack.json").write_text(dump_document_text(document), encoding="utf-8")
-        (sorted_dir / "REQ-A.json").write_text(dump_text(requirement), encoding="utf-8")
-        (prefix_dir / "REQ-A.json").write_text(dump_document_text(requirement), encoding="utf-8")
-        self.assertNotEqual(
-            (sorted_dir / "pack.json").read_bytes(),
-            (prefix_dir / "pack.json").read_bytes(),
-        )
-        self.assertEqual(pack_directory_digest(sorted_dir), pack_directory_digest(prefix_dir))
+        (sorted_dir / "pack.json").write_text(same_pack, encoding="utf-8")
+        (prefix_dir / "pack.json").write_text(same_pack, encoding="utf-8")
+        (sorted_dir / "REQ-A.json").write_text(sorted_requirement, encoding="utf-8")
+        (prefix_dir / "REQ-A.json").write_text(prefix_requirement, encoding="utf-8")
+        self.assertNotEqual(pack_directory_digest(sorted_dir), pack_directory_digest(prefix_dir))
 
     def test_pack_seal_saves_only_pack_json_in_the_newest_format(self):
         """GEN1-R04: Pack Seal saves pack.json and does not write Requirement files."""
