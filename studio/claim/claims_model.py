@@ -127,6 +127,7 @@ def _claims_model(ws: Workspace, query: dict) -> dict:
             candidates,
             next_path=f"/claims?repo={quote(repo_id)}" if repo_id else "/claims",
         ),
+        "upgrade_ask": _claim_upgrade_ask_form(query),
         "claims": rows,
         "requirement_ids": known_ids,
         "rebind_requirements": rebind_requirements,
@@ -240,7 +241,7 @@ def _create_claim(ws: Workspace, form: dict) -> str:
     return _claims_redirect(form, f"saved=1&requirement_id={requirement_id}")
 
 
-def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str:
+def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     from app.server import _claims_directory, _claims_lookup, _claims_redirect, _claims_repo
     from claims.impact import requirement_for_binding
 
@@ -278,6 +279,8 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str:
         from app.server import _now
 
         private, _public = load_or_create_key(ws.keys, name)
+        updated = dict(updated)
+        updated["format_version"] = 1
         updated = sign_claim(updated, name=name, private_key=private, at=_now())
     repo = _claims_repo(ws, form)
     from urllib.parse import parse_qs, urlparse
@@ -296,7 +299,15 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str:
             claim_file_relative(repo, directory, claim_id),
             {"claim_id": claim_id, "check": "binding"},
         )
-    write_claim(directory, updated)
+    path = directory / f"{claim_id}.json"
+    before = path.read_bytes() if path.is_file() else b""
+    write_claim(directory, updated, ask=_claim_ask_from_form(form))
+    wrote = path.is_file() and path.read_bytes() != before
+    declined = _claim_save_declined(form)
+    if before and not wrote and not declined:
+        return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/rebind")
+    if before and not wrote:
+        return _claims_redirect(form, f"requirement_id={requirement_id}")
     matched = updated.get("requirement_digest") == version_digest(requirement)
     record_rebind(
         repo,
@@ -317,12 +328,109 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str:
     return target
 
 
-def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str:
+def _claim_upgrade_ask_form(query: dict) -> str:
+    from html import escape
+
+    if (query.get("upgrade_ask") or [""])[0] != "1":
+        return ""
+    action = (query.get("upgrade_action") or ["/claims"])[0]
+    hidden = []
+    for key, values in query.items():
+        if key in {"upgrade_ask", "upgrade_action", "saved", "signed", "cleared"}:
+            continue
+        for value in values:
+            hidden.append(
+                f'<input type="hidden" name="{escape(str(key))}" value="{escape(str(value), quote=True)}">'
+            )
+    return (
+        f'<form method="post" action="{escape(action)}">'
+        + "".join(hidden)
+        + "<p>This Claim is an older format. Save it in the current format?</p>"
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+
+
+def _claim_ask_from_form(form: dict):
+    from models.pydantic import base as document_base
+
+    if document_base._ASK is not None:
+        return None
+    answer = (form.get("upgrade") or [""])[0].strip()
+    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
+    revert = (form.get("revert") or [""])[0].strip() == "1"
+
+    def ask(dialog: dict) -> dict:
+        if answer == "1":
+            return {"upgrade": True, "stop_asking": stop, "revert": False}
+        if answer == "0":
+            return {
+                "upgrade": False,
+                "stop_asking": stop,
+                "revert": revert and bool(dialog.get("can_revert")),
+            }
+        return {}
+
+    return ask
+
+
+def _claim_save_declined(form: dict) -> bool:
+    from models.pydantic import base as document_base
+
+    if document_base._SESSION_DECLINE:
+        return True
+    return (form.get("upgrade") or [""])[0].strip() == "0" or (
+        form.get("revert") or [""]
+    )[0].strip() == "1"
+
+
+def claim_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
+    if not before or not path.is_file():
+        return False
+    wrote = path.read_bytes() != before
+    return not wrote and not _claim_save_declined(form)
+
+
+def claim_upgrade_ask_html(form: dict, action: str) -> bytes:
+    from app.pages import page
+
+    asked = {
+        key: list(values)
+        for key, values in form.items()
+        if key not in {"upgrade", "stop_asking", "revert"}
+    }
+    asked["upgrade_ask"] = ["1"]
+    asked["upgrade_action"] = [action]
+    return page("Claim", _claim_upgrade_ask_form(asked))
+
+
+def _claim_upgrade_ask_page(ws: Workspace, form: dict, action: str) -> bytes:
+    from studio.claim.claims_page import claims_page
+
+    asked = {
+        key: list(values)
+        for key, values in form.items()
+        if key not in {"upgrade", "stop_asking", "revert"}
+    }
+    asked["upgrade_ask"] = ["1"]
+    asked["upgrade_action"] = [action]
+    return claims_page(_claims_model(ws, asked))
+
+
+def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     from app.server import _claims_directory, _claims_redirect
 
-    claim = read_claim(_claims_directory(ws, form) / f"{claim_id}.json")
+    directory = _claims_directory(ws, form)
+    path = directory / f"{claim_id}.json"
+    claim = read_claim(path)
     had_signed = isinstance(claim.get("signed"), dict)
-    before = version_digest(claim)
+    before_digest = version_digest(claim)
+    before = path.read_bytes()
     updated = rebind_from_fields(
         claim,
         source=(form.get("source") or [""])[0],
@@ -331,23 +439,45 @@ def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str:
         severity=(form.get("severity") or [""])[0],
         description=(form.get("description") or [""])[0],
     )
-    write_claim(_claims_directory(ws, form), updated)
+    write_claim(directory, updated, ask=_claim_ask_from_form(form))
+    wrote = path.is_file() and path.read_bytes() != before
+    declined = _claim_save_declined(form)
+    unchanged = before_digest == version_digest(updated)
+    if not wrote and not declined and not unchanged:
+        return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}")
     flag = "cleared=1" if had_signed and "signed" not in updated else "saved=1"
+    if not wrote and declined:
+        return _claims_redirect(form, f"requirement_id={updated.get('requirement_id', '')}")
     return _claims_redirect(
         form,
         f"{flag}&requirement_id={updated.get('requirement_id', '')}",
-        claim_changed=before != version_digest(updated),
+        claim_changed=before_digest != version_digest(updated),
     )
 
 
-def _sign_claim(ws: Workspace, claim_id: str, form: dict) -> str:
+def _sign_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     from app.server import _claims_directory, _claims_redirect, _now
 
-    claim = read_claim(_claims_directory(ws, form) / f"{claim_id}.json")
+    directory = _claims_directory(ws, form)
+    path = directory / f"{claim_id}.json"
+    claim = read_claim(path)
     name = (form.get("name") or [""])[0].strip()
     private, _public = load_or_create_key(ws.keys, name)
-    sealed = sign_claim(claim, name=name, private_key=private, at=_now())
-    write_claim(_claims_directory(ws, form), sealed)
+    to_seal = dict(claim)
+    to_seal["format_version"] = 1
+    sealed = sign_claim(to_seal, name=name, private_key=private, at=_now())
+    before = path.read_bytes()
+    write_claim(directory, sealed, ask=_claim_ask_from_form(form))
+    wrote = path.is_file() and path.read_bytes() != before
+    declined = _claim_save_declined(form)
+    if not wrote and not declined:
+        return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/sign")
+    if not wrote:
+        return _claims_redirect(
+            form,
+            f"requirement_id={claim.get('requirement_id', '')}",
+            claim_changed=False,
+        )
     return _claims_redirect(
         form,
         f"signed=1&requirement_id={claim.get('requirement_id', '')}",

@@ -63,7 +63,7 @@ class ReadClaimModelTest(unittest.TestCase):
         path = _write(self._directory(), dict(CLAIM))
         loaded = load_claim(path)
         self.assertIsInstance(loaded, dict)
-        self.assertEqual(loaded.get("format_version"), 1)
+        self.assertNotIn("format_version", loaded)
         self.assertEqual(loaded["id"], "claim-a")
 
     def test_rejections_leave_the_bytes(self):

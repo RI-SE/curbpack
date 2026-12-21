@@ -152,7 +152,8 @@ class FormatPromptTest(unittest.TestCase):
 
         claim_before = (repo / "kept" / "claims" / "claim-a.json").read_bytes()
         claim_page = _get(base + "/claims?repo=widget")
-        self._assert_same_choice(claim_page)
+        self.assertNotIn('class="format-upgrade"', claim_page)
+        self.assertIn("claim-a", claim_page)
         self.assertEqual((repo / "kept" / "claims" / "claim-a.json").read_bytes(), claim_before)
 
         save_pack(pack_dir, _pack())
@@ -258,9 +259,9 @@ class FormatPromptTest(unittest.TestCase):
         claim_a = (repo / "kept" / "claims" / "claim-a.json").read_bytes()
         claim_b = (repo / "kept" / "claims" / "claim-b.json").read_bytes()
         claims = _get(base + "/claims?repo=widget")
-        self.assertEqual(claims.count('class="format-upgrade"'), 2)
-        self.assertIn("Convert claim-a.json from format version 0 to version 1?", claims)
-        self.assertIn("Convert claim-b.json from format version 0 to version 1?", claims)
+        self.assertNotIn('class="format-upgrade"', claims)
+        self.assertIn("claim-a", claims)
+        self.assertIn("claim-b", claims)
         _post(
             base + "/format-upgrade",
             {
@@ -272,12 +273,7 @@ class FormatPromptTest(unittest.TestCase):
             },
         )
         self.assertEqual((repo / "kept" / "claims" / "claim-a.json").read_bytes(), claim_a)
-        self.assertEqual(read_json(repo / "kept" / "claims" / "claim-b.json")["format_version"], 1)
-        self.assertNotEqual((repo / "kept" / "claims" / "claim-b.json").read_bytes(), claim_b)
-        held = _get(base + "/claims?repo=widget")
-        self._assert_same_choice(held)
-        self.assertIn("Convert claim-a.json from format version 0 to version 1?", held)
-        self.assertNotIn("claim-b.json", self._form(held))
+        self.assertEqual((repo / "kept" / "claims" / "claim-b.json").read_bytes(), claim_b)
 
     def test_upgrade_writes_the_open_working_copy(self):
         from requirements.workspace import create_extraction_copy, mark_selected

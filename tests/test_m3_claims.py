@@ -84,7 +84,9 @@ class ClaimsTest(unittest.TestCase):
             write_claim(directory, readme)
             write_claim(directory, moved)
             loaded = {claim["id"]: claim for claim in read_claims(directory)}
-            self.assertEqual(loaded["claim-risk"], moved)
+            saved_moved = dict(moved)
+            saved_moved["format_version"] = 1
+            self.assertEqual(loaded["claim-risk"], saved_moved)
             self.assertEqual(loaded["claim-readme"]["requirement_id"], requirement["id"])
             retire_claim(directory, "claim-readme")
             self.assertEqual([claim["id"] for claim in read_claims(directory)], ["claim-risk"])
@@ -102,7 +104,9 @@ class ClaimsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             write_claim(directory, claim)
-            self.assertEqual(read_claims(directory), [claim])
+            saved = dict(claim)
+            saved["format_version"] = 1
+            self.assertEqual(read_claims(directory), [saved])
             from checks.run import build_run_result, process_exit_code
 
             result = build_run_result(directory, [claim], [{"id": "cra-baseline", "version": "0.1.0", "digest": "abc"}])

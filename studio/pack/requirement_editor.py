@@ -146,7 +146,7 @@ def _open_repo(ws: Workspace) -> str:
 
 
 def _open_claims(ws: Workspace, query: dict) -> list[dict]:
-    from common.validate import validate_claim
+    from common.store import load_claim
     from discovery.door import repo_claims_dir
     from discovery.repos import find_repo, load_repos, resolve_repo_path
 
@@ -165,7 +165,7 @@ def _open_claims(ws: Workspace, query: dict) -> list[dict]:
     if folder.is_dir():
         for path in sorted(folder.glob("*.json")):
             try:
-                claims.append(validate_claim(read_json(path)))
+                claims.append(load_claim(path))
             except (ModelError, OSError, ValueError):
                 continue
     return claims

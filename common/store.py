@@ -201,35 +201,64 @@ def load_pack(path: Path, *, sealed: bool = False) -> dict:
     return model.model_dump()
 
 
-def save_claim(directory: Path, claim: dict) -> Path:
+def _claim_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_claim(directory: Path, claim: dict, *, ask=None) -> Path:
+    """Write a Claim file through Claim. An unchanged file is left alone."""
+    from models.pydantic.claim import Claim
+
     checked = validate_claim(claim)
     path = directory / f"{_safe_id(checked['id'], 'claim')}.json"
-    write_json(path, stamp_saved_document(checked))
+    if path.is_file():
+        model, _read_version, _current_version = read_claim(path)
+        if _claim_fields(model.model_dump()) == _claim_fields(checked):
+            return path
+        for name in Claim.model_fields:
+            if name in {"format_version", "signed"}:
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        saved_signed = Claim.saved_object(path).get("signed")
+        if "signed" in checked and checked.get("signed") != saved_signed:
+            model.signed = checked["signed"]
+        elif model.signed is not None:
+            model.signed = None
+            model.model_fields_set.discard("signed")
+        model.save(ask=ask)
+        return path
+    shaped = Claim._shape(checked, sealed=False)
+    model = Claim.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
     return path
 
 
 def read_claim(path: Path, *, extra_checks: dict | None = None):
-    """Load a claim as Claim. Retired shape upgrade runs first; then validate_claim and Claim."""
+    """Load a Claim file as Claim. Does not write.
+
+    Returns (Claim, stored_version, current_version). Callers that need a
+    dict use load_claim or model_dump().
+    """
     from models.pydantic.claim import Claim
 
-    raw = read_json(path)
-    name = f"claim {raw.get('id', '?')}" if isinstance(raw, dict) else "claim"
-    if not isinstance(raw, dict):
-        raise ModelError("claim", "(root)", "object")
-    validate_format_version(raw, name)
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    upgraded = upgrade_stored_claim(raw, extra_checks=extra_checks)
-    document = upgraded if upgraded is not None else raw
-    if "format_version" in raw and "format_version" not in document:
-        document = dict(document)
-        document["format_version"] = raw["format_version"]
-    validate_claim(document, extra_checks=extra_checks)
-    model = Claim._load(document, sealed=False, extra_checks=extra_checks)
+    model = Claim.from_file(path, extra_checks=extra_checks)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 
 def load_claim(path: Path, *, extra_checks: dict | None = None) -> dict:
+    from models.pydantic.claim import Claim
+
     model, _read_version, _current_version = read_claim(path, extra_checks=extra_checks)
+    saved = Claim.saved_object(path)
+    if "checks" in saved:
+        return saved
     return model.model_dump()
 
 

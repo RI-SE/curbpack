@@ -8,6 +8,7 @@ from pathlib import Path
 
 from checks.run import build_run_result, process_exit_code
 from claims.bind import build_claim, read_claims, rebind, sign_claim, write_claim
+from common.store import load_claim
 from common.canonical import version_digest
 from common.signing import generate_keypair
 from review.compile import compile_report
@@ -39,6 +40,7 @@ class ClaimWorkflowTest(unittest.TestCase):
                 ],
             )
             write_claim(repo / "claims", configured)
+            configured = load_claim(repo / "claims" / "claim-risk.json")
             packs = [{"id": "house", "version": "0.1.0", "digest": "abc"}]
             ran = build_run_result(repo, read_claims(repo / "claims"), packs)
             self.assertEqual(len(ran["claims"]), 1)
@@ -49,6 +51,7 @@ class ClaimWorkflowTest(unittest.TestCase):
             self.assertEqual(process_exit_code(ran), 0)
             sealed = sign_claim(configured, name="QA", private_key=private, at="2026-10-14T12:00:00Z")
             write_claim(repo / "claims", sealed)
+            sealed = load_claim(repo / "claims" / "claim-risk.json")
             (repo / "docs" / "risk.md").write_text("SECRET\n", encoding="utf-8")
             failed = build_run_result(repo, read_claims(repo / "claims"), packs)
             failed_row = failed["claims"][0]

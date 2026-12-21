@@ -53,6 +53,7 @@ def save_report_signature(
     claims_dir: Path | None = None,
     trust: dict[str, bytes] | None = None,
     items: list[dict] | None = None,
+    ask=None,
 ) -> dict:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
@@ -62,7 +63,15 @@ def save_report_signature(
         if current.get("remove_retired_checks") is True:
             if claims_dir is None:
                 raise ModelError("review report", "claims", "the Claims directory")
-            apply_pending(current, claims_dir, trust or {}, name=name, private_key=private_key, at=at)
+            apply_pending(
+                current,
+                claims_dir,
+                trust or {},
+                name=name,
+                private_key=private_key,
+                at=at,
+                ask=ask,
+            )
             return current
         _reject_if_signed(current)
     if assessments is not None:
@@ -90,7 +99,15 @@ def save_report_signature(
 
         write_json(report_items_path(path), sealed_items)
     if sealed.get("remove_retired_checks") is True:
-        apply_pending(sealed, claims_dir, trust or {}, name=name, private_key=private_key, at=at)
+        apply_pending(
+            sealed,
+            claims_dir,
+            trust or {},
+            name=name,
+            private_key=private_key,
+            at=at,
+            ask=ask,
+        )
     return sealed
 
 

@@ -375,8 +375,11 @@ class DeviationAssessmentTest(unittest.TestCase):
             save_requirement(pack_dir, historical)
             stored = load_requirement(pack_dir / f"{historical['id']}.json")
             claim = _claim(stored)
-            run = _run(claim)
             write_claim(root / "curbpack" / "claims", claim)
+            from common.store import load_claim
+
+            claim = load_claim(root / "curbpack" / "claims" / f"{claim['id']}.json")
+            run = _run(claim)
             write_json(
                 root / "curbpack.json",
                 created_curbpack(

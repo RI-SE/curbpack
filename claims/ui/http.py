@@ -113,7 +113,14 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         if not claim_id:
             raise ModelError("claim", "id", "the Claim to rebind")
         claim = read_claim(context["claims_dir"] / f"{claim_id}.json")
-        write_claim(context["claims_dir"], rebind_requirement(claim, requirement))
+        asked = _write_claim_asking(
+            context["claims_dir"],
+            rebind_requirement(claim, requirement),
+            form,
+            path,
+        )
+        if asked is not None:
+            return asked
         from studio.review.impl.items import record_rebind
 
         record_rebind(context["repo"], _one(form, "return_to"), claim_id)
@@ -157,6 +164,8 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
             else:
                 document = save_check(**common, check=check, args=args, label=label)
                 wrote_claim = _sync_claim(context, requirement, file_path, document, form)
+            if isinstance(wrote_claim, bytes):
+                return wrote_claim
         except (ModelError, CheckError) as exc:
             model = _with_signing(context, requirement, form, trust)
             return_to = _safe_review_return(_one(form, "return_to"))
@@ -176,6 +185,8 @@ def handle_post(root: Path, path: str, form: dict, *, sources: list, trust: dict
         return _back(context, requirement_id, return_to=_one(form, "return_to"))
     if path == "/discover/feedback/motivation":
         wrote = _choose_motivation(root, context, requirement_id, file_path, form, known)
+        if isinstance(wrote, bytes):
+            return wrote
         if wrote:
             breakout = _review_breakout(form)
             if breakout is not None:
@@ -619,7 +630,14 @@ def _choose_motivation(
         return False
     if isinstance(claim.get("signed"), dict) and _one(form, "unsign") != "1":
         return False
-    write_claim(context["claims_dir"], rebind(claim, description=why))
+    asked = _write_claim_asking(
+        context["claims_dir"],
+        rebind(claim, description=why),
+        form,
+        "/discover/feedback/motivation",
+    )
+    if asked is not None:
+        return asked
     return True
 
 
@@ -745,7 +763,14 @@ def _store_check(
             str(claim_file.resolve().relative_to(Path(context["repo"]).resolve())),
             {"claim_id": str(claim.get("id") or ""), "check": check},
         )
-    write_claim(context["claims_dir"], rebind(claim, checks=checks))
+    asked = _write_claim_asking(
+        context["claims_dir"],
+        rebind(claim, checks=checks),
+        form,
+        "/discover/feedback/checks",
+    )
+    if asked is not None:
+        return asked
     if isinstance(previous, dict):
         from studio.review.impl.items import record_check_change
 
@@ -816,7 +841,7 @@ def _sync_claim(context: dict, requirement: dict, file_path: str, feedback: dict
         )
         if same:
             return False
-        write_claim(
+        asked = _write_claim_asking(
             directory,
             rebind(
                 existing,
@@ -825,7 +850,11 @@ def _sync_claim(context: dict, requirement: dict, file_path: str, feedback: dict
                 checks=checks,
                 description=description,
             ),
+            form,
+            "/discover/feedback/checks",
         )
+        if asked is not None:
+            return asked
         return True
     create_configured_claims(
         directory,
@@ -889,6 +918,21 @@ _CHECK_FIELDS = (
     "require_git_author_email",
     "require_git_author_name",
 )
+
+
+def _write_claim_asking(directory: Path, claim: dict, form: dict, action: str):
+    from studio.claim.claims_model import (
+        _claim_ask_from_form,
+        claim_upgrade_ask_html,
+        claim_write_needs_ask,
+    )
+
+    path = directory / f"{claim['id']}.json"
+    before = path.read_bytes() if path.is_file() else b""
+    write_claim(directory, claim, ask=_claim_ask_from_form(form))
+    if claim_write_needs_ask(path, before, form):
+        return claim_upgrade_ask_html(form, action)
+    return None
 
 
 def _invalid_fields(exc: BaseException) -> list[str]:
