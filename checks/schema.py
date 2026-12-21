@@ -9,7 +9,7 @@ from pathlib import Path
 
 from common.errors import CheckError, ModelError
 from common.jsonio import read_json, write_json
-from common.validate import validate_curbpack_config
+from common.validate import load_curbpack, validate_curbpack_config
 
 OPS = {">", ">=", "<", "<="}
 PROBE_KINDS = {"size", "words", "headers", "token", "pattern", "placeholder"}
@@ -116,8 +116,13 @@ def add_check(repo: Path, descriptor: Path) -> None:
     check = row["id"]
     if registry_entry(check) is not None:
         raise CheckError(f"{descriptor}: Check {check!r} is already shipped")
+    from common.validate import read_curbpack, save_curbpack
+
     config_path = check_config_path(repo, "curbpack.json")
-    config = validate_curbpack_config(read_json(config_path))
+    _model, read_version, current_version = read_curbpack(config_path)
+    if read_version < current_version:
+        raise ModelError("curbpack.json", "format_version", "the file must be updated")
+    config = load_curbpack(config_path)
     relative = f"check_configs/{check}.json"
     destination = check_config_path(repo, relative)
     paths = config.setdefault("check_configs", [])
@@ -132,8 +137,7 @@ def add_check(repo: Path, descriptor: Path) -> None:
     else:
         paths.append(relative)
     write_json(destination, row)
-    # Do not stamp a format_version onto an unversioned configuration.
-    write_json(config_path, config)
+    save_curbpack(config_path, config)
 
 
 def validate_check_args(check: str, args: object, *, extra_checks: dict | None = None) -> None:

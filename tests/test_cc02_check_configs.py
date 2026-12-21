@@ -483,18 +483,13 @@ class AddCheckTest(_RepoCase):
 
     def test_a_valid_descriptor_is_copied_and_listed_and_nothing_runs(self):
         repo = _make_repo(self.base)
-        before = self._config(repo)
-        self.assertNotIn("format_version", before)
-        code, _stdout, stderr, recorder = self._add(repo, self._descriptor())
-        after = self._config(repo)
-        self.assertEqual((code, stderr), (0, ""))
-        self.assertEqual(
-            json.loads((repo / "check_configs" / "docs_exist.json").read_text(encoding="utf-8")),
-            _description(),
-        )
-        self.assertEqual(after["check_configs"], ["check_configs/docs_exist.json"])
-        self.assertEqual({k: v for k, v in after.items() if k != "check_configs"}, before)
-        self.assertNotIn("format_version", after)
+        before = (repo / "curbpack.json").read_bytes()
+        self.assertNotIn("format_version", self._config(repo))
+        code, stdout, stderr, recorder = self._add(repo, self._descriptor())
+        self.assertNotEqual(code, 0)
+        self.assertIn("must be updated", stdout + stderr)
+        self.assertEqual((repo / "curbpack.json").read_bytes(), before)
+        self.assertFalse((repo / "check_configs" / "docs_exist.json").is_file())
         self.assertEqual(recorder.calls, [], "no program and no git is started")
         self.assertEqual(sorted(repo.rglob("run-result*.json")), [])
 
@@ -511,6 +506,9 @@ class AddCheckTest(_RepoCase):
 
     def test_the_same_id_replaces_the_file_and_keeps_its_place(self):
         repo = _make_repo(self.base)
+        config = self._config(repo)
+        config["format_version"] = 1
+        _write_json(repo / "curbpack.json", config)
         for check_id, hint in (("first_check", "first hint"), ("second_check", "second hint")):
             description = _description(check_id, remediation_hint=hint)
             self.assertEqual(self._add(repo, self._descriptor(description, f"{check_id}.json"))[0], 0)
@@ -562,6 +560,9 @@ class AddCheckTest(_RepoCase):
 
     def test_python_dash_m_checks_accepts_the_same_flag_and_the_added_check_then_runs(self):
         repo = _make_repo(self.base)
+        config = self._config(repo)
+        config["format_version"] = 1
+        _write_json(repo / "curbpack.json", config)
         _write_claim(repo, [{"check": "docs_exist", "args": {"paths": ["docs/a.md"]}}])
         added = _module(["--add-check", str(self._descriptor()), "--repo", str(repo)])
         self.assertEqual(added.returncode, 0, added.stderr)

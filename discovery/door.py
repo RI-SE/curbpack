@@ -11,7 +11,7 @@ from checks.defaults import created_curbpack
 from curbcheck.api import claims_dir, packs_dir, reports_dir, results_dir
 from common.errors import ModelError
 from common.jsonio import read_json, write_json
-from common.validate import validate_curbpack_config
+from common.validate import load_curbpack
 from discovery.repos import find_repo, load_repos, resolve_repo_path
 
 OPEN_NAME = "open-repo.json"
@@ -66,7 +66,7 @@ def open_paths(workspace: Path) -> dict | None:
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         return result
-    config = validate_curbpack_config(read_json(config_path))
+    config = load_curbpack(config_path)
     result["packs_dir"] = packs_dir(repo, config)
     result["claims_dir"] = claims_dir(repo, config)
     result["results_dir"] = results_dir(repo, config)
@@ -78,7 +78,7 @@ def repo_claims_dir(repo: Path) -> Path:
     path = repo / "curbpack.json"
     if not path.is_file():
         raise ModelError("curbpack.json", "claims_dir", "a curbpack.json in the chosen repository")
-    return claims_dir(repo, validate_curbpack_config(read_json(path)))
+    return claims_dir(repo, load_curbpack(path))
 
 
 def claim_file_relative(repo: Path, folder: Path, claim_id: str) -> str:
@@ -94,7 +94,7 @@ def pack_display_name(repo: Path, pack_id: str) -> str:
     path = repo / "curbpack.json"
     if not path.is_file():
         return pack_id
-    config = validate_curbpack_config(read_json(path))
+    config = load_curbpack(path)
     if pack_id not in config["packs"]:
         return pack_id
     from curbcheck.api import _pack_version_dir, packs_dir
@@ -116,7 +116,7 @@ def repo_pack_requirements(repo: Path, pack_id: str) -> list[dict]:
     path = repo / "curbpack.json"
     if not path.is_file():
         raise ModelError("curbpack.json", "packs_dir", "a curbpack.json in the chosen repository")
-    config = validate_curbpack_config(read_json(path))
+    config = load_curbpack(path)
     if pack_id not in config["packs"]:
         return []
     from curbcheck.api import _pack_version_dir
@@ -137,12 +137,14 @@ def selected_pack_requirements(repo: Path, pack_id: str, config: dict) -> list[d
     return [item for item in requirements if item.get("id") not in excluded]
 
 
-def save_directory_fields(repo: Path, **fields: str) -> None:
+def save_directory_fields(repo: Path, *, ask=None, **fields: str) -> None:
     unknown = sorted(set(fields) - set(_PATH_FIELDS))
     if unknown:
         raise ModelError("curbpack.json", unknown[0], f"one of {list(_PATH_FIELDS)}")
     path = repo / "curbpack.json"
-    current = validate_curbpack_config(read_json(path))
+    from common.validate import save_curbpack
+
+    current = load_curbpack(path)
     document = dict(current)
     document.update(fields)
-    write_json(path, validate_curbpack_config(document))
+    save_curbpack(path, document, ask=ask)

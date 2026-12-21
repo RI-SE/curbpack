@@ -90,12 +90,9 @@ def _discover_pack_rows(ws: Workspace, repo: dict | None) -> list[dict]:
     config_path = repo_path / "curbpack.json"
     if not config_path.is_file():
         return []
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    try:
-        config = validate_curbpack_config(read_json(config_path))
-    except ModelError:
-        return []
+    config = load_curbpack(config_path)
     try:
         folder = repo_claims_dir(repo_path)
         claims = read_claims(folder) if folder.is_dir() else []
@@ -165,9 +162,9 @@ def _start_pack_discover(ws: Workspace, repo_id: str, pack_id: str, form: dict) 
     if row is None:
         raise ModelError("discover", "repo_id", f"a registered repository, not {repo_id}")
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     if pack_id not in config["packs"]:
         raise ModelError("discover", "pack_id", f"a pack named in curbpack.json, not {pack_id}")
     requirements = selected_pack_requirements(repo, pack_id, config)
@@ -223,9 +220,9 @@ def _start_discover(ws: Workspace, form: dict) -> str:
         raise ModelError("discover", "timestamp", "a working copy or published release")
     resolve_copy_ref(ws.root, pack_id, timestamp)
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requirements = selected_pack_requirements(repo, pack_id, config)
     hunt = {"search_hints": config.get("search_hints") or {}}
     title = f"Discover — {row.get('name') or repo_id} / {source.get('name') or source_id} {source.get('section_id') or ''}"

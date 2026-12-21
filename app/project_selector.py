@@ -9,7 +9,7 @@ from app.pages import page
 from checks.defaults import created_curbpack
 from common.errors import ModelError
 from common.jsonio import read_json, write_json
-from common.validate import validate_curbpack_config
+from common.validate import load_curbpack, save_curbpack
 from discovery.door import open_repo_id, save_directory_fields, set_open_repo
 from discovery.repos import add_repo, find_repo, load_repos, resolve_repo_path, save_repos
 
@@ -84,12 +84,13 @@ def project_model(workspace: Path, *, message: str = "", error: str = "") -> dic
             editor["results_dir_value"] = str(defaults["results_dir"])
             editor["reports_dir_value"] = str(defaults["reports_dir"])
         else:
-            raw = read_json(config_path)
-            config = raw if isinstance(raw, dict) else {}
+            from common.validate import load_curbpack
+
             try:
-                config = validate_curbpack_config(raw)
-            except ModelError as exc:
+                config = load_curbpack(config_path)
+            except (ModelError, OSError, ValueError) as exc:
                 load_error = str(exc)
+                config = {}
             editor["packs_dir_value"] = str(config.get("packs_dir") or "")
             editor["claims_dir_value"] = str(config.get("claims_dir") or "")
             editor["results_dir_value"] = str(config.get("results_dir") or "")
@@ -164,8 +165,64 @@ repository's <code>curbpack.json</code>.</p>
     return page("Project", body, crumbs=[("/project", "Project")])
 
 
-def handle_project_post(workspace: Path, form: dict) -> str:
-    """Apply a /project POST. Returns redirect location."""
+def _project_ask_from_form(form: dict):
+    from models.pydantic import base as document_base
+
+    if document_base._ASK is not None:
+        return None
+    answer = (form.get("upgrade") or [""])[0].strip()
+    stop = (form.get("stop_asking") or [""])[0].strip() == "1"
+    revert = (form.get("revert") or [""])[0].strip() == "1"
+
+    def ask(dialog: dict) -> dict:
+        if answer == "1":
+            return {"upgrade": True, "stop_asking": stop, "revert": False}
+        if answer == "0":
+            return {
+                "upgrade": False,
+                "stop_asking": stop,
+                "revert": revert and bool(dialog.get("can_revert")),
+            }
+        return {}
+
+    return ask
+
+
+def _project_save_declined(form: dict) -> bool:
+    from models.pydantic import base as document_base
+
+    if document_base._SESSION_DECLINE:
+        return True
+    return (form.get("upgrade") or [""])[0].strip() == "0" or (
+        form.get("revert") or [""]
+    )[0].strip() == "1"
+
+
+def _project_upgrade_ask_html(form: dict) -> bytes:
+    hidden = []
+    for key in ("action", "repo_id", "packs_dir", "claims_dir", "results_dir", "reports_dir"):
+        value = (form.get(key) or [""])[0]
+        hidden.append(
+            f'<input type="hidden" name="{html.escape(key)}" value="{html.escape(value, quote=True)}">'
+        )
+    body = (
+        "<h1>Project</h1>"
+        "<p>This curbpack.json is an older format. Save it in the current format?</p>"
+        '<form method="post" action="/project">'
+        + "".join(hidden)
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+    return page("Project", body, crumbs=[("/project", "Project")])
+
+
+def handle_project_post(workspace: Path, form: dict) -> str | bytes:
+    """Apply a /project POST. Returns redirect location or an upgrade ask page."""
     action = (form.get("action") or [""])[0].strip()
     if action == "select":
         repo_id = (form.get("repo_id") or [""])[0].strip()
@@ -209,15 +266,24 @@ def handle_project_post(workspace: Path, form: dict) -> str:
                 results_dir=results_dir or created_curbpack()["results_dir"],
                 reports_dir=reports_dir or created_curbpack()["reports_dir"],
             )
-            write_json(config_path, document)
+            from common.validate import save_curbpack
+
+            save_curbpack(config_path, document)
         else:
+            before = config_path.read_bytes()
             save_directory_fields(
                 repo,
                 packs_dir=packs_dir,
                 claims_dir=claims_dir,
                 results_dir=results_dir,
                 reports_dir=reports_dir,
+                ask=_project_ask_from_form(form),
             )
+            wrote = config_path.is_file() and config_path.read_bytes() != before
+            if before and not wrote and not _project_save_declined(form):
+                return _project_upgrade_ask_html(form)
+            if before and not wrote:
+                return "/project"
         return "/project?saved=1"
     if action == "cancel":
         return "/project"

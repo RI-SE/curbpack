@@ -120,6 +120,22 @@ class RequirementsCatalogTest(unittest.TestCase):
                 )
                 with urllib.request.urlopen(request) as response:
                     page = response.read().decode("utf-8")
+                if "Pack added" not in page:
+                    accept = urllib.parse.urlencode(
+                        {
+                            "repo": "product",
+                            "adapter_id": "cra-xml",
+                            "name": "CRA Annex V",
+                            "official_name": "EU declaration of conformity",
+                            "url": "https://publications.europa.eu/resource/celex/32024R2847",
+                            "upgrade": "1",
+                        }
+                    ).encode("utf-8")
+                    request = urllib.request.Request(
+                        base + "/requirements/documents", data=accept, method="POST"
+                    )
+                    with urllib.request.urlopen(request) as response:
+                        page = response.read().decode("utf-8")
                 self.assertIn("Pack added", page)
                 self.assertIn("<th>Pack Name</th>", page)
                 self.assertNotIn("<th>Document name</th>", page)

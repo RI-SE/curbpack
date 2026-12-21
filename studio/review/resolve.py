@@ -14,7 +14,7 @@ from common.errors import ModelError
 from common.jsonio import read_json
 from common.signing import verify_object
 from common.store import load_claim, load_pack_directory
-from common.validate import validate_claim, validate_curbpack_config, validate_requirement
+from common.validate import load_curbpack, validate_claim, validate_requirement
 
 _GIT_ENV_DROP = (
     "GIT_DIR",
@@ -28,7 +28,7 @@ _GIT_ENV_DROP = (
 
 def resolve_chain(repo: Path, run_result: dict, trust: dict | None = None) -> dict:
     """Return the recorded objects. A current file is not substituted for a different digest."""
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requirements = _current_requirements(repo, config)
     claims = _current_claims(repo, config)
     known = trust or {}
@@ -275,7 +275,7 @@ def _current_file_signature(repo: Path, obj: dict, kind: str):
     from review.gitseal import git_commit_signature
 
     try:
-        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        config = load_curbpack(repo / "curbpack.json")
         if kind == "claim":
             path = claims_dir(repo, config) / f"{obj.get('id')}.json"
         else:

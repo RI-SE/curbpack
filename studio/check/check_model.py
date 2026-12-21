@@ -92,9 +92,9 @@ def _check_editor_model(ws: Workspace, query: dict) -> dict:
         opened = repo
         config_path = repo / "curbpack.json"
         if config_path.is_file():
-            from common.validate import validate_curbpack_config
+            from common.validate import load_curbpack
 
-            config = validate_curbpack_config(read_json(config_path))
+            config = load_curbpack(config_path)
             reports_folder = reports_dir(repo, config)
             for key in values:
                 values[key] = str(config.get(key) or "")
@@ -618,7 +618,7 @@ def _run_check(ws: Workspace, form: dict) -> str:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from curbcheck.api import results_dir, run_and_write
     from discovery.door import set_open_repo
 
@@ -628,7 +628,7 @@ def _run_check(ws: Workspace, form: dict) -> str:
     action = (form.get("action") or [""])[0].strip()
     if repo_id and action == "check":
         repo = _registered_repo_path(ws, repo_id)
-        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        config = load_curbpack(repo / "curbpack.json")
         return_to = (form.get("return_to") or [""])[0].strip()
         remediation = (
             return_to.startswith("/review")
@@ -666,7 +666,7 @@ def _remove_check(ws: Workspace, form: dict) -> str:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from curbcheck.api import results_dir
     from discovery.door import set_open_repo
 
@@ -676,7 +676,7 @@ def _remove_check(ws: Workspace, form: dict) -> str:
     if not repo_id:
         return "/check"
     repo = _registered_repo_path(ws, repo_id)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requested = (form.get("result") or [""])[0]
     if remove_check_result(str(results_dir(repo, config)), requested):
         return f"/check?repo={quote(repo_id, safe='')}&removed=1"

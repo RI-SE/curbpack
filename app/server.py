@@ -677,7 +677,11 @@ def make_handler(ws: Workspace):
                     if should_exit:
                         stop_studio()
                     return
-                self._redirect(project_selector.handle_project_post(ws.root, form))
+                outcome = project_selector.handle_project_post(ws.root, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             researcher = claim_http.handle_post(
                 ws.root,
@@ -922,6 +926,8 @@ def _catalog_message(query: dict, *, added: str) -> str:
     if (query.get("added") or [""])[0]:
         return added
     if (query.get("upgrade_ask") or [""])[0]:
+        if (query.get("curbpack_ask") or [""])[0]:
+            return "This curbpack.json is an older format. Save it in the current format?"
         return "This pack is an older format. Save it in the current format?"
     if (query.get("updated") or [""])[0]:
         return "Pack info saved."
@@ -1178,9 +1184,9 @@ def _curbpack_pack_ids(repo: Path | None) -> set[str]:
     path = repo / "curbpack.json"
     if not path.is_file():
         return set()
-    document = read_json(path)
-    if not isinstance(document, dict):
-        return set()
+    from common.validate import load_curbpack
+
+    document = load_curbpack(path)
     return {item for item in document.get("packs") or [] if isinstance(item, str) and item}
 
 
@@ -1226,9 +1232,9 @@ def _copy_claim_counts(root: Path, repo: Path | None, pack_id: str, ref: str) ->
     if repo is None:
         return 0, 0, 0
     try:
-        from common.validate import validate_curbpack_config
+        from common.validate import load_curbpack
 
-        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        config = load_curbpack(repo / "curbpack.json")
         offered = selected_pack_requirements(repo, pack_id, config)
         ids = {item["id"] for item in offered}
     except ModelError:
@@ -1460,14 +1466,15 @@ def _raw_config_fields(ws: Workspace, repo_id: str) -> dict:
         return fields
     fields["curbpack_file"] = str(config_path.resolve())
     try:
-        raw = read_json(config_path)
+        from common.validate import load_curbpack
+
+        raw = load_curbpack(config_path)
     except (OSError, ValueError):
         return fields
-    if isinstance(raw, dict):
-        fields["packs_dir_value"] = str(raw.get("packs_dir") or "")
-        fields["claims_dir_value"] = str(raw.get("claims_dir") or "")
-        fields["results_dir_value"] = str(raw.get("results_dir") or "")
-        fields["reports_dir_value"] = str(raw.get("reports_dir") or "")
+    fields["packs_dir_value"] = str(raw.get("packs_dir") or "")
+    fields["claims_dir_value"] = str(raw.get("claims_dir") or "")
+    fields["results_dir_value"] = str(raw.get("results_dir") or "")
+    fields["reports_dir_value"] = str(raw.get("reports_dir") or "")
     return fields
 
 
@@ -1502,9 +1509,9 @@ def _door_path_fields(ws: Workspace, repo_id: str) -> dict:
     if opened.get("reports_dir") is not None:
         fields["reports_dir"] = str(opened["reports_dir"])
     if config_path.is_file():
-        from common.validate import validate_curbpack_config
+        from common.validate import load_curbpack
 
-        config = validate_curbpack_config(read_json(config_path))
+        config = load_curbpack(config_path)
         fields["packs_dir_value"] = str(config["packs_dir"])
         fields["claims_dir_value"] = str(config["claims_dir"])
         fields["results_dir_value"] = str(config["results_dir"])
@@ -1581,9 +1588,9 @@ def _locate_repo_pack(ws: Workspace, pack_id: str, repo_id: str = "") -> tuple[s
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         return None
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    config = validate_curbpack_config(read_json(config_path))
+    config = load_curbpack(config_path)
     if pack_id not in config["packs"]:
         return None
     try:
@@ -1757,13 +1764,13 @@ def _registered_repo_path(ws: Workspace, repo_id: str) -> Path:
     return resolve_repo_path(ws.root, str(row.get("path") or ""))
 
 
-def _write_curbpack(repo: Path, pack_ids: list[str]) -> None:
+def _write_curbpack(repo: Path, pack_ids: list[str], *, ask=None) -> None:
     path = repo / "curbpack.json"
     current: dict = {}
     if path.is_file():
-        loaded = read_json(path)
-        if isinstance(loaded, dict):
-            current = loaded
+        from common.validate import load_curbpack
+
+        current = load_curbpack(path)
     document = {
         key: current[key]
         for key in (
@@ -1779,9 +1786,9 @@ def _write_curbpack(repo: Path, pack_ids: list[str]) -> None:
         if key in current
     }
     document["packs"] = pack_ids
-    from common.validate import validate_curbpack_config
+    from common.validate import save_curbpack
 
-    write_json(path, validate_curbpack_config(document))
+    save_curbpack(path, document, ask=ask)
 
 
 def _pack_directory_for_check(root: Path, pack_id: str) -> Path | None:
@@ -1975,9 +1982,9 @@ def _curbpack_pack_requirements(ws: Workspace) -> list[dict]:
     config_path = ws.repo / "curbpack.json"
     if not config_path.is_file():
         return []
-    config = read_json(config_path)
-    if not isinstance(config, dict):
-        return []
+    from common.validate import load_curbpack
+
+    config = load_curbpack(config_path)
     rows: list[dict] = []
     seen: set[str] = set()
     for pack_id in config.get("packs") or []:
@@ -2051,9 +2058,9 @@ def _claims_lookup(ws: Workspace, bag: dict) -> dict[str, dict]:
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         return {}
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    config = validate_curbpack_config(read_json(config_path))
+    config = load_curbpack(config_path)
     lookup: dict[str, dict] = {}
     for pack_id in config["packs"]:
         try:

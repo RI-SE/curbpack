@@ -21,7 +21,7 @@ from claims.bind import build_claim, write_claim
 from checks.run import claims_dir, packs_dir, reports_dir, results_dir, run_and_write, run_repository
 from common.errors import ModelError
 from common.jsonio import read_json, write_json
-from common.store import save_pack, save_requirement
+from common.store import load_requirement, save_pack, save_requirement
 from common.validate import validate_curbpack_config, validate_requirement
 from tests.config_dialog import button_has_hidden, config_all_markup, directory_input, save_button
 from discovery.door import created_curbpack, open_paths, open_repo_id, save_directory_fields, set_open_repo
@@ -238,19 +238,22 @@ class CurbpackPathFieldsTest(unittest.TestCase):
                 reports_dir="signed/reports",
                 exclude_requirements=["OTHER-REQ"],
             )
-            original["curbpack"] = "curbpack"
-            original["unsigned_requirements"] = "reject"
             (repo / "curbpack.json").write_text(json.dumps(original) + "\n", encoding="utf-8")
-            _write_curbpack(repo, ["cra-baseline", "house-policy"])
+            from models.pydantic import base as document_base
+
+            document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
+            try:
+                _write_curbpack(repo, ["cra-baseline", "house-policy"])
+            finally:
+                document_base._ASK = None
             written = json.loads((repo / "curbpack.json").read_text(encoding="utf-8"))
             self.assertEqual(written["packs"], ["cra-baseline", "house-policy"])
             self.assertEqual(written["packs_dir"], "tree/packs")
             self.assertEqual(written["claims_dir"], "kept/claims")
             self.assertEqual(written["results_dir"], "runs/out")
             self.assertEqual(written["reports_dir"], "signed/reports")
-            self.assertNotIn("unsigned_requirements", written)
             self.assertEqual(written["exclude_requirements"], ["OTHER-REQ"])
-            self.assertNotIn("curbpack", written)
+            self.assertEqual(written["format_version"], 1)
             validate_curbpack_config(written)
 
 
@@ -359,7 +362,13 @@ class OpenRepoMemoryTest(unittest.TestCase):
                 ),
             )
             set_open_repo(workspace, "alpha")
-            save_directory_fields(repo_a, packs_dir="other/packs")
+            from models.pydantic import base as document_base
+
+            document_base._ASK = lambda dialog: {"upgrade": True, "stop_asking": False, "revert": False}
+            try:
+                save_directory_fields(repo_a, packs_dir="other/packs")
+            finally:
+                document_base._ASK = None
             self.assertEqual(read_json(repo_a / "curbpack.json")["packs_dir"], "other/packs")
             self.assertEqual((repo_b / "curbpack.json").read_bytes(), before_b)
             after_ok = (repo_a / "curbpack.json").read_bytes()
@@ -713,6 +722,7 @@ class CheckIoTest(unittest.TestCase):
                         "claims_dir": "kept/claims",
                         "results_dir": "runs/out",
                         "reports_dir": "kept/reports",
+                        "upgrade": "1",
                     },
                 )
                 self.assertEqual(read_json(repo / "curbpack.json")["reports_dir"], "kept/reports")
@@ -968,7 +978,9 @@ class ReviewIoTest(unittest.TestCase):
                 repo / "kept" / "claims",
                 build_claim(
                     claim_id="claim-readme",
-                    requirement=validate_requirement(_requirement("CRA-PURPOSE")),
+                    requirement=load_requirement(
+                        pack_dir / "CRA-PURPOSE.json"
+                    ),
                     source="documents",
                     args={"path": "README.md"},
                     checks=[{"check": "exist", "args": {"paths": ["README.md"]}}],

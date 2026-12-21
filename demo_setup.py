@@ -36,7 +36,9 @@ def prepare_demo(root: Path) -> None:
     hints = created_curbpack()["search_hints"]
     hints["exclude_path_globs"] = ["**/node_modules/**", "*FUTURE_*"]
     hints["prefer_path_globs"] = ["**/README*", "**/docs/**"]
-    write_json(repo / "curbpack.json", created_curbpack(packs=["cra-baseline"], search_hints=hints))
+    from common.validate import save_curbpack
+
+    save_curbpack(repo / "curbpack.json", created_curbpack(packs=["cra-baseline"], search_hints=hints))
     version_dir = repo / "curbpack" / "packs" / "cra-baseline" / pack["version"]
     save_pack(version_dir, pack)
     save_requirement(version_dir, requirement)

@@ -172,7 +172,7 @@ class ProjectPageTest(unittest.TestCase):
                 self.assertIn("Registered projects", page)
                 self.assertIn("demo-product", page)
                 self.assertIn("unsigned_requirements", page)
-                self.assertIn("curbpack/packs", page)
+                self.assertNotIn('value="curbpack/packs"', page)
             finally:
                 httpd.shutdown()
                 httpd.server_close()

@@ -16,7 +16,7 @@ from common.canonical import pack_directory_digest, version_digest
 from common.errors import CheckError, ModelError
 from common.jsonio import read_json
 from common.store import load_claims, load_pack_directory, save_run_result
-from common.validate import validate_curbpack_config, validate_run_result
+from common.validate import load_curbpack, validate_run_result
 from common.version import TOOL, TOOL_VERSION
 
 # These point Git at a different repository or pathspec dialect than the repo argument.
@@ -247,7 +247,7 @@ def build_run_result(
 
 def _loaded_config(repo: Path, config: dict | None) -> dict:
     if config is None:
-        return validate_curbpack_config(read_json(repo / "curbpack.json"))
+        return load_curbpack(repo / "curbpack.json")
     return config
 
 
@@ -270,7 +270,7 @@ def reports_dir(repo: Path, config: dict | None = None) -> Path:
 def curbpack_directory(repo: Path, config: dict | None = None) -> Path:
     """Old Studio/CLI layout root. New I/O uses packs_dir/claims_dir/results_dir/reports_dir."""
     if config is None:
-        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        config = load_curbpack(repo / "curbpack.json")
     return repo / (config.get("curbpack") or "curbpack")
 
 
@@ -318,7 +318,7 @@ def run_repository(
     pack_ids: list[str] | None = None,
     requirement_ids: list[str] | None = None,
 ) -> tuple[dict, int]:
-    config = dict(validate_curbpack_config(read_json(repo / "curbpack.json")))
+    config = dict(load_curbpack(repo / "curbpack.json"))
     extra_checks = {}
     for row in load_check_configs(repo, config):
         extra_checks.setdefault(row["id"], row)

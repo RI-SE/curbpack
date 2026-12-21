@@ -277,9 +277,9 @@ def _context(root: Path, bag: dict, sources: list) -> dict:
     feedback = load_feedback(root, repo_id, source_id, timestamp)
     folder = repo_claims_dir(repo)
     from common.jsonio import read_json
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requirements = selected_pack_requirements(repo, pack_id, config)
     claims = read_claims(folder) if folder.is_dir() else []
     return {
@@ -338,12 +338,12 @@ def _pack_context(root: Path, repo_id: str, pack_id: str) -> dict:
         raise ModelError("discover", "repo_id", f"a registered repository, not {repo_id}")
     repo = resolve_repo_path(root, str(row.get("path") or ""))
     from common.jsonio import read_json
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         raise ModelError("curbpack.json", "packs", "a curbpack.json in the chosen repository")
-    config = validate_curbpack_config(read_json(config_path))
+    config = load_curbpack(config_path)
     if pack_id not in config["packs"]:
         raise ModelError("discover", "pack_id", f"a pack named in curbpack.json, not {pack_id}")
     folder = repo_claims_dir(repo)
