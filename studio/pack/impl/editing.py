@@ -65,47 +65,20 @@ def assign_reference_numbers(references: list[dict]) -> list[dict]:
 
 def save_working_requirement(
     directory: Path, requirement: dict, *, expected_digest: str, ask=None
-) -> Path:
-    """Save a working Requirement through Requirement. An unchanged file is left alone."""
+) -> str:
+    """Save a working Requirement through Requirement. Returns the Document.save result."""
+    from common.store import save_requirement
     from models.pydantic.requirement import Requirement
 
     _refuse_published_directory(directory)
     path = directory / f"{requirement['id']}.json"
-    checked = validate_requirement(requirement)
-    if path.is_file():
-        if version_digest(Requirement.saved_object(path)) != expected_digest:
-            raise ModelError(
-                f"requirement {requirement.get('id', '?')}",
-                "version",
-                "the digest read before this save",
-            )
-        model, _read_version, _current = read_requirement(path)
-        if {key: value for key, value in model.model_dump().items() if key != "format_version"} == {
-            key: value for key, value in checked.items() if key != "format_version"
-        }:
-            return path
-        for name in Requirement.model_fields:
-            if name in {"format_version", "signed"}:
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        saved_signed = Requirement.saved_object(path).get("signed")
-        if "signed" in checked and checked.get("signed") != saved_signed:
-            model.signed = checked["signed"]
-        elif model.signed is not None:
-            model.signed = None
-            model.model_fields_set.discard("signed")
-        model.save(ask=ask)
-        return path
-    shaped = Requirement._shape(checked, sealed=False)
-    model = Requirement.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    model.save(path)
-    return path
+    if path.is_file() and version_digest(Requirement.saved_object(path)) != expected_digest:
+        raise ModelError(
+            f"requirement {requirement.get('id', '?')}",
+            "version",
+            "the digest read before this save",
+        )
+    return save_requirement(directory, requirement, ask=ask)
 
 
 def _refuse_published_directory(directory: Path) -> None:
@@ -175,8 +148,8 @@ def publish_requirement(requirement: dict, *, name: str, private_key: bytes, at:
     return validate_requirement(signed, published=True)
 
 
-def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str) -> dict:
-    """Sign the pack directory digest and return the sealed pack.json object."""
+def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str):
+    """Sign the pack directory digest and save pack.json. Returns the Document.save result."""
     from common.store import read_pack
 
     pack, _read_version, _current_version = read_pack(root / "pack.json")
@@ -188,8 +161,7 @@ def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str) -
     pending["signed"] = {"at": at, "name": name, "signature": ""}
     digest = pack_directory_digest(root, pending)
     pack.signed = signed_block(digest, name=name, private_key=private_key, at=at)
-    pack.save()
-    return pack.model_dump()
+    return pack.save()
 
 
 def read_pack_seal(root: Path, trust: dict[str, bytes]) -> dict:

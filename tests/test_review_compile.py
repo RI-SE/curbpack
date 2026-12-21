@@ -195,7 +195,7 @@ class CompileReportTest(unittest.TestCase):
             with self.assertRaises(ModelError):
                 save_report_signature(path, name="  ", private_key=private, at="2026-10-21T12:00:00Z")
             self.assertEqual(path.read_bytes(), before)
-            sealed = save_report_signature(
+            sealed, _outcome = save_report_signature(
                 path,
                 name="Ada Reviewer",
                 private_key=private,

@@ -633,7 +633,11 @@ def regress_remediation(repo: Path, source: str, *, result: dict | None = None, 
         names.append(stamp)
     from studio.review.impl.items import write_items, load_items
 
-    write_items(path, load_items(path), marker={"projected_runs": names}, ask=ask)
+    from models.pydantic.base import Document
+
+    outcome = write_items(path, load_items(path), marker={"projected_runs": names}, ask=ask)
+    if outcome in {Document.SAVE_NEEDS_ASK, Document.SAVE_DECLINED}:
+        return outcome
     return settle_regression(
         path,
         _load_compared_run(Path(source)),
@@ -644,15 +648,17 @@ def regress_remediation(repo: Path, source: str, *, result: dict | None = None, 
     )
 
 
-def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str, *, ask=None) -> None:
+def _project_open_remedy(repo: Path, out: Path, result: dict, return_to: str, *, ask=None) -> str:
     """A Check while Remedy is open updates that copy and is not its own row."""
     from urllib.parse import parse_qs, urlparse
 
     query = parse_qs(urlparse(return_to).query)
     source = (query.get("report") or query.get("result") or [""])[0]
+    from models.pydantic.base import Document
+
     if not source:
-        return
-    regress_remediation(repo, source, result=result, out=out, ask=ask)
+        return Document.SAVE_UNCHANGED
+    return regress_remediation(repo, source, result=result, out=out, ask=ask)
 
 
 def _run_check(ws: Workspace, form: dict) -> str | bytes:
@@ -700,9 +706,8 @@ def _run_check(ws: Workspace, form: dict) -> str | bytes:
             query = parse_qs(urlparse(return_to).query)
             source = (query.get("report") or query.get("result") or [""])[0]
             items_path = items_home(repo, Path(source)) if source else None
-            before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
-            _project_open_remedy(repo, out, result, return_to, ask=items_ask_from_form(form))
-            if items_path is not None and items_write_needs_ask(items_path, before_items, form):
+            items_outcome = _project_open_remedy(repo, out, result, return_to, ask=items_ask_from_form(form))
+            if items_path is not None and items_write_needs_ask(items_outcome):
                 return items_upgrade_ask_html(form, "/check")
             return return_to
         if return_to.startswith("/review") and not return_to.startswith("//") and "\\" not in return_to:

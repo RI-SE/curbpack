@@ -270,8 +270,9 @@ def handle_project_post(workspace: Path, form: dict) -> str | bytes:
 
             save_curbpack(config_path, document)
         else:
-            before = config_path.read_bytes()
-            save_directory_fields(
+            from models.pydantic.base import Document
+
+            outcome = save_directory_fields(
                 repo,
                 packs_dir=packs_dir,
                 claims_dir=claims_dir,
@@ -279,10 +280,9 @@ def handle_project_post(workspace: Path, form: dict) -> str | bytes:
                 reports_dir=reports_dir,
                 ask=_project_ask_from_form(form),
             )
-            wrote = config_path.is_file() and config_path.read_bytes() != before
-            if before and not wrote and not _project_save_declined(form):
+            if outcome == Document.SAVE_NEEDS_ASK:
                 return _project_upgrade_ask_html(form)
-            if before and not wrote:
+            if outcome == Document.SAVE_DECLINED:
                 return "/project"
         return "/project?saved=1"
     if action == "cancel":

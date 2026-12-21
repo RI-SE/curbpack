@@ -151,11 +151,12 @@ def apply_consolidation(
             source = directory / f"{item['id']}.json"
             shutil.copy2(source, txn / source.name)
         retained_path = directory / f"{retained_id}.json"
-        before = retained_path.read_bytes()
-        save_working_requirement(
+        from models.pydantic.base import Document
+
+        outcome = save_working_requirement(
             directory, merged, expected_digest=digests[retained_id], ask=ask
         )
-        if retained_path.read_bytes() == before:
+        if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
             raise ModelError(
                 f"requirement {retained_id}",
                 "upgrade",

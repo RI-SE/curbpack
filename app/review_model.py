@@ -77,16 +77,14 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
         )
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    items_path = items_home(repo, Path(run_path))
-    before_items = items_path.read_bytes() if items_path.is_file() else b""
-    _save_review_work(
+    items_outcome = _save_review_work(
         repo, Path(run_path), run, assessments, decision, ask=items_ask_from_form(form)
     )
-    if items_write_needs_ask(items_path, before_items, form):
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/compile")
     from studio.review.impl.items import items_upgrade_stopped
 
-    if name and items_upgrade_stopped(items_path, before_items, form):
+    if name and items_upgrade_stopped(items_outcome):
         return (
             f"/review?repo={quote(repo_id, safe='')}&resume=1"
             f"&result={quote(str(Path(run_path).resolve()), safe='')}"
@@ -124,7 +122,7 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
             from studio.review.impl.retire import pending_claim_ids
 
             claims_dir = repo_claims_dir(repo)
-            save_report_signature(
+            _sealed, _report_outcome = save_report_signature(
                 out,
                 name=name,
                 private_key=private,
@@ -144,17 +142,15 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
             return _refused_review(repo_id, requested, _compile_refusal(exc))
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-        items_path = items_home(repo, Path(run_path))
-        before_items = items_path.read_bytes() if items_path.is_file() else b""
-        _lock_review(repo, Path(run_path), ask=items_ask_from_form(form))
-        if items_write_needs_ask(items_path, before_items, form):
+        items_outcome = _lock_review(repo, Path(run_path), ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_outcome):
             asked = {key: list(values) for key, values in form.items()}
             asked["report"] = [str(out)]
             asked["repo_id"] = [repo_id]
             return items_upgrade_ask_html(asked, "/review/sign")
         from studio.review.impl.items import items_upgrade_stopped
 
-        if items_upgrade_stopped(items_path, before_items, form):
+        if items_upgrade_stopped(items_outcome):
             return (
                 f"/review?repo={quote(repo_id, safe='')}&resume=1"
                 f"&result={quote(str(Path(run_path).resolve()), safe='')}"
@@ -190,18 +186,20 @@ def _review_is_locked(repo: Path, run_path: Path) -> bool:
     return document.get("review_locked") is True or isinstance(document.get("signed"), dict)
 
 
-def _lock_review(repo: Path, run_path: Path, *, ask=None) -> None:
+def _lock_review(repo: Path, run_path: Path, *, ask=None) -> str:
     """The signed decisions stay put. Later remediation history does not unlock them."""
+    from models.pydantic.base import Document
     from studio.review.impl.items import items_home, load_items, write_items
 
     path = items_home(repo, run_path)
     if path.is_file():
-        write_items(path, load_items(path), marker={"review_locked": True}, ask=ask)
+        return write_items(path, load_items(path), marker={"review_locked": True}, ask=ask)
+    return Document.SAVE_UNCHANGED
 
 
 def _save_review_work(
     repo: Path, run_path: Path, run: dict, assessments: list[dict], notes: str, *, ask=None
-) -> None:
+) -> str:
     """Save decisions and notes on the review. This does not write a report."""
     from studio.review.impl.items import (
         apply_assessment_decisions,
@@ -222,7 +220,7 @@ def _save_review_work(
     if assessments:
         items = apply_assessment_decisions(items, assessments, run)
     text = notes.strip() if isinstance(notes, str) else ""
-    write_items(path, items, marker={"notes": text, "work_saved": True}, ask=ask)
+    return write_items(path, items, marker={"notes": text, "work_saved": True}, ask=ask)
 
 
 def _refused_review(repo_id: str, result: str, text: str) -> str:
@@ -339,26 +337,23 @@ def _save_review_decision(ws: Workspace, form: dict) -> str | bytes:
     )
     from studio.review.impl.items import items_ask_from_form
 
-    before_report = path.read_bytes() if path.is_file() else b""
-    save_report_update(
+    _updated, report_outcome = save_report_update(
         path,
         decision=(form.get("decision") or [""])[0],
         assessments=assessments,
         ask=items_ask_from_form(form),
     )
-    if report_write_needs_ask(path, before_report, form):
+    if report_write_needs_ask(report_outcome):
         return report_upgrade_ask_html(form, "/review")
-    if report_upgrade_stopped(path, before_report, form):
+    if report_upgrade_stopped(report_outcome):
         return (
             f"/review?repo={quote(repo_id, safe='')}&report={quote(report_path, safe='')}"
         )
     if assessments:
         from studio.review.impl.items import items_home, items_upgrade_ask_html, items_write_needs_ask
 
-        items_path = items_home(repo, path)
-        before_items = items_path.read_bytes() if items_path.is_file() else b""
-        _sync_item_decisions(repo, path, assessments, ask=items_ask_from_form(form))
-        if items_write_needs_ask(items_path, before_items, form):
+        items_outcome = _sync_item_decisions(repo, path, assessments, ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/review")
     return (
         f"/review?repo={quote(repo_id, safe='')}&saved=1"
@@ -394,8 +389,7 @@ def _sign_review(ws: Workspace, form: dict) -> str | bytes:
         )
         from studio.review.impl.items import items_ask_from_form
 
-        before_report = Path(report_path).read_bytes()
-        save_report_signature(
+        _sealed, report_outcome = save_report_signature(
             Path(report_path),
             name=name,
             private_key=private,
@@ -407,9 +401,9 @@ def _sign_review(ws: Workspace, form: dict) -> str | bytes:
             ask=_claim_ask_from_form(form),
             report_ask=items_ask_from_form(form),
         )
-        if report_write_needs_ask(Path(report_path), before_report, form):
+        if report_write_needs_ask(report_outcome):
             return report_upgrade_ask_html(form, "/review/sign")
-        if report_upgrade_stopped(Path(report_path), before_report, form):
+        if report_upgrade_stopped(report_outcome):
             return (
                 f"/review?repo={quote(repo_id, safe='')}&report={quote(report_path, safe='')}"
             )
@@ -466,7 +460,7 @@ def _workspace_items(repo: Path, report_path: Path) -> list[dict] | None:
     return load_items(items_path)
 
 
-def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict], *, ask=None) -> None:
+def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict], *, ask=None) -> str:
     from common.jsonio import read_json
     from common.store import load_run_result
     from common.validate import load_curbpack
@@ -487,17 +481,21 @@ def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict],
         items_path = _items_home(repo, report_path)
         if items_path.is_file():
             loaded = load_run_result(report_path.parent / "run-result.json")
-            write_items(
+            return write_items(
                 items_path,
                 apply_assessment_decisions(load_items(items_path), assessments, loaded),
                 ask=ask,
             )
-        return
+        from models.pydantic.base import Document
+
+        return Document.SAVE_UNCHANGED
     report = load_report(report_path)
     config = load_curbpack(repo / "curbpack.json")
     folder = results_dir(repo, config)
+    from models.pydantic.base import Document
+
     if not folder.is_dir():
-        return
+        return Document.SAVE_UNCHANGED
     for path in sorted(folder.glob("run-result_*.json")):
         try:
             loaded = load_run_result(path)
@@ -507,13 +505,13 @@ def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict],
             continue
         items_path = workspace_items_path(studio_temp_dir(repo), path.name)
         if not items_path.is_file():
-            return
-        write_items(
+            return Document.SAVE_UNCHANGED
+        return write_items(
             items_path,
             apply_assessment_decisions(load_items(items_path), assessments, loaded),
             ask=ask,
         )
-        return
+    return Document.SAVE_UNCHANGED
 
 
 def _source_items_path(repo: Path, source: str) -> Path:
@@ -572,10 +570,8 @@ def _remediate(ws: Workspace, form: dict) -> str | bytes:
         )
 
         claims_dir = repo_claims_dir(repo)
-        claim_path = claims_dir / f"{claim_id}.json"
-        before = claim_path.read_bytes() if claim_path.is_file() else b""
-        retire_live_check(claims_dir, claim_id, digest, ask=_claim_ask_from_form(form))
-        if claim_write_needs_ask(claim_path, before, form):
+        claim_outcome = retire_live_check(claims_dir, claim_id, digest, ask=_claim_ask_from_form(form))
+        if claim_write_needs_ask(claim_outcome):
             return claim_upgrade_ask_html(form, "/review/remediate")
         note = text.strip() or "Retired."
         updated = mark_retired(
@@ -587,9 +583,8 @@ def _remediate(ws: Workspace, form: dict) -> str | bytes:
         )
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    before_items = items_path.read_bytes() if items_path.is_file() else b""
-    write_items(items_path, updated, ask=items_ask_from_form(form))
-    if items_write_needs_ask(items_path, before_items, form):
+    items_outcome = write_items(items_path, updated, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/remediate")
     mode = "remediation"
     source_name = Path(source).name
@@ -615,9 +610,8 @@ def _recheck(ws: Workspace, form: dict) -> str | bytes:
     _require_open_remediation(items_path)
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    before_items = items_path.read_bytes() if items_path.is_file() else b""
-    regress_remediation(repo, source, ask=items_ask_from_form(form))
-    if items_write_needs_ask(items_path, before_items, form):
+    items_outcome = regress_remediation(repo, source, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/recheck")
     source_name = Path(source).name
     target = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
@@ -646,34 +640,18 @@ def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
             claim_upgrade_ask_html,
         )
 
-        from studio.review.impl.items import read_items_document
-
-        document = read_items_document(items_path)
-        snapshot = document.get("studio_snapshot") if isinstance(document, dict) else None
-        claim_file = None
-        before = b""
-        if isinstance(snapshot, dict):
-            relative = Path(str(snapshot.get("claim_file") or ""))
-            claim_file = (repo / relative).resolve()
-            before = claim_file.read_bytes() if claim_file.is_file() else b""
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
+        from studio.claim.claims_model import claim_write_needs_ask
 
-        before_items = items_path.read_bytes() if items_path.is_file() else b""
-        rollback_pending(
+        rollback_outcome = rollback_pending(
             items_path,
             repo,
             ask=_claim_ask_from_form(form),
             items_ask=items_ask_from_form(form),
         )
-        if (
-            claim_file is not None
-            and before
-            and claim_file.is_file()
-            and claim_file.read_bytes() == before
-            and not _claim_save_declined(form)
-        ):
+        if claim_write_needs_ask(rollback_outcome):
             return claim_upgrade_ask_html(form, "/review/outside")
-        if items_write_needs_ask(items_path, before_items, form):
+        if items_write_needs_ask(rollback_outcome):
             return items_upgrade_ask_html(form, "/review/outside")
     else:
         from studio.review.impl.items import read_items_document
@@ -687,14 +665,13 @@ def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
             raise ModelError("remediation", "outside", "a check inside this repository")
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-        before_items = items_path.read_bytes() if items_path.is_file() else b""
-        accept_pending(
+        items_outcome = accept_pending(
             items_path,
             _load_compared_run(Path(source)),
             load_run_result(run_path),
             ask=items_ask_from_form(form),
         )
-        if items_write_needs_ask(items_path, before_items, form):
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/review/outside")
     source_name = Path(source).name
     target = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
@@ -860,9 +837,8 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str | bytes:
         claim_write_needs_ask,
     )
 
-    before = claim_file.read_bytes() if claim_file.is_file() else b""
-    write_claim(claims_dir, sealed, ask=_claim_ask_from_form(form))
-    if claim_write_needs_ask(claim_file, before, form):
+    claim_outcome = write_claim(claims_dir, sealed, ask=_claim_ask_from_form(form))
+    if claim_write_needs_ask(claim_outcome):
         return claim_upgrade_ask_html(form, "/review/find")
     note = f"{old} -> {chosen}"
     current = list(items)
@@ -880,15 +856,13 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str | bytes:
         current = moved
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    before_items = items_path.read_bytes() if items_path.is_file() else b""
-    write_items(items_path, current, ask=items_ask_from_form(form))
-    if items_write_needs_ask(items_path, before_items, form):
+    items_outcome = write_items(items_path, current, ask=items_ask_from_form(form))
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/find")
     from studio.check.check_model import regress_remediation
 
-    before_recheck = items_path.read_bytes() if items_path.is_file() else b""
-    regress_remediation(repo, source, ask=items_ask_from_form(form))
-    if items_write_needs_ask(items_path, before_recheck, form):
+    recheck_outcome = regress_remediation(repo, source, ask=items_ask_from_form(form))
+    if items_write_needs_ask(recheck_outcome):
         return items_upgrade_ask_html(form, "/review/find")
     source_name = Path(source).name
     target_field = "report" if source_name == "review-report.json" or source_name.startswith("review-report_") else "result"
@@ -1077,14 +1051,13 @@ def _revoke_remedy(repo_id: str, source: str, items_path: Path, form: dict) -> s
     rows.append({"report": active.name if active is not None else "", "name": name, "at": _now()})
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    before_items = items_path.read_bytes()
-    write_items(
+    items_outcome = write_items(
         items_path,
         load_items(items_path),
         marker={"remedy_locked": None, "remedy_revoked": rows},
         ask=items_ask_from_form(form),
     )
-    if items_write_needs_ask(items_path, before_items, form):
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/remedy")
     field = "report" if (form.get("report") or [""])[0] else "result"
     return (
@@ -1121,14 +1094,13 @@ def _create_remedy(ws: Workspace, form: dict) -> str | bytes:
     if action == "save":
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-        before_items = items_path.read_bytes()
-        write_items(
+        items_outcome = write_items(
             items_path,
             load_items(items_path),
             marker=_remedy_save_marker(form),
             ask=items_ask_from_form(form),
         )
-        if items_write_needs_ask(items_path, before_items, form):
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, "/review/remedy")
         field = "report" if (form.get("report") or [""])[0] else "result"
         return (
@@ -1162,18 +1134,17 @@ def _create_remedy(ws: Workspace, form: dict) -> str | bytes:
     run = _remedy_source_run(directory)
     from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-    before_items = items_path.read_bytes()
-    write_items(
+    items_outcome = write_items(
         items_path,
         load_items(items_path),
         marker={"remedy": True, "remedy_locked": True, "remedy_notes": notes or None},
         ask=items_ask_from_form(form),
     )
-    if items_write_needs_ask(items_path, before_items, form):
+    if items_write_needs_ask(items_outcome):
         return items_upgrade_ask_html(form, "/review/remedy")
     from studio.review.impl.items import items_upgrade_stopped
 
-    if items_upgrade_stopped(items_path, before_items, form):
+    if items_upgrade_stopped(items_outcome):
         field = "report" if (form.get("report") or [""])[0] else "result"
         return (
             f"/review?repo={quote(repo_id, safe='')}&mode=remediation"

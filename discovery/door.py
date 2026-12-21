@@ -137,7 +137,7 @@ def selected_pack_requirements(repo: Path, pack_id: str, config: dict) -> list[d
     return [item for item in requirements if item.get("id") not in excluded]
 
 
-def save_directory_fields(repo: Path, *, ask=None, **fields: str) -> None:
+def save_directory_fields(repo: Path, *, ask=None, **fields: str) -> str:
     unknown = sorted(set(fields) - set(_PATH_FIELDS))
     if unknown:
         raise ModelError("curbpack.json", unknown[0], f"one of {list(_PATH_FIELDS)}")
@@ -147,4 +147,4 @@ def save_directory_fields(repo: Path, *, ask=None, **fields: str) -> None:
     current = load_curbpack(path)
     document = dict(current)
     document.update(fields)
-    save_curbpack(path, document, ask=ask)
+    return save_curbpack(path, document, ask=ask)

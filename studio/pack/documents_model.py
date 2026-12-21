@@ -259,14 +259,13 @@ def _save_curbpack(ws: Workspace, form: dict) -> str:
     set_open_repo(ws.root, repo_id)
     if (form.get("action") or [""])[0].strip() == "save":
         repo = _registered_repo_path(ws, repo_id)
-        path = repo / "curbpack.json"
-        before = path.read_bytes() if path.is_file() else b""
         ask = None
         if document_base._ASK is None:
             ask = _upgrade_ask_from_form(form)
-        _save_curbpack_form(repo, form, ask=ask)
-        wrote = path.is_file() and path.read_bytes() != before
-        if before and not wrote and not _curbpack_save_declined(form):
+        outcome = _save_curbpack_form(repo, form, ask=ask)
+        from models.pydantic.base import Document
+
+        if outcome == Document.SAVE_NEEDS_ASK:
             asked = {
                 "repo": repo_id,
                 "upgrade_ask": "1",
@@ -285,7 +284,7 @@ def _save_curbpack(ws: Workspace, form: dict) -> str:
     return f"/requirements?repo={quote(repo_id)}"
 
 
-def _save_curbpack_form(repo: Path, form: dict, *, ask=None) -> None:
+def _save_curbpack_form(repo: Path, form: dict, *, ask=None) -> str:
     from common.validate import load_curbpack, save_curbpack
 
     packs = [
@@ -322,7 +321,7 @@ def _save_curbpack_form(repo: Path, form: dict, *, ask=None) -> None:
     if exclude:
         document["exclude_requirements"] = exclude
         document.pop("requirements", None)
-    save_curbpack(path, document, ask=ask)
+    return save_curbpack(path, document, ask=ask)
 
 
 def _save_pack_document(ws: Workspace, form: dict) -> str:
@@ -438,14 +437,13 @@ def _add_pack_to_repo(
         packs.append(pack_id)
         from models.pydantic import base as document_base
 
-        path = repo / "curbpack.json"
-        before = path.read_bytes() if path.is_file() else b""
         ask = None
         if document_base._ASK is None:
             ask = _upgrade_ask_from_form(form or {})
-        _write_curbpack(repo, packs, ask=ask)
-        wrote = path.is_file() and path.read_bytes() != before
-        if before and not wrote:
+        outcome = _write_curbpack(repo, packs, ask=ask)
+        from models.pydantic.base import Document
+
+        if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
             return False
     pack_dir.mkdir(parents=True, exist_ok=True)
     model = Pack.model_validate(Pack._shape(checked_pack, sealed=False))
@@ -503,8 +501,10 @@ def _update_pack_info(
     ask = None
     if document_base._ASK is None:
         ask = _upgrade_ask_from_form(form or {})
-    pack.save(ask=ask)
-    return not pack.dirty
+    from models.pydantic.base import Document
+
+    outcome = pack.save(ask=ask)
+    return outcome in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}
 
 
 def _upgrade_ask_from_form(form: dict):

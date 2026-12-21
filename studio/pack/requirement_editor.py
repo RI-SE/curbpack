@@ -299,10 +299,8 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
             raise
         return f"/requirements/requirement/{quote(requirement_id, safe='')}?saved=1"
     edited = apply_edits(requirement, _edits_from_form(requirement, form))
-    path = directory / f"{requirement_id}.json"
-    before = path.read_bytes() if path.is_file() else b""
     unchanged = edited == requirement
-    save_working_requirement(
+    outcome = save_working_requirement(
         directory,
         edited,
         expected_digest=(form.get("expected_digest") or [""])[0],
@@ -316,9 +314,9 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
             kept.append(f"{key}={quote(value, safe='')}")
     if kept:
         extra = f"{extra}&{'&'.join(kept)}" if extra else "&".join(kept)
-    wrote = path.is_file() and path.read_bytes() != before
-    declined = _upgrade_save_declined(form)
-    if not wrote and not declined and not unchanged:
+    from models.pydantic.base import Document
+
+    if outcome == Document.SAVE_NEEDS_ASK and not unchanged:
         from studio.pack.pages import editor_page
 
         asked = {
@@ -328,7 +326,7 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
         }
         asked["upgrade_ask"] = ["1"]
         return editor_page(_editor_model(ws, requirement_id, asked))
-    if not wrote:
+    if outcome != Document.SAVE_WROTE:
         suffix = f"?{extra}" if extra else ""
         return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&saved=1" if extra else "?saved=1"
@@ -430,18 +428,16 @@ def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str | b
         signed = approve_working_copy(requirement, name=name, private_key=private, at=_now())
     else:
         signed = publish_requirement(requirement, name=name, private_key=private, at=_now())
-    path = directory / f"{requirement_id}.json"
-    before = path.read_bytes() if path.is_file() else b""
-    save_working_requirement(
+    outcome = save_working_requirement(
         directory,
         signed,
         expected_digest=(form.get("expected_digest") or [""])[0],
         ask=_requirement_ask_from_form(form),
     )
     extra = _pack_query(form)
-    wrote = path.is_file() and path.read_bytes() != before
-    declined = _upgrade_save_declined(form)
-    if not wrote and not declined:
+    from models.pydantic.base import Document
+
+    if outcome == Document.SAVE_NEEDS_ASK:
         from studio.pack.pages import editor_page
 
         asked = {
@@ -452,7 +448,7 @@ def _sign_requirement(ws: Workspace, requirement_id: str, form: dict) -> str | b
         asked["upgrade_ask"] = ["1"]
         asked["sign_ask"] = ["1"]
         return editor_page(_editor_model(ws, requirement_id, asked))
-    if not wrote:
+    if outcome != Document.SAVE_WROTE:
         suffix = f"?{extra}" if extra else ""
         return f"/requirements/requirement/{requirement_id}{suffix}"
     suffix = f"?{extra}&signed=1" if extra else "?signed=1"

@@ -228,42 +228,20 @@ def validate_report(obj: object) -> dict:
     return obj
 
 
-def _review_report_fields(document: dict) -> dict:
-    return {key: value for key, value in document.items() if key != "format_version"}
-
-
-def write_report(path: Path, report: dict, *, ask=None) -> None:
-    """Write a review report through ReviewReport. An unchanged file is left alone."""
+def write_report(path: Path, report: dict, *, ask=None) -> str:
+    """Write a review report through ReviewReport. Returns the Document.save result."""
     from models.pydantic.review_report import ReviewReport
 
     checked = validate_report(report)
     path = Path(path)
-    if path.is_file():
-        model, _read_version, _current_version = read_review_report(path)
-        if _review_report_fields(model.model_dump()) == _review_report_fields(checked):
-            return
-        for name in ReviewReport.model_fields:
-            if name in {"format_version", "signed"}:
-                continue
-            if name in checked:
-                setattr(model, name, checked[name])
-            elif name in model.model_fields_set:
-                setattr(model, name, None)
-                model.model_fields_set.discard(name)
-        saved_signed = ReviewReport.saved_object(path).get("signed")
-        if "signed" in checked and checked.get("signed") != saved_signed:
-            model.signed = checked["signed"]
-        elif model.signed is not None:
-            model.signed = None
-            model.model_fields_set.discard("signed")
-        model.save(ask=ask)
-        return
     shaped = ReviewReport._shape(checked, sealed=False)
-    model = ReviewReport.model_validate(shaped)
-    model._set_private("_dirty", True)
-    model._set_private("_upgraded", False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    model.save(path)
+    return ReviewReport.write_mapping(
+        path,
+        shaped,
+        ask=ask,
+        loader=lambda: ReviewReport.from_file(path),
+        signed_aware=True,
+    )
 
 
 def read_review_report(path: Path):
@@ -297,21 +275,17 @@ def report_file_still_older(path: Path) -> bool:
     return bool(model.upgraded)
 
 
-def report_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
-    from studio.review.impl.items import items_save_declined
+def report_write_needs_ask(outcome: str) -> bool:
+    from models.pydantic.base import Document
 
-    if not before or not path.is_file() or path.read_bytes() != before:
-        return False
-    if items_save_declined(form):
-        return False
-    return report_file_still_older(path)
+    return outcome == Document.SAVE_NEEDS_ASK
 
 
-def report_upgrade_stopped(path: Path, before: bytes, form: dict) -> bool:
-    """True when a dirty upgraded review-report save did not write."""
-    if not before or not path.is_file() or path.read_bytes() != before:
-        return False
-    return report_file_still_older(path)
+def report_upgrade_stopped(outcome: str) -> bool:
+    """True when a dirty upgraded review-report save was declined."""
+    from models.pydantic.base import Document
+
+    return outcome == Document.SAVE_DECLINED
 
 
 def report_upgrade_ask_html(form: dict, action: str) -> bytes:

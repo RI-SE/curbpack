@@ -76,15 +76,12 @@ def _save_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
     edited = apply_edits(current, edits_for_requirement(current, form))
     from studio.pack.requirement_editor import _requirement_ask_from_form
 
-    before = path.read_bytes()
-    save_requirement(ws.pack, edited, ask=_requirement_ask_from_form(form))
-    from studio.pack.requirement_editor import _upgrade_save_declined
+    from models.pydantic.base import Document
 
-    wrote = path.read_bytes() != before
-    declined = _upgrade_save_declined(form)
-    if not wrote and edited != current and declined:
+    outcome = save_requirement(ws.pack, edited, ask=_requirement_ask_from_form(form))
+    if outcome == Document.SAVE_DECLINED and edited != current:
         return "/requirement"
-    if not wrote and edited != current:
+    if outcome == Document.SAVE_NEEDS_ASK and edited != current:
         asked = {
             key: list(values)
             for key, values in form.items()
@@ -105,17 +102,14 @@ def _publish_demo_requirement(ws: Workspace, form: dict) -> str | bytes:
     published = publish_requirement(current, name=name, private_key=private, at=_now())
     from studio.pack.requirement_editor import _requirement_ask_from_form
 
-    before = path.read_bytes()
-    save_requirement(
+    from models.pydantic.base import Document
+
+    outcome = save_requirement(
         ws.pack, published, published=True, ask=_requirement_ask_from_form(form)
     )
-    from studio.pack.requirement_editor import _upgrade_save_declined
-
-    wrote = path.read_bytes() != before
-    declined = _upgrade_save_declined(form)
-    if not wrote and declined:
+    if outcome == Document.SAVE_DECLINED:
         return "/requirement"
-    if not wrote:
+    if outcome != Document.SAVE_WROTE:
         asked = {
             key: list(values)
             for key, values in form.items()
@@ -139,10 +133,10 @@ def _seal_demo_pack(ws: Workspace, form: dict) -> str:
             "a prepared sample under packs/cra-baseline/ "
             "(use Prepare sample workspace on the cover)",
         )
-    path = ws.pack / "pack.json"
-    before = path.read_bytes()
-    seal_pack_directory(ws.pack, name=name, private_key=private, at=_now())
-    if path.read_bytes() == before:
+    from models.pydantic.base import Document
+
+    outcome = seal_pack_directory(ws.pack, name=name, private_key=private, at=_now())
+    if outcome not in {Document.SAVE_WROTE, Document.SAVE_UNCHANGED}:
         raise ModelError(
             "pack",
             "upgrade",

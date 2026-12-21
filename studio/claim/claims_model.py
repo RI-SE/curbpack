@@ -292,32 +292,29 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         query = parse_qs(urlparse(return_to).query)
         source = (query.get("report") or query.get("result") or [""])[0]
     items_path = items_home(repo, Path(source)) if source else None
-    before_items = items_path.read_bytes() if items_path is not None and items_path.is_file() else b""
     if items_path is not None and items_path.is_file():
         from studio.review.impl.items import items_ask_from_form, items_upgrade_ask_html, items_write_needs_ask
 
-        remember_studio_edit(
+        items_outcome = remember_studio_edit(
             items_path,
             claim,
             claim_file_relative(repo, directory, claim_id),
             {"claim_id": claim_id, "check": "binding"},
             ask=items_ask_from_form(form),
         )
-        if items_write_needs_ask(items_path, before_items, form):
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
-    path = directory / f"{claim_id}.json"
-    before = path.read_bytes() if path.is_file() else b""
-    write_claim(directory, updated, ask=_claim_ask_from_form(form))
-    wrote = path.is_file() and path.read_bytes() != before
-    declined = _claim_save_declined(form)
-    if before and not wrote and not declined:
+    from models.pydantic.base import Document
+
+    claim_outcome = write_claim(directory, updated, ask=_claim_ask_from_form(form))
+    if claim_outcome == Document.SAVE_NEEDS_ASK:
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/rebind")
-    if before and not wrote:
+    if claim_outcome == Document.SAVE_DECLINED:
         return _claims_redirect(form, f"requirement_id={requirement_id}")
     matched = updated.get("requirement_digest") == version_digest(requirement)
     from studio.review.impl.items import items_ask_from_form
 
-    record_rebind(
+    items_outcome = record_rebind(
         repo,
         return_to,
         claim_id,
@@ -329,12 +326,11 @@ def _rebind_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     if items_path is not None and items_path.is_file():
         from studio.review.impl.items import items_upgrade_ask_html, items_write_needs_ask
 
-        before_after = items_path.read_bytes()
         if source:
             from studio.check.check_model import regress_remediation
 
-            regress_remediation(repo, source, ask=items_ask_from_form(form))
-        if items_write_needs_ask(items_path, before_after, form):
+            items_outcome = regress_remediation(repo, source, ask=items_ask_from_form(form))
+        if items_write_needs_ask(items_outcome):
             return items_upgrade_ask_html(form, f"/claims/{claim_id}/rebind")
     elif source:
         from studio.check.check_model import regress_remediation
@@ -408,11 +404,10 @@ def _claim_save_declined(form: dict) -> bool:
     )[0].strip() == "1"
 
 
-def claim_write_needs_ask(path: Path, before: bytes, form: dict) -> bool:
-    if not before or not path.is_file():
-        return False
-    wrote = path.read_bytes() != before
-    return not wrote and not _claim_save_declined(form)
+def claim_write_needs_ask(outcome: str) -> bool:
+    from models.pydantic.base import Document
+
+    return outcome == Document.SAVE_NEEDS_ASK
 
 
 def claim_upgrade_ask_html(form: dict, action: str) -> bytes:
@@ -449,7 +444,6 @@ def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     claim = read_claim(path)
     had_signed = isinstance(claim.get("signed"), dict)
     before_digest = version_digest(claim)
-    before = path.read_bytes()
     updated = rebind_from_fields(
         claim,
         source=(form.get("source") or [""])[0],
@@ -458,14 +452,13 @@ def _update_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
         severity=(form.get("severity") or [""])[0],
         description=(form.get("description") or [""])[0],
     )
-    write_claim(directory, updated, ask=_claim_ask_from_form(form))
-    wrote = path.is_file() and path.read_bytes() != before
-    declined = _claim_save_declined(form)
-    unchanged = before_digest == version_digest(updated)
-    if not wrote and not declined and not unchanged:
+    from models.pydantic.base import Document
+
+    outcome = write_claim(directory, updated, ask=_claim_ask_from_form(form))
+    if outcome == Document.SAVE_NEEDS_ASK:
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}")
     flag = "cleared=1" if had_signed and "signed" not in updated else "saved=1"
-    if not wrote and declined:
+    if outcome == Document.SAVE_DECLINED:
         return _claims_redirect(form, f"requirement_id={updated.get('requirement_id', '')}")
     return _claims_redirect(
         form,
@@ -485,13 +478,12 @@ def _sign_claim(ws: Workspace, claim_id: str, form: dict) -> str | bytes:
     to_seal = dict(claim)
     to_seal["format_version"] = 1
     sealed = sign_claim(to_seal, name=name, private_key=private, at=_now())
-    before = path.read_bytes()
-    write_claim(directory, sealed, ask=_claim_ask_from_form(form))
-    wrote = path.is_file() and path.read_bytes() != before
-    declined = _claim_save_declined(form)
-    if not wrote and not declined:
+    from models.pydantic.base import Document
+
+    outcome = write_claim(directory, sealed, ask=_claim_ask_from_form(form))
+    if outcome == Document.SAVE_NEEDS_ASK:
         return _claim_upgrade_ask_page(ws, form, f"/claims/{claim_id}/sign")
-    if not wrote:
+    if outcome != Document.SAVE_WROTE:
         return _claims_redirect(
             form,
             f"requirement_id={claim.get('requirement_id', '')}",

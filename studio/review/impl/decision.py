@@ -39,8 +39,8 @@ def save_report_update(
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     updated = record_review_update(load_report(path), decision=decision, assessments=assessments)
-    write_report(path, updated, ask=ask)
-    return updated
+    outcome = write_report(path, updated, ask=ask)
+    return updated, outcome
 
 
 def save_report_signature(
@@ -55,7 +55,7 @@ def save_report_signature(
     items: list[dict] | None = None,
     ask=None,
     report_ask=None,
-) -> dict:
+) -> tuple:
     if not path.is_file():
         raise ModelError("review report", "path", "a saved report; create a report first")
     current = load_report(path)
@@ -73,7 +73,9 @@ def save_report_signature(
                 at=at,
                 ask=ask,
             )
-            return current
+            from models.pydantic.base import Document
+
+            return current, Document.SAVE_UNCHANGED
         _reject_if_signed(current)
     if assessments is not None:
         current = record_assessments(current, assessments)
@@ -97,10 +99,10 @@ def save_report_signature(
             raise ModelError("review report", "claims", "the Claims directory")
         refuse_conflicts(current, claims_dir, trust or {})
     sealed = sign_report(current, name=name, private_key=private_key, at=at)
-    write_report(path, sealed, ask=report_ask)
+    outcome = write_report(path, sealed, ask=report_ask)
     stored = load_report(path)
     if not isinstance(stored.get("signed"), dict):
-        return current
+        return current, outcome
     if sealed_items is not None:
         from studio.review.impl.items import report_items_path, save_review_items
 
@@ -115,7 +117,7 @@ def save_report_signature(
             at=at,
             ask=ask,
         )
-    return sealed
+    return sealed, outcome
 
 
 def record_review_update(report: dict, *, decision: str, assessments: list[dict] | None) -> dict:
