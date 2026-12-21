@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-20: nested change was already covered by the object rule; run the approved plan |
 | Current task | Task 9 — RemedyReport |
 | Last completed task | Task 9 — RemedyReport |
 | Last verified tests | python3 -m unittest tests.test_gen01_remedy_report tests.test_gen01_review_report tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_chain tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_vr00_signature — Ran 188 tests in 24.114s, OK. python3 -m unittest tests.test_remedy_report tests.test_review_flow tests.test_review_items tests.test_check_rounds tests.test_arch02_remaining_docs tests.test_fmt01_load — Ran 81 tests in 4.436s, OK. make test — Summary: 1106 PASS, 0 FAIL. |
-| Last checkpoint commit | d60cf4819ea48c8895dddff1f61ec49b2b57cba2 |
+| Last checkpoint commit | a3b0a787836b431307515e770431b58e86985b4a |
 | RED commit | d60cf4819ea48c8895dddff1f61ec49b2b57cba2 |
 | Locked tests | tests/test_gen01_remedy_report.py |
 | Test model | Grok 4.7 |
@@ -25,7 +25,7 @@
 | Requirements | GEN1-R01, GEN1-R02, GEN1-R03, GEN1-R04 on the story. No docs/req document. |
 | Packs v2 | docs/reference/packs2.md. Absent format_version means version 0. Present stored value is only integer 1. A JSON boolean is not an integer. A stored format_version is part of the version digest of the saved representation. A saved file that lacks the key is hashed as saved. signed.signature stays out of its own digest. No new field. |
 | Blockers | None |
-| **Exact next action** | Commit Task 9 GREEN, then close GEN-01. |
+| **Exact next action** | No further implementation step remains. GEN-01 is done. |
 
 ## Current behavior
 
@@ -366,3 +366,5 @@ Work is one class at a time. Task 1 puts the shared load, path, setters, and sav
 - **2026-12-21 / Task 9 planted fault:** `read_remedy_report` cleared `_load_path` after `RemedyReport.from_file`. `python3 -m unittest tests.test_gen01_remedy_report.Gen01RemedyReportTest.test_read_remedy_report_loads_through_remedy_report_and_keeps_the_path -v` — FAIL: `AssertionError: None != PosixPath(...)`. Restored. `python3 -m unittest tests.test_gen01_remedy_report -v` — Ran 12 tests in 1.175s, OK.
 - **2026-12-21 / Task 9 review:** First GREEN review found Sign Off saved a newest-format remedy whose seal did not verify, and a changed signed remedy could keep the old `signed` block. Sign Off now stamps `format_version` 1 and re-seals before save. `save_remedy_report` keeps `signed` only when the incoming seal is a new block. Directed checks: Studio Sign Off wrote `format_version` first and `read_signature(..., what="remedy report")` returned verifiable true; a notes change of a signed version-0 remedy saved with no `signed` block. Directed re-review: both findings fixed; Ready to merge Yes. Advisory leftovers: report-mode open of a rejected mapped remedy returns HTTP 400; copied Document load methods; stored version inferred from `upgraded`; unused `read_json` import in `studio/review/model.py`.
 - **2026-12-21 / Task 9 validation:** `python3 -m unittest tests.test_gen01_remedy_report tests.test_gen01_review_report tests.test_gen01_review_items tests.test_gen01_run_result tests.test_gen01_curbpack tests.test_gen01_claim tests.test_gen01_requirement tests.test_gen01_pack tests.test_gen01_document tests.test_fmt01_load tests.test_fmt01_chain tests.test_fmt01_prompt tests.test_vr00_pack_seal tests.test_vr00_signature` — Ran 188 tests in 24.114s, OK. `python3 -m unittest tests.test_remedy_report tests.test_review_flow tests.test_review_items tests.test_check_rounds tests.test_arch02_remaining_docs tests.test_fmt01_load` — Ran 81 tests in 4.436s, OK. `make test` — Summary: 1106 PASS, 0 FAIL.
+- **2026-12-21 / Task 9 green commit:** `a3b0a787836b431307515e770431b58e86985b4a`. `python3 scripts/check_story_plan.py GEN-01 --phase checkpoint` — OK.
+- **2026-12-21 / GEN-01 done:** All eight classes are the only reader and the only writer of their files. Opening does not ask or write. Unchanged save does not write. Dirty upgraded save asks. `make test` — Summary: 1106 PASS, 0 FAIL. No further implementation step remains.
