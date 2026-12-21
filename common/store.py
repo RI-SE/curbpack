@@ -116,10 +116,35 @@ def load_requirement(path: Path, *, published: bool = False) -> dict:
     return model.model_dump()
 
 
+def _pack_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
 def save_pack(directory: Path, pack: dict, *, sealed: bool = False) -> Path:
+    """Write pack.json through Pack. An unchanged file is left alone."""
+    from models.pydantic.pack import Pack
+
     checked = validate_pack(pack, sealed=sealed)
     path = directory / "pack.json"
-    write_json(path, stamp_saved_document(checked))
+    if path.is_file():
+        model, _read_version, _current_version = read_pack(path, sealed=sealed)
+        if _pack_fields(model.model_dump()) == _pack_fields(checked):
+            return path
+        for name in Pack.model_fields:
+            if name == "format_version":
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        model.save()
+        return path
+    shaped = Pack._shape(checked, sealed=sealed)
+    model = Pack.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
     return path
 
 
@@ -131,12 +156,8 @@ def read_pack(path: Path, *, sealed: bool = False):
     """
     from models.pydantic.pack import Pack
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("pack", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    validate_pack(raw, sealed=sealed)
-    model = Pack._load(raw, sealed=sealed)
+    model = Pack.from_file(path, sealed=sealed)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 

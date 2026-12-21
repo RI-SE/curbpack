@@ -80,8 +80,12 @@ def _editor_model(ws: Workspace, requirement_id: str, query: dict) -> dict:
             },
         ),
         "requirement": requirement,
-        "expected_digest": version_digest(requirement),
-        "reading": read_signature(requirement, trust, what="requirement"),
+        "expected_digest": version_digest(read_json(directory / f"{requirement_id}.json")),
+        "reading": read_signature(
+            read_json(directory / f"{requirement_id}.json"),
+            trust,
+            what="requirement",
+        ),
         "seal": read_pack_seal(directory, trust),
         "pack_version": pack.get("version"),
         "pack_id": pack.get("id"),
@@ -203,7 +207,7 @@ def _save_requirement_form(ws: Workspace, requirement_id: str, form: dict) -> st
                 cancel = f"{cancel}?{query}"
             return ownership_confirmation_page(requirement_id, form, cancel)
         expected = (form.get("expected_digest") or [""])[0]
-        if version_digest(requirement) != expected:
+        if version_digest(read_json(directory / f"{requirement_id}.json")) != expected:
             raise ModelError(
                 f"requirement {requirement_id}",
                 "version",

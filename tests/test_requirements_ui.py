@@ -707,6 +707,7 @@ class RepoPackSectionsTest(unittest.TestCase):
                         "name": "House Policy Example",
                         "official_name": "CRA",
                         "url": xml_url,
+                        "upgrade": "1",
                     },
                 )
                 saved = json.loads((house / "pack.json").read_text(encoding="utf-8"))

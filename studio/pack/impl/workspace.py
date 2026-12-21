@@ -309,7 +309,9 @@ def export_pack(copy_dir: Path, destination: Path, *, overwrite: bool = False) -
     if not destination.is_dir():
         raise ModelError("export", "destination", "an existing directory")
     try:
-        raw = read_json(copy_dir / "pack.json")
+        raw = load_pack(copy_dir / "pack.json")
+    except ModelError:
+        raise
     except ValueError as exc:
         raise ModelError("export", "pack.json", "valid JSON") from exc
     raw_id = raw.get("id") if isinstance(raw, dict) else None

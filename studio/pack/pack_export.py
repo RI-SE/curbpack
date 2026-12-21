@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from common.canonical import version_digest
+from common.jsonio import read_json
 from common.errors import ModelError
 from common.keystore import trust_store
 from common.signing import complete_pack_digest, verify_signature
@@ -109,9 +110,14 @@ def _signature_rows(directory: Path, pack: dict, requirements: list, trust: dict
         relative = None
         if repo is not None and isinstance(requirement.get("id"), str):
             relative = (directory.resolve() / f"{requirement['id']}.json").relative_to(repo).as_posix()
+        stored = requirement
+        if isinstance(requirement.get("id"), str):
+            stored_path = directory / f"{requirement['id']}.json"
+            if stored_path.is_file():
+                stored = read_json(stored_path)
         result = verify_signature(
-            version_digest(requirement),
-            requirement.get("signed"),
+            version_digest(stored),
+            stored.get("signed"),
             trust,
             repo=repo,
             paths=[relative] if relative else None,

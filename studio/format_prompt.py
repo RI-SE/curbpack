@@ -154,17 +154,6 @@ def apply_format_upgrade(ws, form: dict) -> str:
             return next_path
         repo = _registered_repo_path(ws, repo_id)
         if kind == "pack":
-            from app.server import _locate_repo_pack
-            from common.store import save_pack
-
-            located = _locate_repo_pack(ws, (form.get("pack") or [""])[0].strip(), repo_id)
-            if located is None:
-                return next_path
-            _repo_id, pack_dir, _listed = located
-            document = _document_to_save(pack_dir / "pack.json", "pack")
-            if document is None:
-                return next_path
-            save_pack(pack_dir, document)
             return next_path
         if kind == "claim":
             from common.store import _safe_id, save_claim

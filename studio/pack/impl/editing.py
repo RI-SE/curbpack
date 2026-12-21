@@ -12,7 +12,7 @@ from pathlib import Path
 
 from common.canonical import pack_directory_digest, version_digest
 from common.errors import ModelError
-from common.jsonio import write_json
+from common.jsonio import read_json, write_json
 from common.signing import read_digest, sign_object, signed_block
 from common.store import (
     CURRENT_FORMAT_VERSION,
@@ -72,8 +72,8 @@ def save_working_requirement(directory: Path, requirement: dict, *, expected_dig
     path = directory / f"{requirement['id']}.json"
     read_version = CURRENT_FORMAT_VERSION
     if path.is_file():
-        existing, read_version, _current = read_requirement(path)
-        if version_digest(existing) != expected_digest:
+        _existing, read_version, _current = read_requirement(path)
+        if version_digest(read_json(path)) != expected_digest:
             raise ModelError(
                 f"requirement {requirement.get('id', '?')}",
                 "version",
@@ -155,19 +155,19 @@ def publish_requirement(requirement: dict, *, name: str, private_key: bytes, at:
 
 def seal_pack_directory(root: Path, *, name: str, private_key: bytes, at: str) -> dict:
     """Sign the pack directory digest and return the sealed pack.json object."""
-    pack = load_pack(root / "pack.json")
-    unsigned = copy.deepcopy(pack)
+    from common.store import read_pack
+
+    pack, _read_version, _current_version = read_pack(root / "pack.json")
+    unsigned = pack.model_dump()
     unsigned.pop("signed", None)
     # Name and time sit in the directory digest. The signature field is cleared
     # while that digest is computed, then written back.
     pending = copy.deepcopy(unsigned)
     pending["signed"] = {"at": at, "name": name, "signature": ""}
-    write_json(root / "pack.json", pending)
-    digest = pack_directory_digest(root)
-    sealed = copy.deepcopy(pending)
-    sealed["signed"] = signed_block(digest, name=name, private_key=private_key, at=at)
-    save_pack(root, sealed, sealed=True)
-    return sealed
+    digest = pack_directory_digest(root, pending)
+    pack.signed = signed_block(digest, name=name, private_key=private_key, at=at)
+    pack.save()
+    return pack.model_dump()
 
 
 def read_pack_seal(root: Path, trust: dict[str, bytes]) -> dict:
