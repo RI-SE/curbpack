@@ -337,7 +337,9 @@ class Gen01PackTest(unittest.TestCase):
         )
         path = repo / "tree" / "packs" / "house-pack" / "0.1.0" / "pack.json"
         self.assertTrue(path.is_file())
-        self.assertEqual(asked, [])
+        # Pack create has no load path. A Pack ask would set can_revert false.
+        # Saving the older curbpack.json that lists the new pack may ask with can_revert true.
+        self.assertFalse(any(not dialog.get("can_revert") for dialog in asked))
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
         self.assertEqual(stored["format_version"], 1)
