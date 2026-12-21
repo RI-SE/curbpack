@@ -815,15 +815,27 @@ def make_handler(ws: Workspace):
                 return
             if path.startswith("/claims/") and path.endswith("/sign"):
                 claim_id = path[len("/claims/") : -len("/sign")]
-                self._redirect(_sign_claim(ws, claim_id, form))
+                outcome = _sign_claim(ws, claim_id, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path.startswith("/claims/") and path.endswith("/rebind"):
                 claim_id = path[len("/claims/") : -len("/rebind")]
-                self._redirect(_rebind_claim(ws, claim_id, form))
+                outcome = _rebind_claim(ws, claim_id, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path.startswith("/claims/"):
                 claim_id = path[len("/claims/") :]
-                self._redirect(_update_claim(ws, claim_id, form))
+                outcome = _update_claim(ws, claim_id, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/scaffold":
                 self._redirect(_write_scaffold(ws, form))
@@ -841,25 +853,45 @@ def make_handler(ws: Workspace):
                 self._send_pdf(body, filename)
                 return
             if path == "/review/compile":
-                self._redirect(_compile_review(ws, form))
+                outcome = _compile_review(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review":
                 self._redirect(_save_review_decision(ws, form))
                 return
             if path == "/review/sign":
-                self._redirect(_sign_review(ws, form))
+                outcome = _sign_review(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/remediate":
-                self._redirect(_remediate(ws, form))
+                outcome = _remediate(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/recheck":
                 self._redirect(_recheck(ws, form))
                 return
             if path == "/review/outside":
-                self._redirect(_ack_outside(ws, form))
+                outcome = _ack_outside(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/find":
-                self._redirect(_adopt_found_file(ws, form))
+                outcome = _adopt_found_file(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             if path == "/review/remedy":
                 self._redirect(_create_remedy(ws, form))

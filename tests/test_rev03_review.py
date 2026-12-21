@@ -651,7 +651,9 @@ class ReviewSealSummaryTest(unittest.TestCase):
             from common.signing import sign_object
 
             private, _public = load_or_create_key(Workspace(workspace).keys, "Ada Reviewer")
-            sealed = sign_object(claim, name="Ada Reviewer", private_key=private, at="2026-10-21T12:00:00Z")
+            to_seal = dict(claim)
+            to_seal["format_version"] = 1
+            sealed = sign_object(to_seal, name="Ada Reviewer", private_key=private, at="2026-10-21T12:00:00Z")
             write_claim(repo / "kept" / "claims", sealed)
             _matching_run(repo, [sealed])
             run_path = next((repo / "runs" / "out").glob("run-result_*.json"))
@@ -719,6 +721,7 @@ class ReviewPathAdapterTest(unittest.TestCase):
                 description="The file is the reviewed evidence.",
             )
             write_claim(repo / "kept" / "claims", claim)
+            claim = _saved_claim(repo, claim)
             run = {
                 "tool": "curbcheck",
                 "tool_version": "0.0.1a",
@@ -829,6 +832,7 @@ class ReviewPathAdapterTest(unittest.TestCase):
                 description="The file is the reviewed evidence.",
             )
             write_claim(repo / "kept" / "claims", claim)
+            claim = _saved_claim(repo, claim)
             run = {
                 "tool": "curbcheck",
                 "tool_version": "0.0.1a",
@@ -990,7 +994,9 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             from common.signing import sign_object
 
             private, _public = load_or_create_key(Workspace(workspace).keys, "Ada Reviewer")
-            sealed = sign_object(claim, name="Ada Reviewer", private_key=private, at="2026-10-21T12:00:00Z")
+            to_seal = dict(claim)
+            to_seal["format_version"] = 1
+            sealed = sign_object(to_seal, name="Ada Reviewer", private_key=private, at="2026-10-21T12:00:00Z")
             write_claim(repo / "kept" / "claims", sealed)
             _matching_run(repo, [sealed])
             run_path = next((repo / "runs" / "out").glob("run-result_*.json"))
@@ -1035,6 +1041,7 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             _pack(repo, "REQ-SHARED")
             claim = _exist_claim("fail-note", "REQ-SHARED", "fail.md")
             write_claim(repo / "kept" / "claims", claim)
+            claim = _saved_claim(repo, claim)
             run = {
                 "tool": "curbcheck",
                 "tool_version": "0.0.1a",
@@ -1680,6 +1687,7 @@ def _report(claim_id: str, decision: str) -> dict:
 
 def _requirement(requirement_id: str) -> dict:
     return {
+        "format_version": 1,
         "id": requirement_id,
         "pack_id": "cra-baseline",
         "namespace": "RISE/CRA baseline",
@@ -1743,15 +1751,25 @@ def _ensure_evidence(repo: Path, claims: list[dict]) -> None:
                     target.write_text(f"{relative}\n", encoding="utf-8")
 
 
+def _saved_claim(repo: Path, claim: dict) -> dict:
+    from common.store import load_claim
+
+    path = repo / "kept" / "claims" / f"{claim['id']}.json"
+    if path.is_file():
+        return load_claim(path)
+    return claim
+
+
 def _matching_run(repo: Path, claims: list[dict], *, commit: str = "abc123", worktree: str = "clean") -> Path:
     _ensure_evidence(repo, claims)
     rows = []
     for claim in claims:
-        check = claim["checks"][0]
+        saved = _saved_claim(repo, claim)
+        check = saved["checks"][0]
         rows.append(
             {
-                "id": claim["id"],
-                "digest": version_digest(claim),
+                "id": saved["id"],
+                "digest": version_digest(saved),
                 "status": "pass",
                 "checks": [
                     {
@@ -1972,6 +1990,9 @@ def _review_discover_fixture(root: Path) -> tuple[Path, Path, Path, dict]:
         description="Old evidence.",
     )
     write_claim(claims_dir, claim)
+    from common.store import load_claim
+
+    claim = load_claim(claims_dir / "claim-old.json")
     config = validate_curbpack_config(read_json(product / "curbpack.json"))
     run = {
         "tool": "curbcheck",

@@ -969,15 +969,38 @@ class RegressionTest(unittest.TestCase):
         self.assertEqual(document["outside"][0]["checks"][0]["digest"], contents)
 
     def test_rollback_restores_the_claim_and_records_the_event(self):
-        from common.jsonio import write_json
+        from claims.bind import build_claim, write_claim
 
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         repo = Path(tmp.name) / "repo"
         (repo / "claims").mkdir(parents=True)
         claim_path = repo / "claims" / "claim-a.json"
-        original = {"id": "claim-a", "args": {"path": "docs/a.md"}}
-        write_json(claim_path, original)
+        requirement = {
+            "id": "REQ-A",
+            "pack_id": "house",
+            "namespace": "RISE/house",
+            "source": {
+                "framework": "test",
+                "instrument": "fixture",
+                "identifier": "FIX-1",
+                "language": "en",
+                "url": "https://example.test/law",
+            },
+            "references": [{"nr": 1, "locator": "1", "law_text": "The product documents the risk."}],
+        }
+        original = build_claim(
+            claim_id="claim-a",
+            requirement=requirement,
+            source="documents",
+            args={"path": "docs/a.md"},
+            checks=[
+                {"check": "exist", "args": {"paths": ["docs/a.md"]}},
+            ],
+            description="The file is the evidence.",
+        )
+        write_claim(repo / "claims", original)
+        original = read_json(claim_path)
         items, _exist, _contents = self._items()
         items_path = repo / "review_items.json"
         write_items(items_path, items, marker={"review_locked": True})
@@ -987,7 +1010,9 @@ class RegressionTest(unittest.TestCase):
             "claims/claim-a.json",
             {"claim_id": "claim-a", "check": "exist"},
         )
-        write_json(claim_path, {"id": "claim-a", "args": {"path": "docs/c.md"}})
+        changed = dict(original)
+        changed["args"] = {"path": "docs/c.md"}
+        write_claim(repo / "claims", changed)
         source = self._pair("fail", "pass")
         new = self._pair("pass", "fail")
         self.assertEqual(

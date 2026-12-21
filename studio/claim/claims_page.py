@@ -126,6 +126,7 @@ def claims_page(model: dict, message: str = "", error: str = "") -> bytes:
     )
     body = f"""
 {model.get("format_prompt") or ""}
+{model.get("upgrade_ask") or ""}
 <h1>Claim editor</h1>
 <p class="muted">Edit, sign, or retire Claims already in the product repo.
 New Claims come from <a href="/discover">Discovery &amp; Claims</a>.

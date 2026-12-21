@@ -904,7 +904,7 @@ def accept_pending(items_path: Path, source_run: dict, new_run: dict) -> None:
     )
 
 
-def rollback_pending(items_path: Path, repo: Path) -> None:
+def rollback_pending(items_path: Path, repo: Path, *, ask=None) -> None:
     """Restore the latest Studio change. Files edited outside Studio stay as they are."""
     document = read_json(items_path)
     if not isinstance(document, dict):
@@ -918,7 +918,12 @@ def rollback_pending(items_path: Path, repo: Path) -> None:
     target = (repo / relative).resolve()
     if repo.resolve() not in target.parents:
         raise ModelError("remediation", "rollback", "a claim inside this repository")
-    write_json(target, snapshot["claim"])
+    from common.store import save_claim
+
+    before = target.read_bytes() if target.is_file() else b""
+    save_claim(target.parent, snapshot["claim"], ask=ask)
+    if not target.is_file() or target.read_bytes() == before:
+        return
     pending = document.get("pending_outside") if isinstance(document.get("pending_outside"), dict) else {}
     events = [row for row in (document.get("outside") or []) if isinstance(row, dict)]
     if pending.get("checks"):
@@ -1516,7 +1521,7 @@ def record_rebind(
     write_items(path, updated)
 
 
-def retire_live_check(claims_dir: Path, claim_id: str, digest: str) -> None:
+def retire_live_check(claims_dir: Path, claim_id: str, digest: str, *, ask=None) -> None:
     """Remove the Check, or the Claim when none remain. Uses the existing Claim writers."""
     from common.store import load_claim, save_claim
     from studio.claim.impl.bind import rebind, retire_claim
@@ -1543,7 +1548,7 @@ def retire_live_check(claims_dir: Path, claim_id: str, digest: str) -> None:
     if not kept:
         retire_claim(claims_dir, claim_id)
         return
-    save_claim(claims_dir, rebind(claim, checks=kept))
+    save_claim(claims_dir, rebind(claim, checks=kept), ask=ask)
 
 
 def remedy_report_path(report_path: Path) -> Path:

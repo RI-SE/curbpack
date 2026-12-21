@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from app.server import Workspace
 
 
-def _compile_review(ws: Workspace, form: dict) -> str:
+def _compile_review(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _report_sources_for_repo, _requested_dated, _sync_open_repo
@@ -106,15 +106,21 @@ def _compile_review(ws: Workspace, form: dict) -> str:
 
         try:
             private, _public = load_or_create_key(ws.keys, name)
+            from studio.claim.claims_model import _claim_ask_from_form, _claim_save_declined, claim_upgrade_ask_html
+            from studio.review.impl.retire import pending_claim_ids
+
+            claims_dir = repo_claims_dir(repo)
             save_report_signature(
                 out,
                 name=name,
                 private_key=private,
                 at=_now(),
-                claims_dir=repo_claims_dir(repo),
+                claims_dir=claims_dir,
                 trust=trust_store(ws.keys),
                 items=load_items(items_home(repo, Path(run_path))),
+                ask=_claim_ask_from_form(form),
             )
+            pending = pending_claim_ids(load_report(out), claims_dir, trust_store(ws.keys))
         except ModelError as exc:
             if previous is None:
                 out.unlink(missing_ok=True)
@@ -122,6 +128,11 @@ def _compile_review(ws: Workspace, form: dict) -> str:
                 out.write_bytes(previous)
             return _refused_review(repo_id, requested, _compile_refusal(exc))
         _lock_review(repo, Path(run_path))
+        if pending and not _claim_save_declined(form):
+            asked = {key: list(values) for key, values in form.items()}
+            asked["report"] = [str(out)]
+            asked["repo_id"] = [repo_id]
+            return claim_upgrade_ask_html(asked, "/review/sign")
         return f"/check?repo={quote(repo_id, safe='')}"
     nxt = _safe_review_next((form.get("next") or [""])[0])
     if nxt:
@@ -302,7 +313,7 @@ def _save_review_decision(ws: Workspace, form: dict) -> str:
     )
 
 
-def _sign_review(ws: Workspace, form: dict) -> str:
+def _sign_review(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _now, _registered_repo_path, _sync_open_repo
@@ -319,16 +330,25 @@ def _sign_review(ws: Workspace, form: dict) -> str:
     name = (form.get("name") or [""])[0].strip()
     private, _public = load_or_create_key(ws.keys, name)
     try:
+        from studio.claim.claims_model import _claim_ask_from_form, _claim_save_declined, claim_upgrade_ask_html
+        from studio.review.impl.retire import pending_claim_ids
+
+        claims_dir = repo_claims_dir(repo)
         save_report_signature(
             Path(report_path),
             name=name,
             private_key=private,
             at=_now(),
             assessments=assessments_from_form(form),
-            claims_dir=repo_claims_dir(repo),
+            claims_dir=claims_dir,
             trust=trust_store(ws.keys),
             items=_workspace_items(repo, Path(report_path)),
+            ask=_claim_ask_from_form(form),
         )
+        report = load_report(Path(report_path))
+        pending = pending_claim_ids(report, claims_dir, trust_store(ws.keys))
+        if pending and not _claim_save_declined(form):
+            return claim_upgrade_ask_html(form, "/review/sign")
     except ModelError as exc:
         if exc.field == "claims":
             return (
@@ -439,7 +459,7 @@ def _require_open_remediation(items_path: Path) -> None:
         raise ModelError("remediation", "review", "Remediation starts from a signed review.")
 
 
-def _remediate(ws: Workspace, form: dict) -> str:
+def _remediate(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
@@ -470,8 +490,18 @@ def _remediate(ws: Workspace, form: dict) -> str:
     if not found:
         raise ModelError("review_item", "check_digest", "an item in this workspace")
     if action == "retire":
+        from studio.claim.claims_model import (
+            _claim_ask_from_form,
+            claim_upgrade_ask_html,
+            claim_write_needs_ask,
+        )
+
         claims_dir = repo_claims_dir(repo)
-        retire_live_check(claims_dir, claim_id, digest)
+        claim_path = claims_dir / f"{claim_id}.json"
+        before = claim_path.read_bytes() if claim_path.is_file() else b""
+        retire_live_check(claims_dir, claim_id, digest, ask=_claim_ask_from_form(form))
+        if claim_write_needs_ask(claim_path, before, form):
+            return claim_upgrade_ask_html(form, "/review/remediate")
         note = text.strip() or "Retired."
         updated = mark_retired(
             updated,
@@ -509,7 +539,7 @@ def _recheck(ws: Workspace, form: dict) -> str:
     return f"/review?repo={quote(repo_id, safe='')}&mode=remediation&{target}={quote(source, safe='')}"
 
 
-def _ack_outside(ws: Workspace, form: dict) -> str:
+def _ack_outside(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
@@ -525,7 +555,29 @@ def _ack_outside(ws: Workspace, form: dict) -> str:
     _require_open_remediation(items_path)
     action = (form.get("action") or [""])[0]
     if action == "rollback":
-        rollback_pending(items_path, repo)
+        from studio.claim.claims_model import (
+            _claim_ask_from_form,
+            _claim_save_declined,
+            claim_upgrade_ask_html,
+        )
+
+        document = read_json(items_path)
+        snapshot = document.get("studio_snapshot") if isinstance(document, dict) else None
+        claim_file = None
+        before = b""
+        if isinstance(snapshot, dict):
+            relative = Path(str(snapshot.get("claim_file") or ""))
+            claim_file = (repo / relative).resolve()
+            before = claim_file.read_bytes() if claim_file.is_file() else b""
+        rollback_pending(items_path, repo, ask=_claim_ask_from_form(form))
+        if (
+            claim_file is not None
+            and before
+            and claim_file.is_file()
+            and claim_file.read_bytes() == before
+            and not _claim_save_declined(form)
+        ):
+            return claim_upgrade_ask_html(form, "/review/outside")
     else:
         document = read_json(items_path)
         pending = document.get("pending_outside") if isinstance(document, dict) else None
@@ -614,7 +666,7 @@ def find_files_now(ws: Workspace, query: dict) -> dict:
     }
 
 
-def _adopt_found_file(ws: Workspace, form: dict) -> str:
+def _adopt_found_file(ws: Workspace, form: dict) -> str | bytes:
     """Write the chosen path into the Claim, sign it, and re-check the Checks that named the old path."""
     from urllib.parse import quote
 
@@ -680,7 +732,9 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str:
     updated_claim_args, _claim_changed = _with_path(claim_args, old, chosen)
     updated = rebind(claim, args=updated_claim_args, checks=checks)
     private, _public = load_or_create_key(ws.keys, name)
-    sealed = sign_claim(updated, name=name, private_key=private, at=_now())
+    to_seal = dict(updated)
+    to_seal["format_version"] = 1
+    sealed = sign_claim(to_seal, name=name, private_key=private, at=_now())
     claim_file = claims_dir / f"{claim_id}.json"
     remember_studio_edit(
         items_path,
@@ -688,7 +742,16 @@ def _adopt_found_file(ws: Workspace, form: dict) -> str:
         str(claim_file.resolve().relative_to(repo.resolve())),
         {"claim_id": claim_id, "check": str(target.get("check") or "")},
     )
-    write_claim(claims_dir, sealed)
+    from studio.claim.claims_model import (
+        _claim_ask_from_form,
+        claim_upgrade_ask_html,
+        claim_write_needs_ask,
+    )
+
+    before = claim_file.read_bytes() if claim_file.is_file() else b""
+    write_claim(claims_dir, sealed, ask=_claim_ask_from_form(form))
+    if claim_write_needs_ask(claim_file, before, form):
+        return claim_upgrade_ask_html(form, "/review/find")
     note = f"{old} -> {chosen}"
     current = list(items)
     for check_name, previous, updated_args in replacements:

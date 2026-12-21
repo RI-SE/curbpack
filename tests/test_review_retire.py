@@ -186,6 +186,15 @@ class RetireOnSignTest(unittest.TestCase):
 
     def _prepare(self, claim, assessments, *, removal: bool, run=None):
         requirement = _requirement()
+        write_claim(self.claims, claim)
+        saved = load_claim(self.claims / f"{claim['id']}.json")
+        assessments = [
+            dict(item, claim_digest=version_digest(saved))
+            if item.get("claim_id") == saved["id"]
+            else item
+            for item in assessments
+        ]
+        claim = saved
         report = compile_report(
             run_result=run or _run(claim),
             requirements=[requirement],
@@ -195,7 +204,6 @@ class RetireOnSignTest(unittest.TestCase):
         )
         report = record_decision(report, "Retire the checks that no longer apply.")
         write_report(self.report_path, report)
-        write_claim(self.claims, claim)
         return report
 
     def _sign(self):
@@ -211,8 +219,8 @@ class RetireOnSignTest(unittest.TestCase):
     def test_signing_without_removal_leaves_the_claim_file(self):
         requirement = _requirement()
         claim = _claim(requirement)
-        before = version_digest(claim)
         self._prepare(claim, [_assessment(claim, 0, "retire", "Document only.")], removal=False)
+        before = version_digest(load_claim(self.claims / "claim-a.json"))
         signed = self._sign()
         self.assertIn("signed", signed)
         self.assertEqual(version_digest(load_claim(self.claims / "claim-a.json")), before)
@@ -280,6 +288,10 @@ class RetireOnSignTest(unittest.TestCase):
             ],
             description="The other file is the evidence.",
         )
+        write_claim(self.claims, first)
+        write_claim(self.claims, second)
+        first = load_claim(self.claims / "claim-a.json")
+        second = load_claim(self.claims / "claim-b.json")
         run = _run(first)
         run["claims"].append(
             {
@@ -321,11 +333,9 @@ class RetireOnSignTest(unittest.TestCase):
         )
         report = record_decision(report, "Retire both.")
         write_report(self.report_path, report)
-        write_claim(self.claims, first)
-        write_claim(self.claims, second)
         real_save = save_claim
 
-        def fail_second(directory, claim):
+        def fail_second(directory, claim, **_kwargs):
             if claim["id"] == "claim-b":
                 raise OSError("disk full")
             return real_save(directory, claim)

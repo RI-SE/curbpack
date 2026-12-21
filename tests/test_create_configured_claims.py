@@ -74,15 +74,17 @@ class CreateConfiguredClaimsTest(unittest.TestCase):
             claims = Path(tmp)
             claim_id = suggest_claim_id("REQ-A", "docs/a.md")
             private, public = generate_keypair()
+            to_seal = build_claim(
+                claim_id=claim_id,
+                requirement={"id": "REQ-A", "namespace": "RISE/Example", "pack_id": "example"},
+                source="documents",
+                args={"path": "docs/other.md"},
+                checks=[{"check": "exist", "args": {"paths": ["docs/other.md"]}}],
+                description="An earlier binding.",
+            )
+            to_seal["format_version"] = 1
             existing = sign_claim(
-                build_claim(
-                    claim_id=claim_id,
-                    requirement={"id": "REQ-A", "namespace": "RISE/Example", "pack_id": "example"},
-                    source="documents",
-                    args={"path": "docs/other.md"},
-                    checks=[{"check": "exist", "args": {"paths": ["docs/other.md"]}}],
-                    description="An earlier binding.",
-                ),
+                to_seal,
                 name="QA",
                 private_key=private,
                 at="2026-10-14T08:00:00Z",

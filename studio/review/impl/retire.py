@@ -11,10 +11,8 @@ from pathlib import Path
 
 from common.canonical import version_digest
 from common.errors import ModelError
-from common.jsonio import read_json
 from common.signing import read_signature
-from common.store import save_claim
-from common.validate import validate_claim
+from common.store import load_claim, save_claim
 from studio.claim.impl.bind import sign_claim
 
 
@@ -42,6 +40,7 @@ def apply_pending(
     name: str,
     private_key: bytes,
     at: str,
+    ask=None,
 ) -> None:
     """Write Pending Claims. A Conflict blocks every remaining write."""
     if report.get("remove_retired_checks") is not True:
@@ -53,7 +52,15 @@ def apply_pending(
         raise _not_updated(conflicts + pending)
     for offset, claim_id in enumerate(pending):
         try:
-            _write_claim(report, claims_dir, claim_id, name=name, private_key=private_key, at=at)
+            _write_claim(
+                report,
+                claims_dir,
+                claim_id,
+                name=name,
+                private_key=private_key,
+                at=at,
+                ask=ask,
+            )
         except (ModelError, OSError) as exc:
             rest = pending[offset:]
             raise _not_updated(rest) from exc
@@ -115,7 +122,7 @@ def _state(
     elif path is None or not path.is_file():
         return "conflict"
     try:
-        live = validate_claim(read_json(path))
+        live = load_claim(path)
     except (ModelError, OSError, ValueError):
         return "conflict"
     if remaining and _same(live.get("checks"), remaining) and _signed_ok(live, trust):
@@ -137,6 +144,7 @@ def _write_claim(
     name: str,
     private_key: bytes,
     at: str,
+    ask=None,
 ) -> None:
     embedded = next(
         claim
@@ -156,7 +164,12 @@ def _write_claim(
     updated = copy.deepcopy(embedded)
     updated.pop("signed", None)
     updated["checks"] = remaining
-    save_claim(claims_dir, sign_claim(updated, name=name, private_key=private_key, at=at))
+    updated["format_version"] = 1
+    save_claim(
+        claims_dir,
+        sign_claim(updated, name=name, private_key=private_key, at=at),
+        ask=ask,
+    )
 
 
 def _claim_path(claims_dir: Path, claim_id: str) -> Path | None:

@@ -13,7 +13,7 @@ from common.canonical import version_digest
 from common.errors import ModelError
 from common.jsonio import read_json
 from common.signing import verify_object
-from common.store import load_pack_directory
+from common.store import load_claim, load_pack_directory
 from common.validate import validate_claim, validate_curbpack_config, validate_requirement
 
 _GIT_ENV_DROP = (
@@ -59,7 +59,7 @@ def _current_claims(repo: Path, config: dict) -> list[dict]:
     claims = []
     for path in sorted(folder.glob("*.json")):
         try:
-            claims.append(validate_claim(read_json(path)))
+            claims.append(load_claim(path))
         except (ModelError, OSError, ValueError):
             continue
     return claims

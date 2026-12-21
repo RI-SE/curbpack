@@ -144,13 +144,13 @@ def compile_report(
         raise ModelError("review report", "conditions", "\n".join(gaps))
     checked = without_format_version(copy.deepcopy(validate_run_result(run_result)))
     embedded_claims = [
-        without_format_version(validate_claim(copy.deepcopy(claim)))
+        copy.deepcopy(claim)
         for claim in _claims_for_rows(checked, claims)
     ]
     report = {
         "run_result": checked,
         "requirements": [
-            without_format_version(requirement)
+            dict(requirement)
             for requirement in _requirements_for_claims(embedded_claims, requirements, repo=repo)
         ],
         "claims": embedded_claims,

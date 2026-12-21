@@ -11,7 +11,7 @@ from claims.bind import build_claim, sign_claim, write_claim
 from common.canonical import version_digest
 from common.signing import generate_keypair
 from common.jsonio import write_json
-from common.store import load_requirement, save_pack, save_requirement
+from common.store import load_claim, load_requirement, save_pack, save_requirement
 from requirements.extract.pipeline import draft_pack, extract_annex_vii_risk
 from review.present import PREVIOUS_UNKNOWN, present_raw_run
 from studio.review.resolve import resolve_chain
@@ -60,6 +60,7 @@ class CurrentChainTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             recorded = version_digest(stored)
             row = {
                 "id": claim["id"],
@@ -111,6 +112,7 @@ class HistoricalRequirementTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "init")
             _git(root, "add", "curbpack.json", "curbpack")
             _git(root, "commit", "-m", "record the requirement")
@@ -163,6 +165,7 @@ class HistoricalRequirementTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             recorded = version_digest(stored)
             missing = _row(stored, claim, "missing-digest")
             chain = resolve_chain(root, {"claims": [_row(stored, claim, recorded), missing]})
@@ -199,6 +202,8 @@ class HistoricalClaimTest(unittest.TestCase):
             for item in (claim, kept):
                 item["requirement_digest"] = version_digest(stored)
                 write_claim(root / "curbpack" / "claims", item)
+            claim = _saved_claim(root, claim["id"])
+            kept = _saved_claim(root, kept["id"])
             _git(root, "init")
             _git(root, "add", "curbpack.json", "curbpack")
             _git(root, "commit", "-m", "record the claims")
@@ -206,6 +211,7 @@ class HistoricalClaimTest(unittest.TestCase):
             recorded_claim = version_digest(claim)
             claim["description"] = "The description changed after the run."
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "add", "curbpack")
             _git(root, "commit", "-m", "change the claim")
             claim_path = root / "curbpack" / "claims" / "claim-edited.json"
@@ -264,6 +270,7 @@ class ReviewChainDisplayTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "init")
             _git(root, "add", "curbpack.json", "curbpack")
             _git(root, "commit", "-m", "record the requirement")
@@ -327,6 +334,7 @@ class RequirementComparisonTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "init")
             _git(root, "add", "curbpack.json", "curbpack")
             _git(root, "commit", "-m", "record the requirement")
@@ -384,8 +392,11 @@ class ChainReviewFixTest(unittest.TestCase):
             )
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
-            sealed = sign_claim(claim, name="QA", private_key=private, at="2026-11-16T12:00:00Z")
+            to_seal = dict(claim)
+            to_seal["format_version"] = 1
+            sealed = sign_claim(to_seal, name="QA", private_key=private, at="2026-11-16T12:00:00Z")
             write_claim(root / "curbpack" / "claims", sealed)
+            sealed = _saved_claim(root, sealed["id"])
             chain = resolve_chain(root, {"claims": [_row(stored, sealed, version_digest(stored))]}, trust={"QA": public})
             signature = chain["claims"][0]["claim"]["signature"]
             self.assertEqual(signature["method"], "object")
@@ -411,6 +422,7 @@ class ChainReviewFixTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = "other-digest"
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             row = _row(stored, claim, version_digest(stored))
             row["checks"].append(
                 {"index": 1, "check": "exist", "args": {"paths": ["docs/extra.md"]}, "status": "pass"}
@@ -441,6 +453,7 @@ class ChainReviewFixTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "init")
             _git(root, "add", "curbpack.json", "curbpack")
             _git(root, "commit", "-m", "record the claim")
@@ -448,6 +461,7 @@ class ChainReviewFixTest(unittest.TestCase):
             recorded_claim = version_digest(claim)
             claim["description"] = "The description changed after the run."
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             _git(root, "add", "curbpack")
             _git(root, "commit", "-m", "change the claim")
             row = _row(stored, claim, version_digest(stored))
@@ -492,6 +506,7 @@ class ChainReviewFixTest(unittest.TestCase):
             stored = _repo(root, requirement, claim)
             claim["requirement_digest"] = version_digest(stored)
             write_claim(root / "curbpack" / "claims", claim)
+            claim = _saved_claim(root, claim["id"])
             digest = version_digest(claim)
             row = _row(stored, claim, version_digest(stored))
             chain = resolve_chain(root, {"claims": [row]})
@@ -513,6 +528,10 @@ class ChainReviewFixTest(unittest.TestCase):
             self.assertIn(f'data-claim-current-digest="{digest}"', page)
             self.assertEqual(page.count(f'data-claim-recorded-digest="{digest}"'), 1)
             self.assertEqual(page.count(f'data-claim-current-digest="{digest}"'), 1)
+
+
+def _saved_claim(root: Path, claim_id: str) -> dict:
+    return load_claim(root / "curbpack" / "claims" / f"{claim_id}.json")
 
 
 def _row(stored: dict, claim: dict, requirement_digest: str) -> dict:
