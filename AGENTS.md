@@ -22,7 +22,7 @@ For all planning, implementation, testing, review, or resumption of approved sto
 4. Acceptance tests are derived directly from the story and must remain readable by a human as executable specifications. Do not invent behavior for unresolved decisions.
 5. After the maintainer has approved the story and the plan, carry out every approved step autonomously: RED, lock, GREEN, planted fault, review, regression, checkpoint, and the next step. Document checkpoints without interrupting the work. Stop only when a human decision is required, a contract must change, or a technical blocker cannot be solved inside the approved scope.
 6. The same model family may write the tests and the implementation. Keep a separate review context when one is available. A Composer session or another model family is not required.
-7. Fix review findings that stay inside the approved contract. A second review with remaining findings does not by itself block the work.
+7. Follow the review bound in `policies/review.md`: one full review and at most one directed re-review per review step, including Task 0. Only a concrete contract break, security break, or necessary verification failure blocks. Extra coverage and improvement suggestions are advisory. After the directed re-review, fix remaining real defects inside the approved contract and verify them with directed tests. Do not start another full review.
 
 ## Accepted requirements
 

@@ -38,7 +38,7 @@ Run it and establish RED:
 - it must fail for the intended missing behavior;
 - infrastructure, import, setup, network, or unrelated failures do not count as RED.
 
-A read-only reviewer then compares that failing test with the story. The diff under review contains the test and no production code. A separate review context is enough. The reviewer may be the same model family. Fix findings that stay inside the story. A second review with remaining findings does not by itself block the step.
+A read-only reviewer then compares that failing test with the story. The diff under review contains the test and no production code. A separate review context is enough. The reviewer may be the same model family. Follow the review bound in `policies/review.md`: one full review and at most one directed re-review. Fix blocking findings that stay inside the story. Extra coverage and improvement suggestions are advisory. After the directed re-review, remaining real defects are fixed and verified with directed tests. Do not start another full review.
 
 Commit only the new or changed test files and the work-log line that records the command, the failure, and that the failure is the missing behavior. That commit is the lock. Record its full hash.
 
