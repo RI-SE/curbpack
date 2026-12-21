@@ -255,7 +255,7 @@ class Gen01ReviewItemsTest(unittest.TestCase):
         )
         self.assertFalse(remediation_is_sealed(remedy_locked_path))
         self.assertNotEqual(_items_document(items_path).get("notes"), "keep")
-        signed_work = items_path.parent / "signed-work.json"
+        signed_work = items_path.parent / "signed-work.items.json"
         signed_work.write_text(
             _truncated_prefix_items(
                 {"items": [], "notes": "keep", "signed": {"name": "Ada Reviewer"}}
@@ -271,6 +271,16 @@ class Gen01ReviewItemsTest(unittest.TestCase):
                 Workspace(self.root),
                 {"repo": ["widget"], "result": [str(run_path.resolve())]},
             )
+        self.assertEqual(items_path.read_bytes(), before)
+        base = self._serve()
+        page = _page(
+            base
+            + "/review?repo=widget&result="
+            + urllib.parse.quote(str(run_path.resolve()))
+        )
+        self.assertNotIn("keep", page)
+        check = _page(base + "/check?repo=widget")
+        self.assertNotIn("view=review", check)
         self.assertEqual(items_path.read_bytes(), before)
         private, _public = generate_keypair()
         item = {
@@ -310,15 +320,6 @@ class Gen01ReviewItemsTest(unittest.TestCase):
             [],
         )
         self.assertEqual(sealed.read_bytes(), sealed_before)
-        base = self._serve()
-        page = _page(
-            base
-            + "/review?repo=widget&result="
-            + urllib.parse.quote(str(run_path.resolve()))
-        )
-        self.assertNotIn("keep", page)
-        check = _page(base + "/check?repo=widget")
-        self.assertNotIn("view=review", check)
         self.assertEqual(items_path.read_bytes(), before)
 
     def test_creating_review_items_writes_format_version_first(self):
