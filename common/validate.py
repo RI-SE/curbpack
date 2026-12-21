@@ -386,17 +386,16 @@ CURBPACK_CONFIG_FIELDS = {
 
 
 def read_curbpack(path: Path):
-    """Load curbpack.json as CurbpackConfig. Both validate_curbpack_config and the class accept the raw dict."""
-    from common.jsonio import read_json
+    """Load curbpack.json as CurbpackConfig. Does not write.
+
+    Returns (CurbpackConfig, stored_version, current_version). Callers that need a
+    dict use load_curbpack or model_dump().
+    """
     from common.store import CURRENT_FORMAT_VERSION
     from models.pydantic.curbpack import CurbpackConfig
 
-    raw = read_json(path)
-    if not isinstance(raw, dict):
-        raise ModelError("curbpack.json", "(root)", "object")
-    read_version = 0 if "format_version" not in raw else raw["format_version"]
-    validate_curbpack_config(raw)
-    model = CurbpackConfig._load(raw, sealed=False)
+    model = CurbpackConfig.from_file(path)
+    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
     return model, read_version, CURRENT_FORMAT_VERSION
 
 
@@ -405,12 +404,35 @@ def load_curbpack(path: Path) -> dict:
     return model.model_dump()
 
 
-def save_curbpack(path: Path, document: dict) -> Path:
-    from common.jsonio import write_json
-    from common.store import stamp_saved_document
+def _curbpack_fields(document: dict) -> dict:
+    return {key: value for key, value in document.items() if key != "format_version"}
+
+
+def save_curbpack(path: Path, document: dict, *, ask=None) -> Path:
+    """Write curbpack.json through CurbpackConfig. An unchanged file is left alone."""
+    from models.pydantic.curbpack import CurbpackConfig
 
     checked = validate_curbpack_config(document)
-    write_json(path, stamp_saved_document(checked))
+    path = Path(path)
+    if path.is_file():
+        model, _read_version, _current_version = read_curbpack(path)
+        if _curbpack_fields(model.model_dump()) == _curbpack_fields(checked):
+            return path
+        for name in CurbpackConfig.model_fields:
+            if name == "format_version":
+                continue
+            if name in checked:
+                setattr(model, name, checked[name])
+            elif name in model.model_fields_set:
+                setattr(model, name, None)
+                model.model_fields_set.discard(name)
+        model.save(ask=ask)
+        return path
+    shaped = CurbpackConfig._shape(checked, sealed=False)
+    model = CurbpackConfig.model_validate(shaped)
+    model._set_private("_dirty", True)
+    model._set_private("_upgraded", False)
+    model.save(path)
     return path
 
 

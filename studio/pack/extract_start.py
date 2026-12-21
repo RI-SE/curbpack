@@ -25,9 +25,9 @@ def _namespace_base_at(repo: Path | None) -> str:
     if not path.is_file():
         return "RISE"
     from common.jsonio import read_json
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
-    return str(validate_curbpack_config(read_json(path))["namespace_base"])
+    return str(load_curbpack(path)["namespace_base"])
 
 
 def _pack_for_adapter(adapter: dict, namespace_base: str) -> dict:

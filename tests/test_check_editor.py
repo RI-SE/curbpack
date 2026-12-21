@@ -82,6 +82,7 @@ class CheckEditorTest(unittest.TestCase):
                         "claims_dir": "curbpack/claims",
                         "results_dir": ".curbpack",
                         "reports_dir": "kept/reports",
+                        "upgrade": "1",
                     },
                 )
                 self.assertEqual(read_json(repo / "curbpack.json")["reports_dir"], "kept/reports")

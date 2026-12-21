@@ -52,17 +52,15 @@ def _review_view(ws: Workspace, query: dict | None = None) -> tuple:
     empty = {"run_results": [], "review_reports": [], "results_notice": "", "selected_result": "", "selected_report": ""}
     if not repo_id:
         return None, None, "No repository is chosen.", False, False, None, [], empty
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
     repo = _registered_repo_path(ws, repo_id)
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         return None, None, "curbpack.json is missing.", False, False, None, [], empty
-    try:
-        loaded_config = read_json(config_path)
-    except ValueError as exc:
-        raise ModelError("curbpack.json", "json", f"readable JSON ({exc})") from exc
-    config = validate_curbpack_config(loaded_config)
+    from common.validate import load_curbpack
+
+    config = load_curbpack(config_path)
     results_folder = results_dir(repo, config)
     reports_folder = reports_dir(repo, config)
     extra = dict(empty)

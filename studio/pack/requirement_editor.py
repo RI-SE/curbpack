@@ -339,7 +339,7 @@ def _namespace_base_for_edit(ws: Workspace, form: dict) -> tuple[str, Path]:
     """Publisher base and that repository's packs directory. A missing file is an error."""
     from app.server import _registered_repo_path
     from curbcheck.api import packs_dir
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from discovery.door import open_repo_id
 
     repo_id = (form.get("repo") or [""])[0].strip() or (open_repo_id(ws.root) or "")
@@ -349,7 +349,7 @@ def _namespace_base_for_edit(ws: Workspace, form: dict) -> tuple[str, Path]:
     path = repo / "curbpack.json"
     if not path.is_file():
         raise ModelError("curbpack.json", "namespace_base", "a curbpack.json in the repository")
-    config = validate_curbpack_config(read_json(path))
+    config = load_curbpack(path)
     return str(config["namespace_base"]), packs_dir(repo, config)
 
 
@@ -466,10 +466,10 @@ def _pack_id_for_requirement(repo: Path, requirement_id: str) -> str:
     path = repo / "curbpack.json"
     if not path.is_file():
         return ""
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
     try:
-        config = validate_curbpack_config(read_json(path))
+        config = load_curbpack(path)
     except ModelError:
         return ""
     for pack_id in config["packs"]:
@@ -501,9 +501,9 @@ def _run_try_discovery(ws: Workspace, requirement_id: str, form: dict) -> str:
         raise ModelError("try discovery", "assess_limit", "an integer from 0 to 20")
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
     config_path = repo / "curbpack.json"
-    config = read_json(config_path) if config_path.is_file() else {}
-    if not isinstance(config, dict):
-        config = {}
+    from common.validate import load_curbpack
+
+    config = load_curbpack(config_path) if config_path.is_file() else {}
     hunt = {"search_hints": config.get("search_hints") or {}}
     # The editor's pack field is the pack being edited. Product Discover only
     # accepts a pack named in this repo's curbpack.json.

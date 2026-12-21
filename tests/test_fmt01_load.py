@@ -156,7 +156,20 @@ class FormatLoadTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_curbpack_loads_as_version_1_until_save(self):
-        self._round_trip(created_curbpack(), "curbpack.json", read_curbpack, lambda path, loaded: save_curbpack(path, loaded))
+        document = created_curbpack()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "curbpack.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_curbpack(path)
+        dumped = loaded.model_dump()
+        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(read_version, 0)
+        self.assertEqual(current_version, 1)
+        self.assertEqual(path.read_bytes(), before)
+        save_curbpack(path, dumped)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_unversioned_run_result_loads_as_version_1_until_save(self):
         self._round_trip(

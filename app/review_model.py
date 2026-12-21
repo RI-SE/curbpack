@@ -29,7 +29,7 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _report_sources_for_repo, _requested_dated, _sync_open_repo
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from studio.compile.impl import compile_report, write_report
     from studio.compile.impl.path import _new_review_report_path
 
@@ -40,7 +40,7 @@ def _compile_review(ws: Workspace, form: dict) -> str | bytes:
         if not repo_id:
             raise ModelError("review", "repo", "a chosen repository")
         repo = _registered_repo_path(ws, repo_id)
-        config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+        config = load_curbpack(repo / "curbpack.json")
         if not requested.strip():
             raise ModelError("review", "report", "a selected run result")
         status, run_path = _requested_dated(results_dir(repo, config), requested, "run-result")
@@ -288,13 +288,13 @@ def _save_review_decision(ws: Workspace, form: dict) -> str:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
     repo_id = _sync_open_repo(ws, form)
     if not repo_id:
         raise ModelError("review", "repo", "a chosen repository")
     repo = _registered_repo_path(ws, repo_id)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     report_path = _review_file(repo, config, (form.get("report") or [""])[0])
     if not report_path:
         raise ModelError("review", "report", "a review-report file under that repository's reports_dir")
@@ -317,13 +317,13 @@ def _sign_review(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _now, _registered_repo_path, _sync_open_repo
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
 
     repo_id = _sync_open_repo(ws, form)
     if not repo_id:
         raise ModelError("review", "repo", "a chosen repository")
     repo = _registered_repo_path(ws, repo_id)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     report_path = _review_file(repo, config, (form.get("report") or [""])[0])
     if not report_path:
         raise ModelError("review", "report", "a review-report file under that repository's reports_dir")
@@ -366,7 +366,7 @@ def _workspace_items(repo: Path, report_path: Path) -> list[dict] | None:
     """Items for the Run Result this report reviewed, when that workspace exists."""
     from common.jsonio import read_json
     from common.store import load_run_result
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from curbcheck.api import results_dir
     from review.compile import load_report, same_run
     from studio.review.impl.items import check_directory, items_home, load_items, studio_temp_dir, workspace_items_path
@@ -377,7 +377,7 @@ def _workspace_items(repo: Path, report_path: Path) -> list[dict] | None:
             return load_items(items_path)
         return None
     report = load_report(report_path)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     folder = results_dir(repo, config)
     if not folder.is_dir():
         return None
@@ -401,7 +401,7 @@ def _workspace_items(repo: Path, report_path: Path) -> list[dict] | None:
 def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict]) -> None:
     from common.jsonio import read_json
     from common.store import load_run_result
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from curbcheck.api import results_dir
     from review.compile import load_report, same_run
     from studio.review.impl.items import (
@@ -422,7 +422,7 @@ def _sync_item_decisions(repo: Path, report_path: Path, assessments: list[dict])
             write_items(items_path, apply_assessment_decisions(load_items(items_path), assessments, loaded))
         return
     report = load_report(report_path)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     folder = results_dir(repo, config)
     if not folder.is_dir():
         return
@@ -795,7 +795,7 @@ def _remedy_save_marker(form: dict) -> dict:
 def review_report_pdf(ws: Workspace, query: dict) -> tuple[str, bytes, str]:
     """The review PDF beside the signed report. Generate it once, and leave the JSON unchanged."""
     from app.server import _registered_repo_path, _requested_dated, _sync_open_repo
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from studio.check.check_model import _newest_signed
     from studio.review.impl.items import check_directory
 
@@ -803,7 +803,7 @@ def review_report_pdf(ws: Workspace, query: dict) -> tuple[str, bytes, str]:
     if not repo_id:
         raise ModelError("review", "repo", "a chosen repository")
     repo = _registered_repo_path(ws, repo_id)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requested = (query.get("result") or [""])[0]
     status, run_path = _requested_dated(results_dir(repo, config), requested, "run-result")
     if status != "ok":
@@ -833,7 +833,7 @@ def remedy_report_response(ws: Workspace, query: dict) -> tuple[str, bytes, str]
 
     from app.pages import page
     from app.server import _registered_repo_path, _requested_dated, _sync_open_repo
-    from common.validate import validate_curbpack_config
+    from common.validate import load_curbpack
     from studio.review.impl.items import check_directory
     from studio.review.impl.remedy_markdown import remedy_markdown_html
     from studio.review.impl.remedy_report import published_remedy_file
@@ -842,7 +842,7 @@ def remedy_report_response(ws: Workspace, query: dict) -> tuple[str, bytes, str]
     if not repo_id:
         raise ModelError("review", "repo", "a chosen repository")
     repo = _registered_repo_path(ws, repo_id)
-    config = validate_curbpack_config(read_json(repo / "curbpack.json"))
+    config = load_curbpack(repo / "curbpack.json")
     requested = (query.get("result") or [""])[0]
     status, run_path = _requested_dated(results_dir(repo, config), requested, "run-result")
     if status != "ok":

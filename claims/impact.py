@@ -10,7 +10,7 @@ from pathlib import Path
 from common.canonical import version_digest
 from common.errors import ModelError
 from common.jsonio import read_json
-from common.validate import validate_curbpack_config
+from common.validate import load_curbpack
 
 
 def claims_affected_by_requirement(claims: list, before: dict, after: dict) -> list[dict]:
@@ -138,7 +138,7 @@ def requirement_for_binding(
     if not path.is_file():
         return None
     try:
-        config = validate_curbpack_config(read_json(path))
+        config = load_curbpack(path)
         root = packs_dir(repo, config)
     except (ModelError, OSError, ValueError):
         return None

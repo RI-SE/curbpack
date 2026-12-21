@@ -89,6 +89,7 @@ class CurrentProjectDialogTest(unittest.TestCase):
                 self.assertEqual((repo / "curbpack.json").read_bytes(), before)
 
                 values["reports_dir"] = "kept/reports"
+                values["upgrade"] = "1"
                 saved_url, saved = _post(base + "/project", values)
                 written = read_json(repo / "curbpack.json")
                 self.assertEqual(written["reports_dir"], "kept/reports")

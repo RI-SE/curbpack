@@ -20,9 +20,9 @@ def load_run(repo: Path) -> dict | None:
     try:
         from curbcheck.api import results_dir
         from common.jsonio import read_json
-        from common.validate import validate_curbpack_config
+        from common.validate import load_curbpack
 
-        folder = results_dir(repo, validate_curbpack_config(read_json(config_path)))
+        folder = results_dir(repo, load_curbpack(config_path))
     except (ModelError, OSError, ValueError):
         return None
     dated = sorted(folder.glob("run-result_*.json"))
