@@ -89,7 +89,6 @@ from requirements.catalog import (
 )
 from requirements.jobs import read_job
 from requirements.workspace import (
-    ensure_default_selection,
     list_pack_ids,
     list_published_versions,
     list_working_copies,
@@ -2030,59 +2029,6 @@ def _claims(ws: Workspace) -> list[dict]:
     from common.store import load_claims
 
     return load_claims(directory)
-
-
-def _selected_pack_requirements(ws: Workspace) -> list[dict]:
-    ensure_default_selection(ws.root)
-    directory = resolve_selected_pack(ws.root)
-    if directory is None:
-        return []
-    _pack, requirements = load_working_copy(directory)
-    return [item for item in requirements if isinstance(item.get("id"), str)]
-
-
-def _curbpack_pack_requirements(ws: Workspace) -> list[dict]:
-    """Requirements from packs named in product curbpack.json (Check path)."""
-    config_path = ws.repo / "curbpack.json"
-    if not config_path.is_file():
-        return []
-    from common.validate import load_curbpack
-
-    config = load_curbpack(config_path)
-    rows: list[dict] = []
-    seen: set[str] = set()
-    for pack_id in config.get("packs") or []:
-        if not isinstance(pack_id, str) or not pack_id:
-            continue
-        directory = ws.packs / pack_id
-        if not directory.is_dir():
-            continue
-        try:
-            _pack, requirements = load_working_copy(directory)
-        except ModelError:
-            continue
-        for item in requirements:
-            requirement_id = item.get("id")
-            if isinstance(requirement_id, str) and requirement_id not in seen:
-                seen.add(requirement_id)
-                rows.append(item)
-    return rows
-
-
-def _claim_requirement_catalog(ws: Workspace) -> list[dict]:
-    """Prefer the pilot-selected Pack. If none, use curbpack.json packs for direct Claims."""
-    selected = _selected_pack_requirements(ws)
-    if selected:
-        return selected
-    return _curbpack_pack_requirements(ws)
-
-
-def _selected_requirement_ids(ws: Workspace) -> list[str]:
-    return [item["id"] for item in _claim_requirement_catalog(ws)]
-
-
-def _requirement_lookup(ws: Workspace) -> dict[str, dict]:
-    return {item["id"]: item for item in _claim_requirement_catalog(ws)}
 
 
 def _query_value(bag: dict, key: str) -> str:
