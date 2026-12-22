@@ -1,6 +1,6 @@
 # EP-23 — A saved document loads by version
 
-**Status:** Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and GEN-01 LEVEL 1 the same day. On 2026-12-20 the maintainer authorized a temporary compatibility search when the first 32 bytes do not contain `format_version`, locked in-memory `upgraded` and `dirty` on the Pydantic class, kept the load path on the object, made the class the only reader and writer of its file, and moved the upgrade question from open to save. On 2026-12-21 the maintainer decided that a stored `format_version` is part of the version digest when that field is present in the saved representation. A saved file that lacks the key is hashed as saved. This page is part (a) of [EP-22](../22-config-classes/EPIC.md). It is not authorization to implement. The architecture below is locked. A later change returns here before any story. Parts (b) through (e) of EP-22 may be planned after this lock. They are not started by it.
+**Status:** FINISHED 2026-12-22. [GEN-01](stories/done/GEN-01-versioned-document.md) is DONE. The record is `impl/GEN-01.md`. This directory is `epics/done/23-versioned-load/`. Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and GEN-01 LEVEL 1 the same day. On 2026-12-20 the maintainer authorized a temporary compatibility search when the first 32 bytes do not contain `format_version`, locked in-memory `upgraded` and `dirty` on the Pydantic class, kept the load path on the object, made the class the only reader and writer of its file, and moved the upgrade question from open to save. On 2026-12-21 the maintainer decided that a stored `format_version` is part of the version digest when that field is present in the saved representation. A saved file that lacks the key is hashed as saved. This page is part (a) of [EP-22](../../22-config-classes/EPIC.md). The architecture below is locked. A later change returns here before any story. Parts (b) through (e) of EP-22 may be planned after this lock. They are not started by it.
 
 ## Locked architecture
 
@@ -79,7 +79,7 @@ The class above is the example of the chain. `new_field` is not a field of a sav
 
 ## Every saved document
 
-The file homes were decided on the canvas and recorded in [EP-21](../21-config-file-cleanup/EPIC.md). Each file that remains its own document is one class with the load above. A file that moves into another file is a field of that class. A file that is removed is not a class.
+The file homes were decided on the canvas and recorded in [EP-21](../../21-config-file-cleanup/EPIC.md). Each file that remains its own document is one class with the load above. A file that moves into another file is a field of that class. A file that is removed is not a class.
 
 | Document | Class |
 | --- | --- |
@@ -116,7 +116,7 @@ An overridable document is a holder of two instances of the same class, the user
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [GEN-01](stories/GEN-01-versioned-document.md) | A saved document reads its version from a short prefix, migrates one step at a time, and returns the class. DONE. | — |
+| [GEN-01](stories/done/GEN-01-versioned-document.md) | A saved document reads its version from a short prefix, migrates one step at a time, and returns the class. DONE. | — |
 
 ## Out of scope
 
