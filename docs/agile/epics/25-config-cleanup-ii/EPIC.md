@@ -27,7 +27,7 @@ Each story updates the living pages that still describe the old behavior. Finish
 | --- | --- | --- |
 | [CLN-01](stories/done/CLN-01-pack-ignores-registered-sources.md) | A pack does not show a section that exists only in `registered_sources.json`. DONE. | EP-20 |
 | [CLN-02](stories/done/CLN-02-empty-pack-has-no-section.md) | An empty pack has no section until the person adds one. Extract follows that section. DONE. | CLN-01 |
-| [CLN-03](stories/CLN-03-create-pack.md) | The control says Create Pack and writes an empty pack in the project. | CLN-02 |
+| [CLN-03](stories/done/CLN-03-create-pack.md) | The control says Create Pack and writes an empty pack in the project. DONE. | CLN-02 |
 | [CLN-04](stories/CLN-04-delete-registered-sources.md) | Studio no longer creates, reads, or writes `registered_sources.json`. | CLN-03 |
 
 ## Canvas archive, 2026-12-19
