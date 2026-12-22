@@ -12,7 +12,7 @@ The classes that own the two studio files and `curbpack.json` are [EP-22](../22-
 
 ## Decided on 2026-12-18
 
-These stay their own files. This epic does not read them, write them, or give them a new home. Each one is a saved document. [EP-23](../23-versioned-load/EPIC.md) is the load for every saved document, including these.
+These stay their own files. This epic does not read them, write them, or give them a new home. Each one is a saved document. [EP-23](../done/23-versioned-load/EPIC.md) is the load for every saved document, including these.
 
 - `workspace/keys/keys.json`
 - `packs/<id>/<version>/pack.json`

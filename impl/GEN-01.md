@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/23-versioned-load/stories/GEN-01-versioned-document.md`
+- **Story:** `docs/agile/epics/done/23-versioned-load/stories/done/GEN-01-versioned-document.md`
 - **Goal:** Each of the eight existing document classes is the only reader and the only writer of its file. Load reads `format_version` from a 32-byte prefix, or from one temporary whole-file search when those bytes lack the key, migrates one version at a time, constructs the class, and keeps the load path in memory. Opening does not ask and does not write. Without a change there is no save. A save of a dirty upgraded object asks before it writes the newest format. After a successful save, `dirty` and `upgraded` are false.
 - **Scope / exclusions:** The generic load and save pattern for every Pydantic document class. GEN-01 switches the eight that exist, one class at a time: Pack, Requirement, Claim, CurbpackConfig, RunResult, ReviewItems, ReviewReport, RemedyReport. Later classes use the same pattern. The compatibility search lives in one module and is removed in a later story. Out of scope: EP-25, CFG-01 studio class, EP-21 file moves, CLN-02–04, `provisions.json`, `coverage.json`, `CurbpackStudioConfig`, run-files sidecar class, discover-abort flake fix, removing the compatibility function. No EP-02 work. No new Packs v2 field.
 - **Baseline:** `python3 -m unittest tests.test_fmt01_load tests.test_fmt01_chain -v` — Ran 23 tests in 0.165s, OK. Observed 2026-12-20 on `dd12cbad4ad8dc3890e9b6549f7d807b982652b1`.
