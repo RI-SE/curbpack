@@ -154,8 +154,7 @@ def read_pack(path: Path, *, sealed: bool = False):
     from models.pydantic.pack import Pack
 
     model = Pack.from_file(path, sealed=sealed)
-    read_version = 0 if model.upgraded else CURRENT_FORMAT_VERSION
-    return model, read_version, CURRENT_FORMAT_VERSION
+    return model, model.stored_version, Pack.VERSION
 
 
 def load_pack(path: Path, *, sealed: bool = False) -> dict:

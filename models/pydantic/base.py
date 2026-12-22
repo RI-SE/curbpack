@@ -30,12 +30,12 @@ from common.errors import ModelError
 from common.jsonio import MAX_JSON_FILE_BYTES, refuse_oversized_file, write_document
 from common.store import CURRENT_FORMAT_VERSION, apply_format_chain
 
-from .legacy_format import search_format_version
+from .legacy_format import search_format_version, stored_version_expected
 
 _PREFIX = 32
 _PREFIX_NAMES_KEY = re.compile(r'"format_version"\s*:')
 _PREFIX_VERSION = re.compile(r'"format_version"\s*:\s*(-?\d+)')
-_PRIVATE = ("_upgraded", "_dirty", "_load_path", "_loading")
+_PRIVATE = ("_upgraded", "_dirty", "_load_path", "_loading", "_stored_version")
 
 
 class Document(BaseModel):
@@ -53,6 +53,7 @@ class Document(BaseModel):
     _dirty: bool = PrivateAttr(default=True)
     _load_path: Optional[Path] = PrivateAttr(default=None)
     _loading: bool = PrivateAttr(default=True)
+    _stored_version: int = PrivateAttr(default=0)
 
     def model_post_init(self, __context: Any) -> None:
         self._set_private("_loading", False)
@@ -92,11 +93,12 @@ class Document(BaseModel):
                     prefix_text = prefix.decode("utf-8", errors="ignore")
                     if _PREFIX_NAMES_KEY.search(prefix_text):
                         match = _PREFIX_VERSION.search(prefix_text)
+                        expected = stored_version_expected(cls.VERSION)
                         if match is None:
-                            raise ModelError(cls._object_name(), "format_version", "1, or absent")
+                            raise ModelError(cls._object_name(), "format_version", expected)
                         version = int(match.group(1))
-                        if version != 1:
-                            raise ModelError(cls._object_name(), "format_version", "1, or absent")
+                        if version < 1 or version > cls.VERSION:
+                            raise ModelError(cls._object_name(), "format_version", expected)
                     rest = handle.read()
                 return (prefix + rest).decode("utf-8")
             except FileNotFoundError:
@@ -120,25 +122,27 @@ class Document(BaseModel):
         document = cls._construct_current(raw, version, sealed=sealed)
         document._set_private("_dirty", False)
         document._set_private("_load_path", None)
+        document._set_private("_stored_version", version)
         return document
 
     @classmethod
     def _read_version(cls, text: str, *, source: Optional[Path] = None) -> tuple[dict, int]:
         prefix = text.encode("utf-8")[:_PREFIX].decode("utf-8", errors="ignore")
+        expected = stored_version_expected(cls.VERSION)
         if _PREFIX_NAMES_KEY.search(prefix):
             match = _PREFIX_VERSION.search(prefix)
             if match is None:
-                raise ModelError(cls._object_name(), "format_version", "1, or absent")
+                raise ModelError(cls._object_name(), "format_version", expected)
             version = int(match.group(1))
             raw = cls._parse_object(text, source=source)
             stored = raw.get("format_version")
             if type(stored) is not int or stored != version:
-                raise ModelError(cls._object_name(), "format_version", "1, or absent")
-            if version != 1:
-                raise ModelError(cls._object_name(), "format_version", "1, or absent")
+                raise ModelError(cls._object_name(), "format_version", expected)
+            if version < 1 or version > cls.VERSION:
+                raise ModelError(cls._object_name(), "format_version", expected)
             return raw, version
         try:
-            return search_format_version(text, cls._object_name())
+            return search_format_version(text, cls._object_name(), current=cls.VERSION)
         except ValueError as exc:
             if source is not None and str(exc).startswith("invalid JSON"):
                 raise ValueError(f"{source}: {exc}") from exc
@@ -157,16 +161,22 @@ class Document(BaseModel):
 
     @classmethod
     def _construct_current(cls, raw: dict, version: int, *, sealed: bool) -> "Document":
-        if type(version) is not int or version > cls.VERSION or (version != 0 and version != cls.VERSION):
-            raise ModelError(cls._object_name(), "format_version", "1, or absent")
+        if type(version) is not int or version < 0 or version > cls.VERSION:
+            raise ModelError(
+                cls._object_name(), "format_version", stored_version_expected(cls.VERSION)
+            )
         converted = version < cls.VERSION
         data = dict(raw)
         if converted:
-            data = cls.convert_0_to_1(data) if version == 0 else cls._upgrade(data)
+            if version == 0 and not cls.format_steps:
+                data = cls.convert_0_to_1(data)
+            else:
+                data = cls._upgrade(data)
         shaped = cls._shape(data, sealed=sealed)
         document = cls.model_validate(shaped)
         document._set_private("_upgraded", converted)
         document._set_private("_dirty", False)
+        document._set_private("_stored_version", version)
         return document
 
     @classmethod
@@ -220,6 +230,10 @@ class Document(BaseModel):
         if dumped.get("signed") is None:
             dumped.pop("signed", None)
         return dumped
+
+    @property
+    def stored_version(self) -> int:
+        return int(self._get_private("_stored_version") or 0)
 
     @property
     def upgraded(self) -> bool:

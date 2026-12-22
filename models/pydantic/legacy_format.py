@@ -11,11 +11,22 @@ import json
 from common.errors import ModelError
 
 
-def search_format_version(text: str, object_name: str = "document") -> tuple[dict, int]:
+def stored_version_expected(current: int) -> str:
+    """Rejection text for a stored version this class cannot read."""
+    if current <= 1:
+        return "1, or absent"
+    allowed = ", ".join(str(version) for version in range(1, current + 1))
+    return f"{allowed}, or absent"
+
+
+def search_format_version(
+    text: str, object_name: str = "document", *, current: int = 1
+) -> tuple[dict, int]:
     """Parse the bounded file and return the object and its stored version.
 
-    A missing key is version 0. A present value that is not an integer is
-    rejected. This does not convert and does not write.
+    A missing key is version 0. A present value that is not an integer, or
+    that this class cannot read, is rejected. This does not convert and does
+    not write.
     """
     try:
         raw = json.loads(text)
@@ -26,6 +37,7 @@ def search_format_version(text: str, object_name: str = "document") -> tuple[dic
     if "format_version" not in raw:
         return raw, 0
     value = raw["format_version"]
-    if type(value) is not int or value != 1:
-        raise ModelError(object_name, "format_version", "1, or absent")
+    expected = stored_version_expected(current)
+    if type(value) is not int or value < 1 or value > current:
+        raise ModelError(object_name, "format_version", expected)
     return raw, value
