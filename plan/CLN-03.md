@@ -13,10 +13,10 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: plan/CLN-03.md approved for implementation. Carry out CLN-03 according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for real deviations from accepted requirements or other blockers. Do not change CLN-01/02 or the Pack migration. After CLN-03, continue to CLN-04. |
-| Current task | Task 2 — Saving Create Pack writes an empty pack |
-| Last completed task | Task 1 — The control and dialog say Create Pack |
-| Last verified tests | Task 1 GREEN: `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test, OK. Validation: `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_requirements_ui tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 6.308s, OK. |
-| Last checkpoint commit | 0031b4dd2035c9eaef86ea2561f1fa153aa7cadb |
+| Current task | Task 3 — The guides use Create Pack |
+| Last completed task | Task 2 — Saving Create Pack writes an empty pack |
+| Last verified tests | Task 2 already present: `.venv/bin/python -m unittest tests.test_cln03_create_pack_save.Cln03CreatePackSaveTest -v` — Ran 1 test in 0.555s, OK. Validation: `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_gen01_pack.Gen01PackTest.test_creating_a_pack_writes_format_version_first tests.test_requirements_catalog tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 4.362s, OK. |
+| Last checkpoint commit | 14fe207edfd02a177638293620d7c76bed801c90 |
 | RED commit | 0031b4dd2035c9eaef86ea2561f1fa153aa7cadb |
 | Locked tests | tests/test_cln03_create_pack.py |
 | Test model | Grok 4.7 |
@@ -25,14 +25,14 @@
 | Requirements | CLN3-R01, CLN3-R02, CLN3-R03 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. A new pack stores `sections`. An empty list means the pack has no section. Pack format version 2 includes `sections`. |
 | Blockers | None |
-| **Exact next action** | Write `Cln03CreatePackSaveTest` in `tests/test_cln03_create_pack_save.py` and run it. |
+| **Exact next action** | Manual read of the two guides, then update them to Create Pack. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
 | CLN3-R01 | CLN-03 the pack-list control and dialog say Create Pack and do not say Add Pack Source | `tests/test_cln03_create_pack.py` | VERIFIED |
-| CLN3-R02 | CLN-03 saving Create Pack writes empty `pack.json` under `packs_dir`, lists the id in `curbpack.json`, writes no Requirement, and the sections page lists no section | `tests/test_cln03_create_pack_save.py` | DRAFT |
+| CLN3-R02 | CLN-03 saving Create Pack writes empty `pack.json` under `packs_dir`, lists the id in `curbpack.json`, writes no Requirement, and the sections page lists no section | `tests/test_cln03_create_pack_save.py` | VERIFIED already present |
 | CLN3-R03 | CLN-03 `developers.md` and `pack-developers.md` say Create Pack, do not say Add Pack Source, keep the named save facts, and keep Edit Pack Source | Manual: read those two guides | DRAFT |
 
 ## Current behavior
@@ -87,13 +87,13 @@ The pack list button and dialog title now say Create Pack in `studio/pack/pages.
 **Validation:** `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_gen01_pack.Gen01PackTest.test_creating_a_pack_writes_format_version_first tests.test_requirements_catalog tests.test_cln02_empty_pack_has_no_section -v`. Do not run `make test` in this step.
 **Stop if:** save writes a Requirement; `sections` is missing or non-empty; the id is absent from `curbpack.json`; the pack is written outside `packs_dir`; or the sections page lists a section.
 
-- [ ] RED observed for the intended behavior, or already-present PASS recorded.
-- [ ] When a new test was added and failed: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged, if a lock exists.
-- [ ] One planted fault was caught by the locked test and then reverted, or not applicable.
-- [ ] Minimal implementation and GREEN verified, or already present. An already-present PASS keeps the Task 1 lock.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created, if code changed.
+- [x] RED observed for the intended behavior, or already-present PASS recorded.
+- [x] When a new test was added and failed: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged, if a lock exists.
+- [x] One planted fault was caught by the locked test and then reverted, or not applicable.
+- [x] Minimal implementation and GREEN verified, or already present. An already-present PASS keeps the Task 1 lock.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created, if code changed.
 
 ### Task 3 — The guides use Create Pack
 
@@ -125,3 +125,7 @@ The pack list button and dialog title now say Create Pack in `studio/pack/pages.
 - **2026-12-22 / Task 1 planted fault:** Restored `_add_toolbar` to `Add Pack Source`. `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test in 0.515s, FAILED (failures=1). `AssertionError: '>Create Pack</button>' not found`. Restored `Create Pack`. Locked test after restore: Ran 1 test in 0.514s, OK.
 - **2026-12-22 / Task 1 validation:** `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_requirements_ui tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 6.308s, OK. REVIEW-START next.
 - **2026-12-22 / Task 1 code review:** Independent review [Review CLN-03 GREEN code](f41cdb80-a3eb-4579-80a6-f7104b2b3669) returned no blocking finding. Advisory: empty-list copy still says Click Add; page heading still says Pack Sources. Both are outside CLN3-R01. Locked test unchanged. VERIFIED. Next: Task 2.
+- **2026-12-22 / Task 1 green commit:** `14fe207edfd02a177638293620d7c76bed801c90`. `python3 scripts/check_story_plan.py CLN-03 --phase checkpoint` — OK.
+- **2026-12-22 / Task 2 IMPL-START:** CLN3-R02. Files: `tests/test_cln03_create_pack_save.py`. Do not edit `tests/test_cln03_create_pack.py`. Planned test: `.venv/bin/python -m unittest tests.test_cln03_create_pack_save.Cln03CreatePackSaveTest -v`. Test model Grok 4.7.
+- **2026-12-22 / Task 2 first run:** `.venv/bin/python -m unittest tests.test_cln03_create_pack_save.Cln03CreatePackSaveTest -v` — Ran 1 test in 0.544s, FAILED. `pack.json` was absent because `created_curbpack` omitted `format_version`, so POST asked to save `curbpack.json` in the current format. That is a fixture gap, not missing CLN3-R02 save. Fixture now writes `format_version` 1.
+- **2026-12-22 / Task 2 already present:** `.venv/bin/python -m unittest tests.test_cln03_create_pack_save.Cln03CreatePackSaveTest -v` — Ran 1 test in 0.555s, OK. Save already writes `pack.json` under `packs_dir` with `sections` `[]`, lists `house-pack` in `curbpack.json`, writes no Requirement, and the sections page shows `No sections yet`. No production change. Task 1 `Locked tests` and `RED commit` stay. Validation: `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_gen01_pack.Gen01PackTest.test_creating_a_pack_writes_format_version_first tests.test_requirements_catalog tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 4.362s, OK. Locked Task 1 path unchanged. No GREEN code review: no production diff. Next: Task 3.
