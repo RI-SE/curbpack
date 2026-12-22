@@ -163,30 +163,6 @@ def _repo_pack_sections_model(ws: Workspace, query: dict, pack_id: str) -> dict:
                     "unsigned_count": None,
                 }
             )
-    catalog = ensure_catalog(ws.root)
-    for row in catalog.get("sources") or []:
-        if not isinstance(row, dict) or row.get("document_id") != pack_id:
-            continue
-        section_id = str(row.get("section_id") or "")
-        if not section_id or section_id in shown or section_id not in ready_ids:
-            continue
-        shown.add(section_id)
-        sources.append(
-            {
-                "adapter_id": str((adapter or {}).get("id") or ""),
-                "source_id": str(row.get("id") or section_id),
-                "section_id": section_id,
-                "url": str(row.get("url") or url),
-                "section_ready": True,
-                "source_format": (adapter or {}).get("source_format") or "",
-                "document_id": pack_id,
-                "pack_dir": str(pack_dir.resolve()),
-                "copies": [],
-                "repo_id": found_repo,
-                "signed_count": None,
-                "unsigned_count": None,
-            }
-        )
     legal = adapter.get("source") if isinstance(adapter, dict) and isinstance(adapter.get("source"), dict) else {}
     adapters = []
     if adapter is not None:
