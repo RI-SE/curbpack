@@ -7,9 +7,9 @@ tests. `make test` and `make quality-check` have to pass.
 The quality comparison is the commits on this branch against the merge-base
 of the remote default branch, so a clean tree still shows a regression.
 A worsening is printed and does not block the question.
-Push happens only after an explicit yes. A yes then prints the GitHub
-compare URL and checks out the local default branch. The command does not
-call gh.
+Push happens only after an explicit yes. A yes then checks out the local
+default branch and ends by printing the GitHub compare URL. The command
+does not call gh.
 
 Native packaging stays on `make cicd`.
 """
@@ -259,12 +259,12 @@ def main() -> int:
     title, body = pull_request_text(base_name, branch, subjects, detail)
     remote = git("remote", "get-url", "origin").stdout.strip()
     url = pull_request_url(remote, base_name, branch, title, body)
+    print(f"+ git switch {base_name}", flush=True)
+    switched = subprocess.run(["git", "switch", base_name], cwd=ROOT)
     if url:
         print(url, flush=True)
     else:
         print("Pushed. Origin is not GitHub, so no pull-request URL was printed.", flush=True)
-    print(f"+ git switch {base_name}", flush=True)
-    switched = subprocess.run(["git", "switch", base_name], cwd=ROOT)
     return switched.returncode
 
 

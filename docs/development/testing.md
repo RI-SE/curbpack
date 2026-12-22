@@ -40,7 +40,7 @@ make pr
 
 This fetches origin first. If the default branch has commits that are not in this branch, it lists those commits and stops before the tests. The same check runs again after the suite, before the question. It then runs `make test` and `make quality-check`. Each line ends with `[PASS]` or `[FAIL]`, and the quality-check summary is repeated on that line. It then compares Python health on this branch with the merge-base of the remote default branch. A line that grew in size, complexity, nesting, or cloned lines is counted as `worse`. That comparison is printed in full. A worsening is `[NOTE]`. It does not stop the command. `[FAIL]` stops before any push.
 
-When both gates pass, the command prints the summary and asks whether to push. Enter, or any answer other than `y` or `yes`, stops before push. `y` pushes the branch with `git push -u origin HEAD` and prints the GitHub compare URL, with the title and body filled in. It does not call `gh`. It then checks out the local default branch. A run without a terminal does not push. Native packaging remains `make cicd`. It is not part of `make pr`.
+When both gates pass, the command prints the summary and asks whether to push. Enter, or any answer other than `y` or `yes`, stops before push. `y` pushes the branch with `git push -u origin HEAD`, checks out the local default branch, and ends by printing the GitHub compare URL, with the title and body filled in. It does not call `gh`. A run without a terminal does not push. Native packaging remains `make cicd`. It is not part of `make pr`.
 
 Start the next change from that default branch:
 

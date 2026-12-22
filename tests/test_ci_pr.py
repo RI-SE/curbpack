@@ -38,3 +38,11 @@ class PullRequestUrlTest(unittest.TestCase):
         text = (ROOT / "scripts" / "ci" / "pr.py").read_text(encoding="utf-8")
         self.assertNotIn('"gh"', text)
         self.assertNotIn("'gh'", text)
+
+    def test_make_pr_prints_the_compare_url_last(self):
+        text = (ROOT / "scripts" / "ci" / "pr.py").read_text(encoding="utf-8")
+        switch_at = text.rfind('print(f"+ git switch {base_name}"')
+        url_at = text.rfind("print(url, flush=True)")
+        self.assertNotEqual(switch_at, -1)
+        self.assertNotEqual(url_at, -1)
+        self.assertGreater(url_at, switch_at)
