@@ -7,6 +7,48 @@ import html
 from app.pages import _current_project_label, _flash, page
 
 
+_USER_SAVE_FIELDS = (
+    "repo_id",
+    "action",
+    "bind_host",
+    "bind_port",
+    "model_endpoint",
+    "model_api_key",
+    "model_name",
+    "model_temperature",
+    "prompt_interpret",
+    "prompt_discovery_hints",
+    "path_temp_dir",
+    "path_extract_work_dir",
+    "path_keys_file",
+    "researcher_mode",
+)
+
+
+def studio_upgrade_ask_html(form: dict) -> bytes:
+    """Ask before a Studio user save rewrites an older user studio file."""
+    hidden = []
+    for key in _USER_SAVE_FIELDS:
+        value = (form.get(key) or [""])[0]
+        hidden.append(
+            f'<input type="hidden" name="{html.escape(key)}" value="{html.escape(value, quote=True)}">'
+        )
+    body = (
+        "<h1>Studio config</h1>"
+        "<p>This curbpack-studio.json is an older format. Save it in the current format?</p>"
+        '<form method="post" action="/studio">'
+        + "".join(hidden)
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+    return page("Studio config", body)
+
+
 def _review_path_chrome(door: dict) -> str:
     if not str(door.get("repo_id") or ""):
         return ""

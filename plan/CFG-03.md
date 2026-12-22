@@ -14,30 +14,30 @@
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: finish CFG-01 and CFG-03 before CLN-01 and CLN-02; continue without a further approval stop |
 | Current task | Task 1 — A Studio save asks before it upgrades the user studio file |
-| Last completed task | Task 0 — derive requirements and get plan approval |
-| Last verified tests | .venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v — Ran 6 tests in 3.179s, FAILED (failures=4) |
+| Last completed task | Task 1 — A Studio save asks before it upgrades the user studio file |
+| Last verified tests | .venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_gen01_curbpack -v — Ran 55 tests in 8.549s, OK. make test — Summary: 1135 PASS, 0 FAIL |
 | Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
+| RED commit | 6b7489420075d38f4827019533870ab2472ed382 |
+| Locked tests | tests/test_cfg03_upgrade_on_save.py |
 | Test model | Grok 4.7 |
-| Code model | n/a |
-| Planted fault | n/a |
+| Code model | Grok 4.7 |
+| Planted fault | `_save_studio` passed `do_upgrade=True` instead of `confirm_upgrade_from_form(form)`. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v` — Ran 6 tests in 3.190s, FAILED (failures=3). `test_studio_save_of_an_older_user_file_asks_and_does_not_write`: AssertionError: `'Save in the current format' not found`. Restored `confirm_upgrade_from_form(form)`. |
 | Requirements | CFG3-R01, CFG3-R02, CFG3-R03 on the story. No docs/req document. |
 | Packs v2 | not applicable. Studio files are not Packs v2 documents. |
 | Blockers | None |
-| **Exact next action** | Commit the CFG-03 RED tests as the lock. |
+| **Exact next action** | Create the CFG-03 green commit, then close and archive the story. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| CFG3-R01 | CFG-03 an upgraded user studio object asks; the dialog recommends the upgrade; the file stays the older format until accept | `tests/test_cfg03_upgrade_on_save.py` | DRAFT |
-| CFG3-R02 | CFG-03 decline does not write the file and does not keep that save's changes | `tests/test_cfg03_upgrade_on_save.py` | DRAFT |
-| CFG3-R03 | CFG-03 accept writes through that same object; the file is the current format; no other module writes it | `tests/test_cfg03_upgrade_on_save.py` | DRAFT |
+| CFG3-R01 | CFG-03 an upgraded user studio object asks; the dialog recommends the upgrade; the file stays the older format until accept | `tests/test_cfg03_upgrade_on_save.py` | VERIFIED |
+| CFG3-R02 | CFG-03 decline does not write the file and does not keep that save's changes | `tests/test_cfg03_upgrade_on_save.py` | VERIFIED |
+| CFG3-R03 | CFG-03 accept writes through that same object; the file is the current format; no other module writes it | `tests/test_cfg03_upgrade_on_save.py` | VERIFIED |
 
 ## Current behavior
 
-CFG-01 loads the user file with `UserStudioFile.from_file`. A missing `format_version` sets `upgraded`. Load does not write. `CurbpackStudioConfig.save_user` currently defaults `do_upgrade=True`, marks the object dirty, and writes the current format. Studio POST `/studio` `save_user` and `_write_release_settings` call that save and do not ask. Observed 2026-12-22: a Studio user save of a file without `format_version` wrote `format_version` 1 and showed no upgrade dialog.
+CFG-01 loads the user file with `UserStudioFile.from_file`. A missing `format_version` sets `upgraded`. Load does not write. Studio POST `/studio` `save_user` and the release-dialog POST now ask before they rewrite an older user file. Decline leaves the file unwritten and drops that save. Accept writes through the loaded `UserStudioFile`. Direct `save_user_studio` still writes the current format. Creating a missing user file does not ask. The product studio file still has no `format_version`.
 
 GEN-01 already owns the ask for `curbpack.json`. `studio/upgrade.py` owns the dialog, decline, revert, and the session checkbox. `Document.save` does not ask. The product studio file has no `format_version`. A product save does not convert that file.
 
@@ -77,14 +77,17 @@ REL-03 remains: load of a missing user `format_version` is version 0 and does no
 **Stop if:** a Studio save of an older user file writes without asking; decline writes the file; accept writes from a module other than the loaded object; a REL-03, CFG-01, or GEN-01 curbpack test fails; or the product file gains `format_version`.
 
 - [x] RED observed for the intended behavior.
-- [ ] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
+- [x] Test reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
 - [ ] Checkpoint saved and the green commit created.
 
 ## Work log
 
 - **2026-12-22 / Task 0:** Read CFG-03, EP-22, CFG-01, GEN-01 upgrade-on-save, `studio/upgrade.py`, `models/pydantic/studio.py`, `app/studio_model.py`, and `app/server.py` `_write_release_settings`. Baseline: `python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_gen01_curbpack -q` — Ran 38 tests in 4.580s, OK. Observed Studio POST `/studio` `save_user` of a user file without `format_version`: redirect `/studio?repo=widget&saved=user`, no `Save in the current format`, file written with `format_version` 1. That is the missing CFG-03 behavior. Plan review `08e0ee17-6db7-4a6c-a4bf-8c016ed92c24` approved. Advisory: POST `/studio` and the release dialog must be able to return the ask page; lock decline and accept; keep the per-request load; CFG3-R02 follows GEN-01 decline. No product code.
-- **2026-12-22 / Task 1 RED:** Test writer: Grok 4.7. `python3 scripts/check_story_plan.py CFG-03 --phase ready` — OK. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v` — Ran 6 tests in 3.179s, FAILED (failures=4). Failures: `'Save in the current format' not found` on the Studio user save, decline, accept, and the release-settings save. `test_product_save_does_not_ask_to_upgrade` and `test_studio_accept_does_not_write_a_user_file_the_class_rejects` already passed. That is the missing CFG-03 ask. First review `162ef1f1-c461-4d8f-a9a4-559784798f2a` required a remaining-writer observation on the accept path. That observation was added. Directed re-review `282479b9-cc47-40ea-ab6d-69038240c023` closed the finding. Advisory: assert the older-format question; lock release-settings decline and accept; drop the weak `127.0.0.1` decline check. No product code.
+- **2026-12-22 / Task 1 RED:** Test writer: Grok 4.7. `python3 scripts/check_story_plan.py CFG-03 --phase ready` — OK. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v` — Ran 6 tests in 3.179s, FAILED (failures=4). Failures: `'Save in the current format' not found` on the Studio user save, decline, accept, and the release-settings save. `test_product_save_does_not_ask_to_upgrade` and `test_studio_accept_does_not_write_a_user_file_the_class_rejects` already passed. That is the missing CFG-03 ask. First review `162ef1f1-c461-4d8f-a9a4-559784798f2a` required a remaining-writer observation on the accept path. That observation was added. Directed re-review `282479b9-cc47-40ea-ab6d-69038240c023` closed the finding. Advisory: assert the older-format question; lock release-settings decline and accept; drop the weak `127.0.0.1` decline check. No product code. RED commit `6b7489420075d38f4827019533870ab2472ed382`. Locked tests: `tests/test_cfg03_upgrade_on_save.py`.
+- **2026-12-22 / Task 1 GREEN:** Code writer: Grok 4.7. Studio POST `/studio` `save_user` and the release-dialog POST ask through `studio/upgrade.py` before they rewrite an older user file. Direct `save_user_studio` still writes the current format. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_gen01_curbpack -v` — Ran 55 tests in 8.549s, OK. Locked tests unchanged from the RED commit.
+- **2026-12-22 / Task 1 planted fault:** `_save_studio` passed `do_upgrade=True` instead of `confirm_upgrade_from_form(form)`. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v` — Ran 6 tests in 3.190s, FAILED (failures=3). `test_studio_save_of_an_older_user_file_asks_and_does_not_write` failed: `AssertionError: 'Save in the current format' not found`. Restored `confirm_upgrade_from_form(form)`.
+- **2026-12-22 / Task 1 review:** Full review `44ea4bac-6223-4686-9ddb-50d5aa4b1b42` approved. No blocking finding. Advisory: the Studio and release ask pages repeat the GEN-01 form; Revert redirects without calling `revert_upgrade`; locked tests omit release decline/accept. `make test` — Summary: 1135 PASS, 0 FAIL. Locked tests unchanged from the RED commit.
