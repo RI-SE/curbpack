@@ -32,7 +32,7 @@ The rule is already stated in `docs/agile/epics/02-modularize-studio/CURBPACK_AR
 | ID | User goal | Depends on |
 | --- | --- | --- |
 | [GEN-01](../done/23-versioned-load/stories/done/GEN-01-versioned-document.md) | (a) A document reads its version from a short prefix, or from one temporary whole-file search when those bytes lack the key, and migrates one step at a time. DONE. | Accepted and locked 2026-12-19. Compatibility search authorized 2026-12-20. Load path, only reader, and upgrade-on-save authorized 2026-12-20 |
-| [CFG-01](stories/CFG-01-studio-config-class.md) | (b, c, e) Studio settings are loaded and saved only by `CurbpackStudioConfig`. | GEN-01 |
+| [CFG-01](stories/done/CFG-01-studio-config-class.md) | (b, c, e) Studio settings are loaded and saved only by `CurbpackStudioConfig`. DONE. | GEN-01 |
 | [CFG-02](stories/CFG-02-curbpack-config-owns-its-file.md) | (b, c, e) `curbpack.json` is loaded and saved only by `CurbpackConfig`. | GEN-01 |
 | [CFG-03](stories/CFG-03-upgrade-on-save.md) | (d) A save after an in-memory upgrade asks before writing the new format. | CFG-01, CFG-02 |
 
