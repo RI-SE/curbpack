@@ -12,8 +12,10 @@ The stories are the ones that were CLN-01–CLN-04 in [EP-21](../21-config-file-
 2. **A new pack has no section.** The sections page says there are none until the person adds one. Extract is offered for a section that was added, not before.
 3. **The control is Create Pack.** "Add Pack Source" is dropped for that control. One term. Saving creates an empty pack in the product repository: `pack.json` under `packs_dir`, and the id in that repository's `curbpack.json`. Sections are added afterwards.
 4. **`registered_sources.json` goes away last.** After the pack page no longer reads it, the file is not created, not read, and not written. The seeded rows CRA Annex VII and NIS2 Article 21 go with it.
+5. **`sections` is a field on Pack.** Decided 2026-12-22 by the maintainer. The list lives on `pack.json`. It is not a separate `sections.json`. A new pack stores an empty `sections` list. Pack load fills `sections`. After that load, callers read Pack `sections`. Add Section changes Pack `sections` and sets Pack `dirty`. Pack save writes `sections`. Pack format version 2 is the contract that includes `sections`. [Packs v2](../../../reference/packs2.md) §2.1 records the field.
+6. **An older Pack gets `sections` in Pack's convert to version 2.** Decided 2026-12-22 by the maintainer. That convert uses the derivation the sections page already has: Requirement `references[].locator` names the section, and `VII.3` belongs to `VII`. The convert fills `sections` in memory. It writes nothing. After load, `dirty` is false, and the sections page reads Pack `sections`. `registered_sources.json` is not an input to the convert. This is a move of the current derivation into Pack. It is not a new derivation.
 
-A section the person adds belongs to that pack in the product repository. This epic does not add a Packs v2 field. If remembering a section before any Requirement exists needs a new field, that story stops and the field is decided before code. The pack path, the version directory, and the stored adapter are discussed with EP-19. This epic does not decide those.
+A section the person adds belongs to that pack in the product repository. The pack path, the version directory, and the stored adapter are discussed with EP-19. This epic does not decide those.
 
 Edit Pack Source keeps its name. Manual Content and a house pack are unchanged.
 
@@ -23,7 +25,7 @@ Each story updates the living pages that still describe the old behavior. Finish
 
 | ID | User goal | Depends on |
 | --- | --- | --- |
-| [CLN-01](stories/CLN-01-pack-ignores-registered-sources.md) | A pack does not show a section that exists only in `registered_sources.json`. | EP-20 |
+| [CLN-01](stories/done/CLN-01-pack-ignores-registered-sources.md) | A pack does not show a section that exists only in `registered_sources.json`. DONE. | EP-20 |
 | [CLN-02](stories/CLN-02-empty-pack-has-no-section.md) | An empty pack has no section until the person adds one. Extract follows that section. | CLN-01 |
 | [CLN-03](stories/CLN-03-create-pack.md) | The control says Create Pack and writes an empty pack in the project. | CLN-02 |
 | [CLN-04](stories/CLN-04-delete-registered-sources.md) | Studio no longer creates, reads, or writes `registered_sources.json`. | CLN-03 |
@@ -46,14 +48,15 @@ Said in the discussion, not yet written into Packs v2:
 - The adapter id is saved. It is not guessed from the URL.
 - Requirement identity stays namespace, pack id, and requirement id. The file stays `<id>.json`.
 
+On 2026-12-22 the maintainer decided that `sections` is a field on Pack. The canvas sentence about `sections.json` is not that decision. The same day the maintainer decided that Pack's convert to version 2 fills `sections` with the current locator derivation. After that load, Pack has `sections`, and Add Section sets Pack `dirty`.
+
 Still open:
 
-- Where an old pack with Requirement files and no `sections.json` gets its sections. A missing file cannot mean an empty pack when the requirements already exist. The adapter was never saved.
 - Whether the adapter id sits on each section row, so two sections can later use different adapters.
 - Adapter version. `adapter.json` has no version field today.
 - Two adapters against the same source. That can wait.
-- Dropping the `<version>` directory. EP-19 as proposed keeps `packs_dir/<pack-id>/<version>/` for a pack with no location. If that directory goes, `sections.json` should not be written under it first.
+- Dropping the `<version>` directory. EP-19 as proposed keeps `packs_dir/<pack-id>/<version>/` for a pack with no location.
 
 ## Out of scope
 
-The first stable release, which keeps the current pack page and `registered_sources.json`. EP-20. Where a Pack is read. A new Packs v2 field. Renaming Edit Pack Source. Changing which adapters the Create Pack list offers. Building `CurbpackStudioConfig`.
+The first stable release, which keeps the current pack page and `registered_sources.json`. EP-20. Where a Pack is read. Renaming Edit Pack Source. Changing which adapters the Create Pack list offers. Building `CurbpackStudioConfig`.

@@ -1,8 +1,8 @@
 # CLN-01 — A pack ignores registered_sources.json
 
-**Epic:** [EP-25 Config cleanup II](../EPIC.md)
+**Epic:** [EP-25 Config cleanup II](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement.
+**Status:** DONE 2026-12-22. Evidence: `impl/CLN-01.md`.
 
 **As a person opening a pack,** I want its sections to be the pack's own, so that a workspace file cannot attach a section I did not add.
 
@@ -20,7 +20,7 @@
 
 **Given** `docs/req/pack-editor.md` REQ-PE-004
 **When** this story is done
-**Then** that requirement says a pack's sections are that pack's
+**Then** that requirement says a pack's sections are that pack's `sections`
 **And** it does not say opening a pack shows its registered sources from the workspace catalog
 **And** `docs/user-guides/developers.md` says **Edit Sections** opens that pack's own sections.
 
