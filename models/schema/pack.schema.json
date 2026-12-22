@@ -71,6 +71,11 @@
       "default": null,
       "title": "Origin"
     },
+    "sections": {
+      "items": {},
+      "title": "Sections",
+      "type": "array"
+    },
     "signed": {
       "anyOf": [
         {

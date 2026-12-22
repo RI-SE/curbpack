@@ -56,6 +56,7 @@ PACK_FIELDS = {
     "jurisdiction",
     "source",
     "origin",
+    "sections",
     "signed",
     "format_version",
 }
@@ -133,6 +134,14 @@ def validate_format_version(obj: dict, object_name: str) -> None:
     value = obj["format_version"]
     if type(value) is not int or value != 1:
         _expect(object_name, "format_version", "1, or absent")
+
+
+def validate_pack_format_version(obj: dict, object_name: str) -> None:
+    if "format_version" not in obj:
+        return
+    value = obj["format_version"]
+    if type(value) is not int or value not in (1, 2):
+        _expect(object_name, "format_version", "1, 2, or absent")
 
 
 def _validate_signed_block(obj: dict, object_name: str, *, required: bool) -> None:
@@ -267,7 +276,7 @@ def validate_pack(obj: object, *, sealed: bool = False) -> dict:
     pack = _require_dict(obj, "pack")
     name = f"pack {pack.get('id', '?')}"
     _reject_unknown(pack, name, PACK_FIELDS)
-    validate_format_version(pack, name)
+    validate_pack_format_version(pack, name)
     _nonempty_str(pack, name, "id", required=True)
     _nonempty_str(pack, name, "version", required=True)
     _nonempty_str(pack, name, "namespace", required=True)
@@ -275,6 +284,19 @@ def validate_pack(obj: object, *, sealed: bool = False) -> dict:
     for field in ("name", "description", "jurisdiction"):
         if field in pack:
             _nonempty_str(pack, name, field, required=True)
+    if "sections" in pack:
+        sections = pack["sections"]
+        if not isinstance(sections, list):
+            _expect(name, "sections", "a list of section ids")
+        for index, entry in enumerate(sections):
+            if not isinstance(entry, dict):
+                _expect(name, "sections", "a list of section ids")
+            _reject_unknown(entry, f"{name}.sections[{index}]", {"id"})
+            section_id = entry.get("id")
+            if not isinstance(section_id, str) or not section_id.strip():
+                _expect(name, "sections", "a list of section ids")
+    elif pack.get("format_version") == 2:
+        _expect(name, "sections", "a list of section ids")
     if "origin" in pack:
         _validate_origin(pack["origin"], name)
     if "source" in pack:
