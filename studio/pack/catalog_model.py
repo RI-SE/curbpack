@@ -87,7 +87,6 @@ def _repo_pack_sections_model(ws: Workspace, query: dict, pack_id: str) -> dict:
     adapter = _adapter_for_url(url)
     if adapter is None:
         _adapter_dir, adapter = _load_adapter("manual")
-    has_requirements = _pack_has_requirements(pack_dir)
     document = {
         "id": pack_id,
         "name": str(pack.get("name") or pack_id),
@@ -105,64 +104,43 @@ def _repo_pack_sections_model(ws: Workspace, query: dict, pack_id: str) -> dict:
     ]
     ready_ids = {str(section.get("id") or "") for section in ready_sections}
     manual = adapter.get("id") == "manual"
+    from models.pydantic.pack import derive_pack_sections
+
+    with_requirements = {
+        str(entry.get("id") or "")
+        for entry in derive_pack_sections(pack, pack_dir)
+        if isinstance(entry, dict)
+    }
     shown: set[str] = set()
     sources: list[dict] = []
-    requirements: list[dict] = []
-    if has_requirements:
-        _loaded, requirements = load_pack_directory(pack_dir)
-    if manual:
-        for section_id in _sections_named_by_locators(requirements):
-            if section_id in shown:
-                continue
-            shown.add(section_id)
-            extractable = section_id in ready_ids
-            sources.append(
-                {
-                    "adapter_id": str(adapter.get("id") or ""),
-                    "source_id": make_id("section", section_id),
-                    "section_id": section_id,
-                    "url": url,
-                    "extract_enabled": extractable,
-                    "section_ready": True if extractable else None,
-                    "source_format": adapter.get("source_format") or "",
-                    "document_id": pack_id,
-                    "pack_dir": str(pack_dir.resolve()),
-                    "copies": [],
-                    "repo_id": found_repo,
-                    "edit_repo": found_repo,
-                    "edit_pack": pack_id,
-                    "edit_section": section_id,
-                    "signed_count": None,
-                    "unsigned_count": None,
-                }
-            )
-    else:
-        section_ids = _adapter_section_ids(adapter)
-        for section_id in _sections_with_requirements(requirements, section_ids):
-            if section_id in shown:
-                continue
-            shown.add(section_id)
-            extractable = section_id in ready_ids
-            sources.append(
-                {
-                    "adapter_id": str(adapter.get("id") or ""),
-                    "source_id": f"{adapter.get('id')}-{section_id}",
-                    "section_id": section_id,
-                    "url": url,
-                    "extract_enabled": extractable,
-                    "section_ready": True if extractable else False,
-                    "source_format": adapter.get("source_format") or "",
-                    "document_id": pack_id,
-                    "pack_dir": str(pack_dir.resolve()),
-                    "copies": [],
-                    "repo_id": found_repo,
-                    "edit_repo": found_repo,
-                    "edit_pack": pack_id,
-                    "edit_section": section_id,
-                    "signed_count": None,
-                    "unsigned_count": None,
-                }
-            )
+    for entry in pack.get("sections") or []:
+        if not isinstance(entry, dict):
+            continue
+        section_id = str(entry.get("id") or "")
+        if not section_id or section_id in shown:
+            continue
+        shown.add(section_id)
+        extractable = section_id in ready_ids
+        sources.append(
+            {
+                "adapter_id": str(adapter.get("id") or ""),
+                "source_id": make_id("section", section_id) if manual else f"{adapter.get('id')}-{section_id}",
+                "section_id": section_id,
+                "url": url,
+                "extract_enabled": extractable,
+                "section_ready": True if extractable else (None if manual else False),
+                "source_format": adapter.get("source_format") or "",
+                "document_id": pack_id,
+                "pack_dir": str(pack_dir.resolve()),
+                "copies": [],
+                "repo_id": found_repo,
+                "edit_repo": found_repo if section_id in with_requirements else "",
+                "edit_pack": pack_id if section_id in with_requirements else "",
+                "edit_section": section_id if section_id in with_requirements else "",
+                "signed_count": None,
+                "unsigned_count": None,
+            }
+        )
     legal = adapter.get("source") if isinstance(adapter, dict) and isinstance(adapter.get("source"), dict) else {}
     adapters = []
     if adapter is not None:
@@ -188,6 +166,7 @@ def _repo_pack_sections_model(ws: Workspace, query: dict, pack_id: str) -> dict:
         "job": _catalog_job(ws, query),
         "message": _catalog_message(query, added="Section added."),
         "error": (query.get("error") or [""])[0],
+        "upgrade_ask": _pack_section_upgrade_ask_form(query),
         **_door_path_fields(ws, found_repo),
     }
 
@@ -270,12 +249,19 @@ def _catalog_model(ws: Workspace, query: dict, document_id: str) -> dict:
 def _add_catalog_section(ws: Workspace, form: dict) -> str:
     from urllib.parse import quote
 
+    from app.server import _locate_repo_pack
+
     catalog = ensure_catalog(ws.root)
     document_id = (form.get("document_id") or [""])[0].strip()
     section_id = (form.get("section_id") or [""])[0]
     repo_id = (form.get("repo") or [""])[0].strip()
-    if find_document(catalog, document_id) is None:
-        _add_pack_section(ws, document_id, repo_id, section_id)
+    if (
+        _locate_repo_pack(ws, document_id, repo_id) is not None
+        or find_document(catalog, document_id) is None
+    ):
+        asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
+        if asked:
+            return asked
     else:
         add_section(
             catalog,
@@ -289,9 +275,38 @@ def _add_catalog_section(ws: Workspace, form: dict) -> str:
     return f"/requirements?{located}"
 
 
-def _add_pack_section(ws: Workspace, pack_id: str, repo_id: str, section_id: str) -> None:
-    """Remember a section on this Pack. Does not write a Requirement."""
+def _pack_section_upgrade_ask_form(query: dict) -> str:
+    if (query.get("upgrade_ask") or [""])[0] != "1":
+        return ""
+    from html import escape
+
+    fields = []
+    for name in ("document_id", "repo", "adapter_id", "section_id"):
+        value = (query.get(name) or [""])[0]
+        fields.append(f'<input type="hidden" name="{name}" value="{escape(value, quote=True)}">')
+    return (
+        "<p>This pack is an older format. Save it in the current format?</p>"
+        '<form method="post" action="/requirements/catalog">'
+        + "".join(fields)
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+
+
+def _add_pack_section(
+    ws: Workspace, pack_id: str, repo_id: str, section_id: str, form: dict | None = None
+) -> str:
+    """Add a section on the loaded Pack. Does not write a Requirement."""
+    from urllib.parse import urlencode
+
     from app.server import _adapter_for_url, _locate_repo_pack
+    from models.pydantic.pack import Pack
+    from studio.upgrade import form_upgrade_answer, save_confirmed, still_needs_upgrade
 
     section_id = (section_id or "").strip()
     if not section_id:
@@ -299,7 +314,7 @@ def _add_pack_section(ws: Workspace, pack_id: str, repo_id: str, section_id: str
     located = _locate_repo_pack(ws, pack_id, repo_id)
     if located is None:
         raise ModelError("pack", "id", f"a pack named in curbpack.json, not {pack_id}")
-    _repo_id, _pack_dir, pack = located
+    _repo_id, pack_dir, pack = located
     source = pack.get("source") if isinstance(pack.get("source"), dict) else {}
     url = str(source.get("url") or "")
     adapter = _adapter_for_url(url)
@@ -318,23 +333,26 @@ def _add_pack_section(ws: Workspace, pack_id: str, repo_id: str, section_id: str
     )
     if match is None:
         raise ModelError("pack", "section_id", "a section that can be extracted")
-    catalog = ensure_catalog(ws.root)
-    for row in catalog.get("sources") or []:
-        if (
-            isinstance(row, dict)
-            and row.get("document_id") == pack_id
-            and row.get("section_id") == section_id
-        ):
-            return
-    catalog.setdefault("sources", []).append(
-        {
-            "id": make_id(str(adapter.get("id") or ""), section_id),
+    loaded = Pack.from_file(pack_dir / "pack.json")
+    current = [dict(entry) for entry in (loaded.sections or []) if isinstance(entry, dict)]
+    if not any(str(entry.get("id") or "") == section_id for entry in current):
+        loaded.sections = current + [{"id": section_id}]
+    save_confirmed(loaded, form=form)
+    if form_upgrade_answer(form) == "revert":
+        reverted = {"document": pack_id}
+        if repo_id:
+            reverted["repo"] = repo_id
+        return "/requirements?" + urlencode(reverted)
+    if still_needs_upgrade(loaded):
+        asked = {
+            "document": pack_id,
             "document_id": pack_id,
-            "name": str(pack.get("name") or pack_id),
-            "official_name": str(match.get("title") or ""),
-            "url": url,
-            "adapter_id": adapter.get("id"),
+            "repo": repo_id,
+            "adapter_id": str(adapter.get("id") or ""),
             "section_id": section_id,
+            "upgrade_ask": "1",
         }
-    )
-    save_catalog(ws.root, catalog)
+        if form_upgrade_answer(form) == "no":
+            asked.pop("upgrade_ask")
+        return "/requirements?" + urlencode(asked)
+    return ""

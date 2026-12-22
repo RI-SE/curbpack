@@ -239,6 +239,7 @@ def catalog_page(model: dict) -> bytes:
 <strong>Extract</strong>, when available, does not overwrite your current Requirement automatically. You choose which updates to keep. Fields you leave out stay as they are.
 Humans must review, <strong>Edit</strong>, and <strong>Sign</strong> each Requirement.</p>
 {flash}
+{model.get("upgrade_ask") or ""}
 {add}
 <div class="card">{table}</div>
 {dialog}

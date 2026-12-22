@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: finish CFG-01 and CFG-03 first, then CLN-01 and CLN-02; keep decided contracts and existing tests; continue without a further approval stop unless a design decision is missing |
-| Current task | Task 2 — The sections page reads Pack sections and Add Section dirties that Pack |
-| Last completed task | Task 1 — Pack load fills sections and convert uses the locator derivation |
-| Last verified tests | .venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsLoadTest -v — Ran 5 tests, OK. Validation suite tests.test_cln02_empty_pack_has_no_section tests.test_cln01_pack_ignores_registered_sources tests.test_vr00_pack_seal tests.test_doc04_schemas tests.test_fmt01_chain — Ran 24 tests, OK. Requirement format_version 2 stays rejected. |
+| Current task | Task 3 — The guides say the pack starts empty |
+| Last completed task | Task 2 — The sections page reads Pack sections and Add Section dirties that Pack |
+| Last verified tests | .venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsPageTest -v — Ran 3 tests, OK. Validation suite tests.test_cln02_empty_pack_has_no_section tests.test_cln01_pack_ignores_registered_sources tests.test_requirements_ui.RepoPackSectionsTest — Ran 14 tests, OK. |
 | Last checkpoint commit | pending green commit |
-| RED commit | 09115c5ea85574e2e190e7c7e0133c96146094af |
+| RED commit | df4239660b15aff823ad00bc369cbcc9304b808a |
 | Locked tests | tests/test_cln02_empty_pack_has_no_section.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | Removed the VII.3 prefix match in Pack locator derivation. .venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsLoadTest.test_older_pack_convert_fills_vii_from_locator_vii_3 -v — FAILED: sections [] != VII. Restored the prefix match. |
+| Planted fault | Add Section did not append the chosen section. .venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsPageTest.test_add_section_dirties_pack_and_save_writes_version_2 -v — FAILED: Pack.save spy never saw dirty sections [{'id': 'Art.1'}]. Restored the append. |
 | Requirements | CLN2-R01, CLN2-R02, CLN2-R03, CLN2-R04, CLN2-R05 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` at `dcc65bbe7a948e76bc274cadabb6bf4d11e335da`. Pack may store format version 1 or 2. Version 2 includes `sections`. |
 | Blockers | None |
-| **Exact next action** | Run python3 scripts/check_story_plan.py CLN-02 --phase checkpoint, then commit Task 1 and start Task 2 RED. |
+| **Exact next action** | Run python3 scripts/check_story_plan.py CLN-02 --phase checkpoint, then commit Task 2 and start Task 3. |
 
 ## Requirements and acceptance mapping
 
@@ -100,13 +100,13 @@
 **Validation:** `python3 -m unittest tests.test_cln02_empty_pack_has_no_section tests.test_cln01_pack_ignores_registered_sources tests.test_requirements_ui.RepoPackSectionsTest -v`. Catalog-document pages stay until CLN-04. The lock observes Pack `dirty` on the loaded Pack after Add Section, not only the saved file. A dirty upgraded Add Section save asks. Decline leaves `pack.json` unwritten. Accept writes version 2 and a reload still lists the section.
 **Stop if:** the page still derives sections from locators or the catalog; Add Section writes the catalog for a product pack; save does not write `sections` at version 2; or Extract is offered before a section exists.
 
-- [ ] RED observed for the intended behavior.
-- [ ] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior.
+- [x] Test reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 3 — The guides say the pack starts empty
 
@@ -143,4 +143,5 @@
 - **2026-12-22 / Task 1 RED:** `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsLoadTest -v` — Ran 5 tests in 0.013s, FAILED (errors=4). `test_only_pack_json_loads_with_no_section`, `test_older_pack_convert_fills_vii_from_locator_vii_3`, and `test_older_pack_convert_keeps_art_1`: `AttributeError: 'Pack' object has no attribute 'sections'`. `test_pack_at_format_version_2_loads`: `ModelError: pack: field format_version: expected 1, or absent`. `test_requirement_at_format_version_2_stays_rejected` passed. That is the missing CLN-02 Pack load behavior. Review `9e75c0df-b704-4746-921f-89c587fb55af` blocked: older-pack fixtures omitted stored format version 1. The VII.3 convert test now stores format version 1. Directed re-review `375ca720-3006-40cd-937e-846395eabca1` closed that finding. Assessment approved: yes. Advisory recorded: empty-pack and Art.1 tests do not assert in-memory version 2; version 2 stored sections versus locator derivation; convert ignoring registered_sources.json; manual adapter; read_pack stored version. RED commit `09115c5ea85574e2e190e7c7e0133c96146094af`. Locked tests: `tests/test_cln02_empty_pack_has_no_section.py`.
 - **2026-12-22 / Task 1 GREEN:** Code writer: Grok 4.7. Pack VERSION 2. Convert 0 to 1 then 1 to 2 fills sections from the current locator derivation and writes nothing. `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsLoadTest -v` — Ran 5 tests, OK. Validation command Ran 24 tests, OK. Planted fault: VII.3 prefix match removed; locked convert test failed with sections []. Restored. Review `4939d670-4bb1-4e37-aa13-5ca69a713172` blocked: save_pack crashed when an existing Pack dict omitted sections. Pack.apply_mapping now keeps loaded sections when the caller omits that field. Directed re-review `18e5230c-d908-4664-bed7-5be1ff0f6167` closed that finding. Assessment approved: yes. Advisory recorded: duplicated locator helpers; from_json without source; raw sibling JSON; schema sections untyped; adapter lookup in the Pack model. Green commit `955df1cf0da115d3c83b0c560604ba55f54a0000`.
 - **2026-12-22 / Task 2 IMPL-START:** CLN2-R01, CLN2-R02, CLN2-R04. Files: `studio/pack/catalog_model.py` and `tests/test_cln02_empty_pack_has_no_section.py`. Test writer: Grok 4.7.
-- **2026-12-22 / Task 2 RED:** `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsPageTest -v` — Ran 3 tests in 1.613s, FAILED (failures=2). `test_add_section_dirties_pack_and_save_writes_version_2`: Save in the current format not found. Add Section still writes the catalog and leaves pack.json unchanged. `test_page_lists_loaded_pack_sections_not_locators`: code VII not found. `test_empty_pack_page_lists_no_section` passed. That is the missing CLN-02 page behavior. Review `7b303da9-5f8f-48f6-af01-5fcad51d9057` approved. No blocking finding. Advisory recorded: empty-page test already passes; Extract substring; decline page; upgrade session reset; catalog row check; converted pack page; Pack.save spy.
+- **2026-12-22 / Task 2 RED:** `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsPageTest -v` — Ran 3 tests in 1.613s, FAILED (failures=2). `test_add_section_dirties_pack_and_save_writes_version_2`: Save in the current format not found. Add Section still writes the catalog and leaves pack.json unchanged. `test_page_lists_loaded_pack_sections_not_locators`: code VII not found. `test_empty_pack_page_lists_no_section` passed. That is the missing CLN-02 page behavior. Review `7b303da9-5f8f-48f6-af01-5fcad51d9057` approved. No blocking finding. Advisory recorded: empty-page test already passes; Extract substring; decline page; upgrade session reset; catalog row check; converted pack page; Pack.save spy. RED commit `df4239660b15aff823ad00bc369cbcc9304b808a`. Locked tests: `tests/test_cln02_empty_pack_has_no_section.py`.
+- **2026-12-22 / Task 2 GREEN:** Code writer: Grok 4.7. The sections page lists Pack `sections`. Add Section loads that Pack, appends the section, and saves through `save_confirmed`. A dirty upgraded save asks. Decline leaves `pack.json`. Accept writes format version 2. `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section.Cln02PackSectionsPageTest -v` — Ran 3 tests, OK. First validation run failed: `RepoPackSectionsTest.test_pack_without_requirements_enables_extract_only` stopped on the upgrade ask, then on enabled Edit. That older POST now sends `upgrade=1`, matching the GEN-01 Pack and Requirement saves in the same file. Edit stays disabled until that section has Requirements. Validation command Ran 14 tests, OK. Planted fault: Add Section did not append the section; locked test failed because the save spy never saw sections `[{'id': 'Art.1'}]`. Restored. Review `b55b8a0b-c7fd-47c9-8858-94eef720e932` blocked: POST Add Section still wrote the catalog when the product pack id matched a seeded catalog document. `_add_catalog_section` now prefers `_locate_repo_pack`, matching GET. Directed check: product pack `nis2-article-21` Add Section `Art.1` wrote Pack sections `[{'id': 'Art.1'}]` at version 2 and added no catalog row. Directed re-review `76cae74f-7d58-4ecd-a56d-6c4a4e7f49ba` closed that finding. Assessment approved: yes. Advisory recorded: Edit still uses locator derivation; unused listing helpers remain; older UI test gained `upgrade=1`.
