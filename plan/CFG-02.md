@@ -13,10 +13,10 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: plan and implement CFG-02 on `DanielFl/config-classes`. Reuse `CurbpackConfig` and GEN-01. Do not change versioning. Continue without a further approval stop unless a design decision is missing. |
-| Current task | Task 2 — The unused pointer preference is gone |
+| Current task | Task 2 — The unused pointer preference is gone. IMPL-START. Test model Grok 4.7 |
 | Last completed task | Task 1 — Reads and writes of curbpack.json go through CurbpackConfig |
 | Last verified tests | `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ReaderWriterTest -v` — Ran 4 tests in 2.325s, OK. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config tests.test_gen01_curbpack tests.test_sys03_door -v` — Ran 47 tests in 13.196s, OK. `make test` — Summary: 1150 PASS, 0 FAIL |
-| Last checkpoint commit | none |
+| Last checkpoint commit | ee914f1fa4f454436fdfd81044f0f59309cb8bb7 |
 | RED commit | none |
 | Locked tests | none |
 | Test model | Grok 4.7 |
@@ -25,7 +25,7 @@
 | Requirements | CFG2-R01, CFG2-R02, CFG2-R03 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` §2.3. `curbpack.json` stays format version 1. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Commit Task 1 evidence, then write the Task 2 RED test. |
+| **Exact next action** | Write `Cfg02ClaimListTest` and run it for RED. |
 
 ## Requirements and acceptance mapping
 
@@ -105,4 +105,6 @@ The claims page builds its requirement lookup in `_claims_lookup`, which calls `
 - **2026-12-22 / Task 0 draft check:** `python3 scripts/check_story_plan.py CFG-02 --phase draft` — OK. Maintainer 2026-12-22 authorized plan and implement CFG-02 and to continue without a further approval stop. Plan status APPROVED. No product code.
 - **2026-12-22 / Task 0 ready check:** `python3 scripts/check_story_plan.py CFG-02 --phase ready` — OK.
 - **2026-12-22 / Task 1 IMPL-START:** CFG2-R01, CFG2-R02. Files: `tests/test_cfg02_curbpack_config.py`. Planned test: `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ReaderWriterTest -v`. Test model Grok 4.7.
-- **2026-12-22 / Task 1 already present:** First run failed for observation defects, not missing ownership: `run_repository` packs are rows, and `_write_curbpack` with the same pack list does not write. Corrected those observations. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ReaderWriterTest -v` — Ran 4 tests in 2.325s, OK. Locked tests none. No production code. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config tests.test_gen01_curbpack tests.test_sys03_door -v` — Ran 47 tests in 13.196s, OK. `make test` — Summary: 1150 PASS, 0 FAIL. CFG2-R01 and CFG2-R02 already present through GEN-01 `CurbpackConfig`.
+- **2026-12-22 / Task 1 already present:** First run failed for observation defects, not missing ownership: `run_repository` packs are rows, and `_write_curbpack` with the same pack list does not write. Corrected those observations. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ReaderWriterTest -v` — Ran 4 tests in 2.325s, OK. Locked tests none. No production code. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config tests.test_gen01_curbpack tests.test_sys03_door -v` — Ran 47 tests in 13.196s, OK. `make test` — Summary: 1150 PASS, 0 FAIL. CFG2-R01 and CFG2-R02 already present through GEN-01 `CurbpackConfig`. Checkpoint commit `ee914f1fa4f454436fdfd81044f0f59309cb8bb7`.
+- **2026-12-22 / Task 2 IMPL-START:** CFG2-R03. Files: `app/server.py`, `tests/test_cfg02_curbpack_config.py`. Planned test: `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ClaimListTest -v`. Test model Grok 4.7.
+- **2026-12-22 / Task 2 RED:** `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ClaimListTest -v` — Ran 1 test, FAILED. `AssertionError: True is not false` at `hasattr(server, "_claim_requirement_catalog")`. That is the missing CFG2-R03 behavior. Test review found the living-page assertion too weak; corrected to the ownership sentences. Directed re-review Approved. RED still fails for the catalog.

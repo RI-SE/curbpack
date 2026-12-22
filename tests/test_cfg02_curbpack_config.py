@@ -1,11 +1,12 @@
 """CFG-02. curbpack.json has one class.
 
-CFG2-R01, CFG2-R02. Studio and curbcheck read packs, directory paths,
+CFG2-R01, CFG2-R02, CFG2-R03. Studio and curbcheck read packs, directory paths,
 namespace, and requirement selection through CurbpackConfig. The file has no
 user-home overlay. No product page reads selection.json in place of this file.
 Saves write through CurbpackConfig. Load upgrades. Save writes the current
 format. app/server.py, discovery/door.py, and the pack editor do not write the
-file themselves.
+file themselves. _claim_requirement_catalog is gone. A claim list for the open
+repository comes from CurbpackConfig. The living pages still name that class.
 """
 
 from __future__ import annotations
@@ -114,7 +115,7 @@ def _other_pack() -> dict:
     return pack
 
 
-class Cfg02ReaderWriterTest(unittest.TestCase):
+class Cfg02WorkspaceFixture:
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -167,6 +168,8 @@ class Cfg02ReaderWriterTest(unittest.TestCase):
         mark_selected(self.root, "other-pack", copy.name)
         return copy
 
+
+class Cfg02ReaderWriterTest(Cfg02WorkspaceFixture, unittest.TestCase):
     def test_studio_and_curbcheck_read_product_fields_through_curbpack_config(self):
         """CFG2-R01: Studio and curbcheck read packs, directories, namespace, and requirement selection through CurbpackConfig."""
         document = created_curbpack(
@@ -316,3 +319,38 @@ class Cfg02ReaderWriterTest(unittest.TestCase):
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(stored["namespace_base"], "SAVED")
         self.assertEqual(stored["format_version"], 1)
+
+
+class Cfg02ClaimListTest(Cfg02WorkspaceFixture, unittest.TestCase):
+    def test_unused_pointer_preference_is_gone_and_claim_list_comes_from_curbpack_config(self):
+        """CFG2-R03: _claim_requirement_catalog is gone and the open-repository claim list comes from CurbpackConfig."""
+        import app.server as server
+
+        repo = self._workspace()
+        self._point_selection_at_other_pack()
+        self.assertFalse(hasattr(server, "_claim_requirement_catalog"))
+        self.assertFalse(hasattr(server, "_selected_requirement_ids"))
+        self.assertFalse(hasattr(server, "_requirement_lookup"))
+        self.assertFalse(hasattr(server, "_selected_pack_requirements"))
+        self.assertFalse(hasattr(server, "_curbpack_pack_requirements"))
+
+        loaded = CurbpackConfig.from_file(repo / "curbpack.json")
+        self.assertEqual(loaded.packs, ["cra-baseline"])
+        lookup = server._claims_lookup(Workspace(self.root), {"repo": ["widget"]})
+        self.assertIn("REQ-A", lookup)
+        self.assertNotIn("REQ-OTHER", lookup)
+
+        page = _page(self._serve() + "/claims?repo=widget")
+        self.assertIn("REQ-A", page)
+        self.assertNotIn("REQ-OTHER", page)
+        self.assertIn("claim-a", page)
+
+        root = Path(__file__).resolve().parents[1]
+        ownership = "`CurbpackConfig` is the class for `curbpack.json`. That file has no user overlay."
+        loads_and_saves = "One configuration is one Pydantic class, and that class loads and saves its own files."
+        workspace_page = (root / "docs/reference/workspace.md").read_text(encoding="utf-8")
+        configuration_page = (root / "docs/reference/configuration.md").read_text(encoding="utf-8")
+        self.assertIn(loads_and_saves, workspace_page)
+        self.assertIn(ownership, workspace_page)
+        self.assertIn(loads_and_saves, configuration_page)
+        self.assertIn(ownership, configuration_page)
