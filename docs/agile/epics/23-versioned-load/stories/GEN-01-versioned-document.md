@@ -2,7 +2,7 @@
 
 **Epic:** [EP-23 A saved document loads by version](../EPIC.md)
 
-**Status:** Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and this story LEVEL 1 the same day. On 2026-12-20 the maintainer authorized a temporary compatibility search: if the first 32 bytes do not contain `format_version`, one shared function looks through the whole file. That function is removed in a later story. The same day the maintainer locked in-memory `upgraded` and `dirty` on the Pydantic class. Convert sets `upgraded`. Create starts `dirty` and not `upgraded`. Seal sets `dirty`. The class keeps the load path in memory. Save writes to that path. Opening a file does not ask and does not write. A save of an upgraded object asks before it writes the newest format. The dialog may offer a checkbox that stops asking for the rest of the session. Declining does not write. The class is the only reader and the only writer of its file. A change to a signed object removes `signed`. Seal adds `signed` and sets `dirty`. Without a change there is no save. The caller that writes to disk gives the path. Seal saves every document that receives a seal in that action, each by its own class, in the newest format, by the same save procedure. Review Sign also keeps today's `review_locked` write on `review_items.json`. Sign Off keeps today's `remedy_locked` write on that file. When a signed report has `remove_retired_checks` true, Sign still updates the Claim files that report named. The session is the Studio process. After a successful save, `dirty` and `upgraded` are false. Declining the upgrade can offer revert when the object has a load path; without a path the in-memory object is left as it is. Checking the stop-asking box and declining declines later dirty upgraded saves in that process without asking, and logs a warning. `curbcheck --add-check` refuses an older `curbpack.json`, writes nothing, and exits non-zero. This page is not authorization to implement.
+**Status:** Accepted and locked 2026-12-19 by the maintainer. Copilot judged the epic and this story LEVEL 1 the same day. On 2026-12-20 the maintainer authorized a temporary compatibility search: if the first 32 bytes do not contain `format_version`, one shared function looks through the whole file. That function is removed in a later story. The same day the maintainer locked in-memory `upgraded` and `dirty` on the Pydantic class. Convert sets `upgraded`. Create starts `dirty` and not `upgraded`. Seal sets `dirty`. The class keeps the load path in memory. Save writes to that path. Opening a file does not ask and does not write. The caller asks before a save of a dirty upgraded object. `Document.save` writes from `dirty` and `upgraded` and does not ask. The dialog may offer a checkbox that remembers an accepted upgrade for the rest of the session. Declining does not write, and that no applies only to the current save. The class is the only reader and the only writer of its file. A change to a signed object removes `signed`. Seal adds `signed` and sets `dirty`. Without a change there is no save. The caller that writes to disk gives the path. Seal saves every document that receives a seal in that action, each by its own class, in the newest format, by the same save procedure. Review Sign also keeps today's `review_locked` write on `review_items.json`. Sign Off keeps today's `remedy_locked` write on that file. When a signed report has `remove_retired_checks` true, Sign still updates the Claim files that report named. The session is the Studio process. After a successful save, `dirty` and `upgraded` are false. Declining the upgrade can offer revert when the object has a load path; without a path the in-memory object is left as it is. On 2026-12-21 the maintainer decided that a no is not remembered for the rest of the session. `curbcheck --add-check` refuses an older `curbpack.json`, writes nothing, and exits non-zero. This page is not authorization to implement.
 
 **As a person opening a saved file,** I want the class to migrate it one version at a time, so that an older file becomes the current object without a central chain.
 
@@ -100,13 +100,16 @@
 
 **Given** a dirty upgraded object
 **When** a save of that object is requested
-**Then** a dialog asks whether to upgrade the file
+**Then** the caller asks whether to upgrade the file
+**And** `Document.save` does not ask
 **And** the dialog recommends the upgrade
 **And** the file on disk is still the older format until the person accepts.
 
 **Given** that dialog
 **When** the person declines
 **Then** the file is not written
+**And** that no applies only to the current save
+**And** a later save of a dirty upgraded object asks again
 **And** if the object has a load path, the person can revert
 **And** revert loads the object again from that path
 **And** if the object has no load path, revert is not offered
@@ -125,14 +128,6 @@
 **And** accepts
 **Then** that session asks only that once
 **And** a later save of a dirty upgraded object in the same Studio process writes the newest format without asking
-**And** a later start of that process asks again.
-
-**Given** that dialog
-**When** the person checks the box that stops asking for this session
-**And** declines
-**Then** the file is not written
-**And** a later save of a dirty upgraded object in the same Studio process does not ask and does not write
-**And** a warning is logged
 **And** a later start of that process asks again.
 
 **Given** a signed document that was changed
