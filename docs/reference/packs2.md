@@ -68,6 +68,7 @@ Pack is **metadata only**. Membership is `requirement.pack_id → pack.id`. Iden
     "instrument": "house policy",
     "url": "…"
   },
+  "sections": [],
   "signed": {
     "at": "2026-10-01T08:00:00Z",
     "name": "Daniel Flodin",
@@ -80,7 +81,9 @@ On disk, requirements live **under** the pack directory for packaging; the **rel
 
 `version` is the publisher's version number, set by hand, for example `1.0.0`. It is not a Git commit and not a content hash. It is not the legal edition. That is `source.edition` on the requirement. A tag or a content hash can identify the bytes of a fetched tree. Neither one is this version number.
 
-`format_version` is the integer version of this JSON contract. It is not `version`, not `origin.version`, and not the directory `<packs_dir>/<pack-id>/<pack-version>/`. Absent means version 0, the contract before this key, and that absence is accepted. The only value that may be stored is `1`. Any other present value is rejected. When the key is stored it is part of the version digest and part of the pack directory digest. A saved file that lacks it is hashed as saved. Adding the key changes the digest.
+`sections` is the list of sections that belong to this pack. Each entry names the section `id`, for example `VII`. An empty list means the pack has no section. Pack load fills this field. After that load, the sections page reads Pack `sections`. A pack written at format version 2 stores `sections`. A Pack older than version 2 has no `sections` field. Pack's convert to version 2 fills `sections` with the current locator derivation: a Requirement `references[].locator` names the section, and `VII.3` belongs to `VII`. That convert writes nothing. After load, `dirty` is false. Add Section changes Pack `sections` and sets Pack `dirty`. Pack save writes `sections`. Further keys on a section entry, including an adapter id, are not decided here.
+
+`format_version` is the integer version of this JSON contract. It is not `version`, not `origin.version`, and not the directory `<packs_dir>/<pack-id>/<pack-version>/`. Absent means version 0, the contract before this key, and that absence is accepted. A Pack may store `1` or `2`. Version 2 is the Pack contract that includes `sections`. Any other present value is rejected. When the key is stored it is part of the version digest and part of the pack directory digest. A saved file that lacks it is hashed as saved. Adding the key changes the digest.
 
 The pack `signed.signature` seals the **entire pack directory** (every file under it, canonical path order + content hashes). Add, remove, or rewrite any file and the pack check fails.
 

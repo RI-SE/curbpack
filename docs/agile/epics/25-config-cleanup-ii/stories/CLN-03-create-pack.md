@@ -21,6 +21,7 @@
 **Given** the Create Pack dialog
 **When** the person saves a name and an adapter
 **Then** the product repository gains `pack.json` for that pack under `packs_dir`
+**And** that Pack's `sections` lists no section
 **And** the pack id is listed in that repository's `curbpack.json`
 **And** the directory contains no Requirement
 **And** the sections page for that pack lists no section.

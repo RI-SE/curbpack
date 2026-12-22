@@ -34,5 +34,7 @@
 
 **Given** CLN-02's empty pack
 **When** the person adds a section after this story
-**Then** the section is listed after reload
-**And** it is in the product repository.
+**Then** that change goes through the loaded Pack
+**And** Pack `dirty` is true
+**And** Pack save writes the section in Pack `sections` on `pack.json`
+**And** the section is listed after reload.
