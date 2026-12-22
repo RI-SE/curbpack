@@ -116,9 +116,9 @@ class FormatLoadTest(unittest.TestCase):
         before = path.read_bytes()
         loaded, read_version, current_version = read_pack(path)
         dumped = loaded.model_dump()
-        self.assertEqual(dumped["format_version"], 1)
+        self.assertEqual(dumped["format_version"], 2)
         self.assertEqual(read_version, 0)
-        self.assertEqual(current_version, 1)
+        self.assertEqual(current_version, 2)
         self.assertEqual(path.read_bytes(), before)
         save_pack(path.parent, dumped)
         self.assertEqual(path.read_bytes(), before)
@@ -388,9 +388,40 @@ class FormatLoadTest(unittest.TestCase):
     def test_a_requirement_at_version_2_is_rejected_and_the_file_stays(self):
         self._rejected(_requirement(), "REQ-A.json", read_requirement, 2)
 
-    def test_a_pack_at_version_2_is_rejected_and_the_file_stays(self):
+    def test_a_pack_at_version_2_loads_and_the_file_stays(self):
+        document = {
+            "id": "pack",
+            "name": "pack",
+            "version": "1",
+            "namespace": "RISE/pack",
+            "status": "draft",
+            "format_version": 2,
+            "sections": [],
+        }
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "pack.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        loaded, read_version, current_version = read_pack(path)
+        self.assertEqual(read_version, 2)
+        self.assertEqual(current_version, 2)
+        self.assertEqual(loaded.model_dump()["format_version"], 2)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_a_pack_at_version_3_is_rejected_and_the_file_stays(self):
         document = {"id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}
-        self._rejected(document, "pack.json", read_pack, 2)
+        document["format_version"] = 3
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "pack.json"
+        write_json(path, document)
+        before = path.read_bytes()
+        with self.assertRaises(ModelError) as caught:
+            read_pack(path)
+        self.assertEqual(caught.exception.field, "format_version")
+        self.assertEqual(caught.exception.expected, "1, 2, or absent")
+        self.assertEqual(path.read_bytes(), before)
 
     def test_a_requirement_with_a_text_version_is_rejected_and_the_file_stays(self):
         self._rejected(_requirement(), "REQ-A.json", read_requirement, "1")

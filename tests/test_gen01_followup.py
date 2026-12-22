@@ -95,7 +95,7 @@ class Gen01FollowupTest(unittest.TestCase):
 
         pack.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "changed")
         self.assertFalse(pack.dirty)
         self.assertFalse(pack.upgraded)
@@ -235,7 +235,7 @@ class Gen01FollowupTest(unittest.TestCase):
         )
         pack = json.loads((copied / "pack.json").read_text(encoding="utf-8"))
         requirement = json.loads((copied / "REQ-A.json").read_text(encoding="utf-8"))
-        self.assertEqual(pack["format_version"], 1)
+        self.assertEqual(pack["format_version"], 2)
         self.assertEqual(requirement["format_version"], 1)
         self.assertEqual(pack["namespace"], "ACME/CRA baseline")
         self.assertEqual(requirement["note"], "Owned note.")

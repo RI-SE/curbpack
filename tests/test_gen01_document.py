@@ -53,7 +53,7 @@ class Gen01DocumentTest(unittest.TestCase):
     def test_prefix_reads_format_version_before_the_rest_of_the_file(self):
         """GEN1-R01: the prefix yields the integer; a newer version is rejected."""
         path = self._write_text(
-            '{"format_version": 2, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}\n'
+            '{"format_version": 3, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}\n'
         )
         before = path.read_bytes()
         self.assertIn(b"format_version", before[:32])
@@ -87,8 +87,8 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertNotIn(b"format_version", before[:32])
         pack = Pack.from_file(path)
         self.assertEqual(path.read_bytes(), before)
-        self.assertEqual(pack.format_version, 1)
-        self.assertFalse(pack.upgraded)
+        self.assertEqual(pack.format_version, 2)
+        self.assertTrue(pack.upgraded)
         self.assertFalse(pack.dirty)
 
     def test_search_path_rejects_a_non_integer_format_version(self):
@@ -104,7 +104,7 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_stored_format_version_0_is_rejected(self):
-        """GEN1-R01: a present format_version 0 is rejected; Packs v2 stores only 1."""
+        """GEN1-R01: a present format_version 0 is rejected; Packs v2 stores 1 or 2."""
         path = self._write_text(
             '{"format_version": 0, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}\n'
         )
@@ -121,13 +121,13 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertIsNone(absent.load_path)
         sorted_v1 = dump_text({**PACK, "description": "House pack", "format_version": 1})
         loaded = Pack.from_json(sorted_v1)
-        self.assertFalse(loaded.upgraded)
+        self.assertTrue(loaded.upgraded)
         truncated = '{"format_version":' + (" " * 20) + '\n1, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}'
         with self.assertRaises(ModelError) as raised:
             Pack.from_json(truncated)
         self.assertEqual(raised.exception.field, "format_version")
         with self.assertRaises(ModelError) as newer:
-            Pack.from_json('{"format_version": 2, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}')
+            Pack.from_json('{"format_version": 3, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}')
         self.assertEqual(newer.exception.field, "format_version")
 
     def test_absent_format_version_is_version_0_and_sets_upgraded(self):
@@ -138,7 +138,7 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
         self.assertTrue(pack.upgraded)
         self.assertFalse(pack.dirty)
-        self.assertEqual(pack.format_version, 1)
+        self.assertEqual(pack.format_version, 2)
         self.assertEqual(pack.id, "pack")
         self.assertEqual(pack.name, "pack")
 
@@ -159,7 +159,7 @@ class Gen01DocumentTest(unittest.TestCase):
     def test_newer_than_the_class_is_rejected(self):
         """GEN1-R01: format_version greater than the class constant is rejected."""
         path = self._write_text(
-            '{"format_version": 2, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}\n'
+            '{"format_version": 3, "id": "pack", "name": "pack", "version": "1", "namespace": "RISE/pack", "status": "draft"}\n'
         )
         before = path.read_bytes()
         with self.assertRaises(ModelError) as raised:
@@ -249,7 +249,7 @@ class Gen01DocumentTest(unittest.TestCase):
         path = self._write(document)
         pack = Pack.from_file(path)
         pack.name = "changed"
-        pack.save()
+        pack.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertNotIn("signed", stored)
         self.assertEqual(stored["name"], "changed")
@@ -267,7 +267,7 @@ class Gen01DocumentTest(unittest.TestCase):
 
     def test_save_uses_dirty_and_upgraded_without_a_dialog(self):
         """Save writes from dirty and upgraded. Document.save does not ask."""
-        current = self._write({**PACK, "format_version": 1}, "current.json")
+        current = self._write({**PACK, "format_version": 2, "sections": []}, "current.json")
         older = self._write(dict(PACK), "older.json")
         clean = Pack.from_file(current)
         self.assertFalse(clean.dirty)
@@ -304,7 +304,7 @@ class Gen01DocumentTest(unittest.TestCase):
         self.assertTrue(pack.upgraded)
         pack.save(do_upgrade=True)
         stored = json.loads(older.read_text(encoding="utf-8"))
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "changed")
         self.assertFalse(pack.dirty)
         self.assertFalse(pack.upgraded)
@@ -377,7 +377,7 @@ class Gen01DocumentTest(unittest.TestCase):
             stripped.startswith('{"format_version"') or stripped.startswith('{\n  "format_version"')
         )
         stored = json.loads(text)
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "changed")
         self.assertEqual(stored["description"], "House pack")
         self.assertNotIn("dirty", stored)
@@ -398,7 +398,7 @@ class Gen01DocumentTest(unittest.TestCase):
             stripped.startswith('{"format_version"') or stripped.startswith('{\n  "format_version"')
         )
         stored = json.loads(text)
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertNotIn("dirty", stored)
         self.assertNotIn("upgraded", stored)
         self.assertNotIn("load_path", stored)
