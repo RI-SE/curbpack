@@ -1,8 +1,8 @@
 # CLN-02 — An empty pack has no section
 
-**Epic:** [EP-25 Config cleanup II](../EPIC.md)
+**Epic:** [EP-25 Config cleanup II](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement. On 2026-12-22 the maintainer decided that `sections` is a field on Pack, that Pack's convert to version 2 fills that field with the current locator derivation, and that Add Section changes the loaded Pack and sets Pack `dirty`.
+**Status:** DONE 2026-12-22. Evidence: `impl/CLN-02.md`. On 2026-12-22 the maintainer decided that `sections` is a field on Pack, that Pack's convert to version 2 fills that field with the current locator derivation, and that Add Section changes the loaded Pack and sets Pack `dirty`.
 
 **As a person who has just created a pack,** I want it empty until I add a section, so that Extract runs on a section I chose.
 

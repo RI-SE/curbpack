@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/25-config-cleanup-ii/stories/CLN-02-empty-pack-has-no-section.md`
+- **Story:** `docs/agile/epics/25-config-cleanup-ii/stories/done/CLN-02-empty-pack-has-no-section.md`
 - **Goal:** An empty pack lists no section until the person adds one. Pack load fills `sections`. The sections page reads that loaded Pack. Add Section changes Pack `sections` and sets Pack `dirty`. Pack save writes `sections` at format version 2. An older pack is converted by Pack from the current locator derivation.
 - **Scope / exclusions:** CLN-02 only. CLN-03 Create Pack and CLN-04 catalog deletion are later. Catalog-document pages stay until CLN-04. No new Packs v2 field beyond the decided `sections` list. Section entries name `id` only. Adapter id on a section is not decided. Other documents stay at format version 1. Use the established `Document` load, convert, `upgraded`, `dirty`, and save-ask mechanism. No separate Pack versioning.
 - **Baseline:** Observed 2026-12-22 on `dcc65bbe7a948e76bc274cadabb6bf4d11e335da`. Pack `fresh-nis` with only `pack.json` at format version 1 loads with no `sections` attribute, `upgraded` false, `dirty` false. GET `/requirements?document=fresh-nis&repo=product` shows `No sections yet`, offers Add Section, and does not offer Extract. POST `/requirements/catalog` for `Art.1` writes a catalog row, leaves `pack.json` unchanged, and the page still shows `No sections yet` and no Extract. That is the missing CLN-02 behavior. CLN-01 already recorded `test_pack_without_requirements_enables_extract_only` as failing for that reason.
@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-22: finish CFG-01 and CFG-03 first, then CLN-01 and CLN-02; keep decided contracts and existing tests; continue without a further approval stop unless a design decision is missing |
 | Current task | Task 4 — Older Pack version tests follow Packs v2 |
 | Last completed task | Task 4 — Older Pack version tests follow Packs v2 |
-| Last verified tests | `.venv/bin/python -m unittest tests.test_gen01_pack tests.test_gen01_document tests.test_gen01_followup tests.test_fmt01_load tests.test_arch02_read_pack tests.test_arch02_documents tests.test_vr00_pack_seal.PackSealTest.test_format_version_2_is_rejected_and_the_file_is_unchanged tests.test_fmt01_load.FormatLoadTest.test_a_requirement_at_version_2_is_rejected_and_the_file_stays -v` — Ran 80 tests in 4.824s, OK. `make test` — Summary: 1146 PASS, 0 FAIL. |
-| Last checkpoint commit | 960b3c2061416310782fe9afdbc49f0379a6e289 |
+| Last verified tests | `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section tests.test_cln01_pack_ignores_registered_sources tests.test_requirements_ui.RepoPackSectionsTest -v` — Ran 14 tests in 5.316s, OK. `make test` — Summary: 1146 PASS, 0 FAIL. Manual read: both guides say an empty pack lists no section, Add Section adds the first, Extract follows, and neither says a workspace catalog registers a section. |
+| Last checkpoint commit | 3f4ed9610752d94537ce6eeb2a60083046516015 |
 | RED commit | df4239660b15aff823ad00bc369cbcc9304b808a |
 | Locked tests | tests/test_cln02_empty_pack_has_no_section.py |
 | Test model | Grok 4.7 |
@@ -25,17 +25,17 @@
 | Requirements | CLN2-R01, CLN2-R02, CLN2-R03, CLN2-R04, CLN2-R05 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` at `dcc65bbe7a948e76bc274cadabb6bf4d11e335da`. Pack may store format version 1 or 2. Version 2 includes `sections`. |
 | Blockers | None |
-| **Exact next action** | Commit Task 4, then close and archive CLN-02. |
+| **Exact next action** | No further implementation step remains. CLN-02 is done. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| CLN2-R01 | CLN-02 only pack.json means no section; load fills sections; the page reads that Pack | `tests/test_cln02_empty_pack_has_no_section.py` | APPROVED |
-| CLN2-R02 | CLN-02 Add Section goes through the loaded Pack, sets dirty, save writes sections at version 2, reload lists the section, Extract is offered | `tests/test_cln02_empty_pack_has_no_section.py` | APPROVED |
-| CLN2-R03 | CLN-02 Pack convert to version 2 fills sections from locator `VII.3` as `VII`; dirty false; files unchanged | `tests/test_cln02_empty_pack_has_no_section.py` | APPROVED |
-| CLN2-R04 | CLN-02 after load the page reads Pack sections; Add Section changes that Pack and sets dirty | `tests/test_cln02_empty_pack_has_no_section.py` | APPROVED |
-| CLN2-R05 | CLN-02 developers.md and pack-developers.md say an empty pack lists no section, Add Section adds the first, Extract follows, and neither says a workspace catalog registers a section | Manual: read those two guides | APPROVED |
+| CLN2-R01 | CLN-02 only pack.json means no section; load fills sections; the page reads that Pack | `tests/test_cln02_empty_pack_has_no_section.py` | VERIFIED |
+| CLN2-R02 | CLN-02 Add Section goes through the loaded Pack, sets dirty, save writes sections at version 2, reload lists the section, Extract is offered | `tests/test_cln02_empty_pack_has_no_section.py` | VERIFIED |
+| CLN2-R03 | CLN-02 Pack convert to version 2 fills sections from locator `VII.3` as `VII`; dirty false; files unchanged | `tests/test_cln02_empty_pack_has_no_section.py` | VERIFIED |
+| CLN2-R04 | CLN-02 after load the page reads Pack sections; Add Section changes that Pack and sets dirty | `tests/test_cln02_empty_pack_has_no_section.py` | VERIFIED |
+| CLN2-R05 | CLN-02 developers.md and pack-developers.md say an empty pack lists no section, Add Section adds the first, Extract follows, and neither says a workspace catalog registers a section | Manual: read those two guides | VERIFIED |
 
 ## Current behavior
 
@@ -149,4 +149,5 @@
 - **2026-12-22 / Task 3 RED:** Manual read. developers.md still said **Add section** registers a section from the adapter. pack-developers.md did not say an empty pack lists no section. Locked tests: manual.
 - **2026-12-22 / Task 3 GREEN:** Both guides now say an empty pack lists no section, **Add Section** adds the first section, and **Extract** is offered after that section exists. Neither says a section is registered from a workspace catalog. Manual GREEN read recorded. Green commit `960b3c2061416310782fe9afdbc49f0379a6e289`.
 - **2026-12-22 / Task 4 RED:** `.venv/bin/python -m unittest tests.test_gen01_pack tests.test_gen01_document tests.test_gen01_followup tests.test_fmt01_load tests.test_arch02_read_pack tests.test_arch02_documents -v` — Ran 77 tests in 4.929s, FAILED (failures=24). Failures required Pack current version 1, stored version 1 `upgraded` false, Pack save `format_version` 1, Pack version 2 rejection, or a Pack dump without `sections`. That is the intentional CLN-02 Packs v2 change.
-- **2026-12-22 / Task 4 GREEN:** Pack assertions now expect current version 2, stored version 1 `upgraded` true, Pack save `format_version` 2, Pack version 2 load, Pack version 3 rejection with `1, 2, or absent`, and dump `sections: []`. Requirement, Claim, and other documents still reject version 2, including `tests/test_vr00_pack_seal.py` `test_format_version_2_is_rejected_and_the_file_is_unchanged` and `tests/test_fmt01_load.py` `test_a_requirement_at_version_2_is_rejected_and_the_file_stays`. `.venv/bin/python -m unittest tests.test_gen01_pack tests.test_gen01_document tests.test_gen01_followup tests.test_fmt01_load tests.test_arch02_read_pack tests.test_arch02_documents tests.test_vr00_pack_seal.PackSealTest.test_format_version_2_is_rejected_and_the_file_is_unchanged tests.test_fmt01_load.FormatLoadTest.test_a_requirement_at_version_2_is_rejected_and_the_file_stays -v` — Ran 80 tests in 4.824s, OK. `make test` — Summary: 1146 PASS, 0 FAIL. Locked tests `tests/test_cln02_empty_pack_has_no_section.py` still match RED commit `df4239660b15aff823ad00bc369cbcc9304b808a`.
+- **2026-12-22 / Task 4 GREEN:** Pack assertions now expect current version 2, stored version 1 `upgraded` true, Pack save `format_version` 2, Pack version 2 load, Pack version 3 rejection with `1, 2, or absent`, and dump `sections: []`. Requirement, Claim, and other documents still reject version 2, including `tests/test_vr00_pack_seal.py` `test_format_version_2_is_rejected_and_the_file_is_unchanged` and `tests/test_fmt01_load.py` `test_a_requirement_at_version_2_is_rejected_and_the_file_stays`. `.venv/bin/python -m unittest tests.test_gen01_pack tests.test_gen01_document tests.test_gen01_followup tests.test_fmt01_load tests.test_arch02_read_pack tests.test_arch02_documents tests.test_vr00_pack_seal.PackSealTest.test_format_version_2_is_rejected_and_the_file_is_unchanged tests.test_fmt01_load.FormatLoadTest.test_a_requirement_at_version_2_is_rejected_and_the_file_stays -v` — Ran 80 tests in 4.824s, OK. `make test` — Summary: 1146 PASS, 0 FAIL. Locked tests `tests/test_cln02_empty_pack_has_no_section.py` still match RED commit `df4239660b15aff823ad00bc369cbcc9304b808a`. `python3 scripts/check_story_plan.py CLN-02 --phase checkpoint` — OK. Green commit `3f4ed9610752d94537ce6eeb2a60083046516015`.
+- **2026-12-22 / Task 4 close:** `.venv/bin/python -m unittest tests.test_cln02_empty_pack_has_no_section tests.test_cln01_pack_ignores_registered_sources tests.test_requirements_ui.RepoPackSectionsTest -v` — Ran 14 tests in 5.316s, OK. Story archived at `docs/agile/epics/25-config-cleanup-ii/stories/done/CLN-02-empty-pack-has-no-section.md`. CLN-03 and CLN-04 stay later. CFG-02 stays later.
