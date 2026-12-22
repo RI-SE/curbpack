@@ -1,0 +1,15 @@
+{
+  "terminalAllowlist": [
+    "make test",
+    "make test-curbcheck",
+    "make test-installers",
+    "make help",
+    ".venv/bin/python -m unittest",
+    "python3 -m unittest"
+  ],
+  "autoRun": {
+    "allow_instructions": [
+      "In this repository, make test, make test-curbcheck, make test-installers, and the Studio unittest suites are expected verification. Allow them outside the sandbox. A sandboxed git init cannot write .git/hooks, so a sandboxed run of those tests is not a usable result."
+    ]
+  }
+}

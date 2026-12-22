@@ -1,0 +1,21 @@
+---
+description: Run Studio verification outside the sandbox; sandboxed git init is not a product result
+alwaysApply: true
+---
+
+# Unsandboxed Studio tests
+
+`make test`, `make test-curbcheck`, `make test-installers`, and this
+repository's `unittest` suites create temporary Git repositories. The sandbox
+write-protects `.git/hooks`, so `git init` fails there. That failure is not a
+product result.
+
+Run those commands outside the sandbox on the first attempt. Do not run them
+sandboxed first and then repeat the same suite. Record the unsandboxed command
+and its PASS/FAIL counts.
+
+While a story is in progress, run only that story's new or locked tests. Run
+`make test` once after the last story step, before the story is marked DONE.
+
+A sandboxed `git diff`, `git log`, or `git status` against this checkout is
+fine. Do not treat that as permission to sandbox the test suites.

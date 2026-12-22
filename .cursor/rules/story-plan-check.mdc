@@ -20,6 +20,8 @@ behavior or SSDF compliance.
 
 After an approved story and plan, continue through RED, GREEN, planted fault,
 review, regression, and the next step without waiting for a further go-ahead.
+During the story, regression means the story's new or locked tests. Run
+`make test` once after the last step, before DONE.
 Follow the review bound in `policies/review.md`: one full review and at most
 one directed re-review per review step, including Task 0. Only a concrete
 contract break, security break, or necessary verification failure blocks.
