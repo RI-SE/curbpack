@@ -16,16 +16,16 @@ Open **Pack Editor** from **Start**, or **Pack-Editor** in the menu.
 
 Create a Pack from source material such as legislation, a standard, or a company policy.
 
-Choose **Add Pack Source**.
+Choose **Create Pack**.
 
 Enter the information requested by Studio, including:
 
-- a Pack name, after the namespace prefix from `curbpack.json`;
+- a Pack name, which follows `namespace_base` from `curbpack.json`;
 - its official document name;
 - the source URL;
 - the adapter used to read it.
 
-Choose the adapter carefully. The adapter determines how Studio divides that source into candidate Requirements.
+Choose the adapter carefully. The adapter determines how Studio divides that source into candidate Requirements. Saving does not extract. A second adapter is a second pack. **Edit Pack Source** stays the name of the edit control.
 
 ## 3. Select the source material
 
