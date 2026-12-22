@@ -14,32 +14,32 @@
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: finish CFG-01 and CFG-03 before CLN-01 and CLN-02; continue without a further approval stop |
 | Current task | Task 1 — CurbpackStudioConfig loads and saves both files |
-| Last completed task | None |
-| Last verified tests | python3 -m unittest tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest -q — Ran 19 tests in 1.021s, OK |
-| Last checkpoint commit | none |
-| RED commit | none |
-| Locked tests | none |
-| Test model | n/a |
-| Code model | n/a |
-| Planted fault | n/a |
+| Last completed task | Task 1 — CurbpackStudioConfig loads and saves both files |
+| Last verified tests | python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_rel03_installation_status -v — Ran 37 tests, OK. make test — Summary: 1129 PASS, 0 FAIL |
+| Last checkpoint commit | b3d22abb795a1b8476be7292dcf779f224602c63 |
+| RED commit | b3d22abb795a1b8476be7292dcf779f224602c63 |
+| Locked tests | tests/test_cfg01_studio_config.py |
+| Test model | Grok 4.7 |
+| Code model | Grok 4.7 |
+| Planted fault | CurbpackStudioConfig.load built UserStudioFile from read_json instead of UserStudioFile.from_file. python3 -m unittest tests.test_cfg01_studio_config -v — Ran 14 tests in 0.567s, FAILED (failures=3, errors=1). test_missing_format_version_is_version_0_and_load_does_not_write: AssertionError: False is not true. test_remaining_studio_readers_do_not_load_a_user_file_the_class_rejects: ModelError not raised. Restored. |
 | Requirements | CFG1-R01, CFG1-R02, CFG1-R03 on the story. No docs/req document. |
 | Packs v2 | not applicable. Studio files are not Packs v2 documents. |
 | Blockers | None |
-| **Exact next action** | Write the CFG-01 RED tests. |
+| **Exact next action** | Create the CFG-01 green commit, then close and archive the story. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| CFG1-R01 | CFG-01 one class loads both files; documents stay separate; reader returns project, else user, else default; no other module reads either file | `tests/test_cfg01_studio_config.py` | DRAFT |
-| CFG1-R02 | CFG-01 a write names user or project; only that file is written; project write rejects a disallowed key; no other module writes either file | `tests/test_cfg01_studio_config.py` | DRAFT |
-| CFG1-R03 | CFG-01 missing `format_version` is version 0; class applies its upgrade steps; save writes current format version; living pages still name the class | `tests/test_cfg01_studio_config.py` plus `docs/reference/workspace.md`, `docs/reference/configuration.md`, `docs/agile/epics/02-modularize-studio/CURBPACK_ARCHITECTURE.md` | DRAFT |
+| CFG1-R01 | CFG-01 one class loads both files; documents stay separate; reader returns project, else user, else default; no other module reads either file | `tests/test_cfg01_studio_config.py` | VERIFIED |
+| CFG1-R02 | CFG-01 a write names user or project; only that file is written; project write rejects a disallowed key; no other module writes either file | `tests/test_cfg01_studio_config.py` | VERIFIED |
+| CFG1-R03 | CFG-01 missing `format_version` is version 0; class applies its upgrade steps; save writes current format version; living pages still name the class | `tests/test_cfg01_studio_config.py` plus `docs/reference/workspace.md`, `docs/reference/configuration.md`, `docs/agile/epics/02-modularize-studio/CURBPACK_ARCHITECTURE.md` | VERIFIED |
 
 ## Current behavior
 
-`discovery/studio.py` loads the user file with `read_json` and `validate_user_studio_config`. Missing `format_version` becomes `0` in the returned dict. `save_user_studio` reads the existing user file with `read_json` and writes `format_version` 1 through `write_json`. The product file is loaded with `read_json` and `validate_project_studio`. That file cannot set `format_version`. `app/studio_model.py` reads both files with `read_json`. `app/server.py` `_write_release_settings` reads and writes the user file with `read_json` and `write_json`. `common/releases.py` reads the user file with `read_json`. There is no `CurbpackStudioConfig` class.
+`CurbpackStudioConfig` loads the user file with `UserStudioFile.from_file` and the product file with `validate_project_studio`. Missing user `format_version` is version 0. Load does not write. A user save writes the current format through `Document.save`. `load_user_studio` still returns the REL-03 dict, including `format_version` 0 when the key is absent. Project-only load and save do not read the user file. `_write_release_settings` saves the stored user document, so a `$NAME` API key stays.
 
-REL-03 remains: a missing user `format_version` loads as version 0; load does not rewrite bytes; a Studio save writes `format_version` 1; the product file cannot set `format_version`. `load_user_studio` still returns that REL-03 dict, including `format_version` 0 when the key is absent.
+REL-03 remains: a missing user `format_version` loads as version 0; load does not rewrite bytes; a Studio save writes `format_version` 1; the product file cannot set `format_version`.
 
 ## Decisions recorded for this plan
 
@@ -71,15 +71,18 @@ REL-03 remains: a missing user `format_version` loads as version 0; load does no
 **Validation:** `python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_rel03_installation_status -v` and `make test`.
 **Stop if:** a production studio-file read or write still bypasses the class; a REL-03 or SYS-03 studio test fails; the product file gains `format_version`; or a living page no longer names the class.
 
-- [ ] RED observed for the intended behavior.
-- [ ] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
+- [x] RED observed for the intended behavior.
+- [x] Test reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
 - [ ] Checkpoint saved and the green commit created.
 
 ## Work log
 
 - **2026-12-22 / Task 0:** Read CFG-01, EP-22, GEN-01 `Document`, REL-03, workspace.md §4, `discovery/studio.py`, `app/studio_model.py`, `app/server.py` `_write_release_settings`, and `common/releases.py`. Baseline: `python3 -m unittest tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest -q` — Ran 19 tests in 1.021s, OK. `python3 scripts/check_story_plan.py CFG-01 --phase draft` — OK. Plan review `137a080d-d0d9-4728-b8a7-a5299230b25f` approved. Advisory: CFG-01 user save writes without the CFG-03 ask; product load must not convert `format_version` onto the override file. No product code.
-- **2026-12-22 / Task 1 RED:** Test writer: Grok 4.7. `python3 -m unittest tests.test_cfg01_studio_config -v` — Ran 14 tests in 0.021s, FAILED (failures=13). Failures: `CurbpackStudioConfig` is missing, and `save_user_studio` still writes a user file whose `format_version` prefix is truncated. `test_living_pages_name_the_class` already passed. That is the missing CFG-01 behavior. First review `afdb9870-c655-4427-81b8-4f1c5eff97a4` required remaining Studio page, product-file, and release-settings observations. Directed re-review closed the release-settings writer and left the Studio view and `load_project_studio` observations open. Those observations were added. No second full review.
+- **2026-12-22 / Task 1 RED:** Test writer: Grok 4.7. `python3 -m unittest tests.test_cfg01_studio_config -v` — Ran 14 tests in 0.021s, FAILED (failures=13). Failures: `CurbpackStudioConfig` is missing, and `save_user_studio` still writes a user file whose `format_version` prefix is truncated. `test_living_pages_name_the_class` already passed. That is the missing CFG-01 behavior. First review `afdb9870-c655-4427-81b8-4f1c5eff97a4` required remaining Studio page, product-file, and release-settings observations. Directed re-review closed the release-settings writer and left the Studio view and `load_project_studio` observations open. Those observations were added. No second full review. RED commit `b3d22abb795a1b8476be7292dcf779f224602c63`. Locked tests: `tests/test_cfg01_studio_config.py`.
+- **2026-12-22 / Task 1 GREEN:** Code writer: Grok 4.7. User file loads through `UserStudioFile.from_file`. Product file stays an override document. REL-03 save of an unchanged version-0 user file writes `format_version` 1. First GREEN of the locked tests passed. REL-03 `test_studio_settings_save_keeps_installation_and_releases` then failed with `KeyError: 'format_version'` because `Document.save` skipped an unchanged upgraded object. `save_user` now marks that object dirty before save. `python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_rel03_installation_status -v` — Ran 37 tests in 3.457s, OK.
+- **2026-12-22 / Task 1 planted fault:** `CurbpackStudioConfig.load` built `UserStudioFile` from `read_json` instead of `UserStudioFile.from_file`. `python3 -m unittest tests.test_cfg01_studio_config -v` — Ran 14 tests in 0.567s, FAILED (failures=3, errors=1). `test_missing_format_version_is_version_0_and_load_does_not_write` failed: `AssertionError: False is not true`. `test_remaining_studio_readers_do_not_load_a_user_file_the_class_rejects` failed: `ModelError not raised`. Restored `UserStudioFile.from_file`.
+- **2026-12-22 / Task 1 review:** Full review `bf372a77-16b0-4084-a75f-db7c86af56a7` blocked. `_write_release_settings` saved the env-resolved `load_user_studio()` dict and could drop or refuse a `$NAME` API key. Project-file load and save also loaded `Path.home()`'s user file. Both were fixed in scope. `_write_release_settings` now dumps the stored class document. Project helpers call `CurbpackStudioConfig.load(..., include_user=False)`. Directed re-review `63831f39-fde8-49cd-913d-771559cb73e0` closed both findings and approved. Advisory: unused imports; `UserStudioFile.from_file` copies the base method; `value()` covers nested keys. After the fixes: `python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_rel03_installation_status -v` — Ran 37 tests, OK. `make test` — Summary: 1129 PASS, 0 FAIL. Locked tests unchanged from the RED commit.
