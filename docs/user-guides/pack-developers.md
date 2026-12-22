@@ -29,6 +29,8 @@ Choose the adapter carefully. The adapter determines how Studio divides that sou
 
 ## 3. Select the source material
 
+An empty pack lists no section. **Add Section** is what adds the first section. **Extract** is offered after that section exists.
+
 Add the section of the source that you want to work with.
 
 A source can contain more material than is relevant to one Pack. Select the section that contains the Requirements you intend to review and maintain.
