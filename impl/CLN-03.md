@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/25-config-cleanup-ii/stories/CLN-03-create-pack.md`
+- **Story:** `docs/agile/epics/25-config-cleanup-ii/stories/done/CLN-03-create-pack.md`
 - **Goal:** The pack-list control and its dialog say Create Pack. Saving that dialog writes an empty pack under `packs_dir`, lists the pack id in that repository's `curbpack.json`, and leaves the sections page with no section. The two user guides use Create Pack. Edit Pack Source keeps its name.
 - **Scope / exclusions:** CLN-03 only. CLN-04 deletion of `registered_sources.json` is later. Do not rename Edit Pack Source. Do not change which adapters the dialog offers. Do not save the adapter id on the Pack. Do not add a Packs v2 field. Do not change Pack format version 2, Pack convert, or Add Section. `docs/req/pack-editor.md` is a draft and is not this story's requirement source. Finished stories and `impl/` stay as they were. Adapter Studio pages that still say Add Pack Source are outside the two named guides.
 - **Baseline:** Observed 2026-12-22 on `36163967c2750b36a3b93452e7acba650a1a2c65`. GET `/requirements?repo=widget` shows `>Add Pack Source</button>` and `<h2>Add Pack Source</h2>`. The page does not say Create Pack. A resolved pack row still shows `>Edit Pack Source</button>`. POST `/requirements/documents` with name `House Pack` writes `tree/packs/house-pack/0.1.0/pack.json` with `sections` `[]` and `format_version` 2, lists `house-pack` in `curbpack.json`, and leaves only `pack.json` in that directory. GET `/requirements?document=house-pack&repo=widget` shows `No sections yet` and Add Section. `docs/user-guides/developers.md` and `docs/user-guides/pack-developers.md` still say **Add Pack Source**. `.venv/bin/python -m unittest tests.test_requirements_ui tests.test_requirements_catalog tests.test_sys03_door.DoorUiTest.test_curbpack_dialog_save_and_cancel_and_versioned_add tests.test_gen01_pack.Gen01PackTest.test_creating_a_pack_writes_format_version_first tests.test_cln02_empty_pack_has_no_section -q` — Ran 18 tests in 7.713s, OK.
@@ -11,21 +11,21 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-22: plan/CLN-03.md approved for implementation. Carry out CLN-03 according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for real deviations from accepted requirements or other blockers. Do not change CLN-01/02 or the Pack migration. After CLN-03, continue to CLN-04. |
 | Current task | Task 3 — The guides use Create Pack |
 | Last completed task | Task 3 — The guides use Create Pack |
 | Last verified tests | Task 3 manual GREEN: both guides say Create Pack, neither says Add Pack Source, both keep the named save facts, and Edit Pack Source stays. `make test` — Summary: 1153 PASS, 0 FAIL. |
-| Last checkpoint commit | 21de18df89fd9306dccb5db4b8dd0d5097a9eaea |
+| Last checkpoint commit | 20c616c3d6c8043c2d5d5779e6961436dd7d49eb |
 | RED commit | 0031b4dd2035c9eaef86ea2561f1fa153aa7cadb |
-| Locked tests | manual |
+| Locked tests | tests/test_cln03_create_pack.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | n/a |
+| Planted fault | Restored `_add_toolbar` label to Add Pack Source. `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test, FAILED. AssertionError: Create Pack button not found. Restored Create Pack. |
 | Requirements | CLN3-R01, CLN3-R02, CLN3-R03 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. A new pack stores `sections`. An empty list means the pack has no section. Pack format version 2 includes `sections`. |
 | Blockers | None |
-| **Exact next action** | Run `make test` once outside the sandbox, then close CLN-03. |
+| **Exact next action** | No further implementation step remains. CLN-03 is done. |
 
 ## Requirements and acceptance mapping
 
@@ -33,11 +33,11 @@
 | --- | --- | --- | --- |
 | CLN3-R01 | CLN-03 the pack-list control and dialog say Create Pack and do not say Add Pack Source | `tests/test_cln03_create_pack.py` | VERIFIED |
 | CLN3-R02 | CLN-03 saving Create Pack writes empty `pack.json` under `packs_dir`, lists the id in `curbpack.json`, writes no Requirement, and the sections page lists no section | `tests/test_cln03_create_pack_save.py` | VERIFIED already present |
-| CLN3-R03 | CLN-03 `developers.md` and `pack-developers.md` say Create Pack, do not say Add Pack Source, keep the named save facts, and keep Edit Pack Source | Manual: read those two guides | DRAFT |
+| CLN3-R03 | CLN-03 `developers.md` and `pack-developers.md` say Create Pack, do not say Add Pack Source, keep the named save facts, and keep Edit Pack Source | Manual: read those two guides | VERIFIED |
 
 ## Current behavior
 
-The pack list button and dialog title now say Create Pack in `studio/pack/pages.py`. `_add_pack_to_repo` in `studio/pack/documents_model.py` already writes `pack.json` through Pack save under the open repository's `packs_dir`, appends the pack id through `_write_curbpack`, and writes no Requirement. Pack save writes `sections` and format version 2. The new pack's sections page lists no section. Edit Pack Source stays on a resolved row. The two guides still tell the person to choose Add Pack Source. `tests/test_requirements_ui.py` now asserts `<h2>Create Pack</h2>`.
+The pack list button and dialog title say Create Pack in `studio/pack/pages.py`. `_add_pack_to_repo` in `studio/pack/documents_model.py` writes `pack.json` through Pack save under the open repository's `packs_dir`, appends the pack id through `_write_curbpack`, and writes no Requirement. Pack save writes `sections` and format version 2. The new pack's sections page lists no section. Edit Pack Source stays on a resolved row. The two guides say Create Pack. `tests/test_requirements_ui.py` asserts `<h2>Create Pack</h2>`.
 
 ## Decisions recorded for this plan
 
@@ -132,4 +132,5 @@ The pack list button and dialog title now say Create Pack in `studio/pack/pages.
 - **2026-12-22 / Task 2 checkpoint commit:** `21de18df89fd9306dccb5db4b8dd0d5097a9eaea`. `python3 scripts/check_story_plan.py CLN-03 --phase checkpoint` — OK.
 - **2026-12-22 / Task 3 IMPL-START:** CLN3-R03. Files: `docs/user-guides/developers.md`, `docs/user-guides/pack-developers.md`. Manual acceptance. Locked tests: manual.
 - **2026-12-22 / Task 3 RED:** Manual read. `developers.md` still says **Add Pack Source** and already says `namespace_base`, official document name, URL, saving does not extract, a second adapter is a second Pack, and **Edit Pack Source**. `pack-developers.md` still says **Add Pack Source**, says the namespace prefix from `curbpack.json`, and lacks `namespace_base`, the saving-does-not-extract sentence, the second-adapter sentence, and **Edit Pack Source**. Neither page yet says **Create Pack**.
-- **2026-12-22 / Task 3 GREEN:** Both guides now say **Create Pack**. Neither says **Add Pack Source**. Both say the name follows `namespace_base` from `curbpack.json`, the official document name and the URL are entered, saving does not extract, and a second adapter is a second pack. **Edit Pack Source** stays. Manual GREEN read recorded. `make test` outside the sandbox — Summary: 1153 PASS, 0 FAIL.
+- **2026-12-22 / Task 3 GREEN:** Both guides now say **Create Pack**. Neither says **Add Pack Source**. Both say the name follows `namespace_base` from `curbpack.json`, the official document name and the URL are entered, saving does not extract, and a second adapter is a second pack. **Edit Pack Source** stays. Manual GREEN read recorded. `make test` outside the sandbox — Summary: 1153 PASS, 0 FAIL. Green commit `20c616c3d6c8043c2d5d5779e6961436dd7d49eb`.
+- **2026-12-22 / Task 3 close:** Story archived at `docs/agile/epics/25-config-cleanup-ii/stories/done/CLN-03-create-pack.md`. EP-25 stays open because CLN-04 is not DONE. Plan moved to `impl/CLN-03.md`. `python3 scripts/check_story_plan.py CLN-03 --phase done` — OK. Affected links resolve. CLN-04 is next.

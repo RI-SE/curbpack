@@ -1,8 +1,8 @@
 # CLN-03 — Create Pack
 
-**Epic:** [EP-25 Config cleanup II](../EPIC.md)
+**Epic:** [EP-25 Config cleanup II](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement.
+**Status:** DONE 2026-12-22. Evidence: `impl/CLN-03.md`.
 
 **As a person adding a pack to a project,** I want one control called Create Pack, so that I am not also keeping the term Pack Source.
 
