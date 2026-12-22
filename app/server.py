@@ -673,6 +673,9 @@ def make_handler(ws: Workspace):
                     with dialog_lock:
                         location = _handle_release_dialog(form, release_check, dialog_state)
                         should_exit = bool(dialog_state.get("exit"))
+                    if isinstance(location, bytes):
+                        self._send(200, location)
+                        return
                     self._redirect(location)
                     if should_exit:
                         stop_studio()
@@ -917,7 +920,11 @@ def make_handler(ws: Workspace):
                 self._redirect(outcome)
                 return
             if path == "/studio":
-                self._redirect(_save_studio(ws, form))
+                outcome = _save_studio(ws, form)
+                if isinstance(outcome, bytes):
+                    self._send(200, outcome)
+                    return
+                self._redirect(outcome)
                 return
             raise ModelError("request", "path", "a known action")
 
@@ -1052,18 +1059,47 @@ def _update_dialog_html(release: dict, *, skipped: bool) -> str:
     )
 
 
-def _write_release_settings(*, check_for_updates: bool, include_prerelease: bool) -> None:
+def _write_release_settings(
+    *,
+    check_for_updates: bool,
+    include_prerelease: bool,
+    do_upgrade: bool = True,
+):
     from models.pydantic.studio import CurbpackStudioConfig
 
     loaded = CurbpackStudioConfig.load(None, None)
     if loaded.user is None:
-        return
+        return None
     document = loaded.user.model_dump()
     document["releases"] = {
         "check_for_updates": check_for_updates,
         "include_prerelease": include_prerelease,
     }
-    loaded.save_user(document, do_upgrade=True)
+    return loaded.save_user(document, do_upgrade=do_upgrade)
+
+
+def _release_upgrade_ask_html(form: dict) -> bytes:
+    from app.pages import page
+
+    hidden = ['<input type="hidden" name="action" value="release-dialog">']
+    if "check_for_updates" in form:
+        hidden.append('<input type="hidden" name="check_for_updates" value="on">')
+    if "include_prerelease" in form:
+        hidden.append('<input type="hidden" name="include_prerelease" value="on">')
+    body = (
+        "<h1>Project</h1>"
+        "<p>This curbpack-studio.json is an older format. Save it in the current format?</p>"
+        '<form method="post" action="/project">'
+        + "".join(hidden)
+        + '<label><input type="checkbox" name="stop_asking" value="1"> '
+        "Do not ask again in this Studio process</label>"
+        '<p class="actions">'
+        '<button type="submit" name="upgrade" value="1">Save in the current format</button>'
+        '<button type="submit" name="upgrade" value="0" class="secondary">Do not save</button>'
+        '<button type="submit" name="revert" value="1" class="secondary">Revert</button>'
+        "</p></form>"
+    )
+    return page("Project", body, crumbs=[("/project", "Project")])
 
 
 def stop_studio() -> None:
@@ -1086,7 +1122,7 @@ def wait_until_studio_stopped() -> None:
     _STUDIO_STOPPED.wait()
 
 
-def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state: dict) -> str:
+def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state: dict) -> str | bytes:
     choice = (form.get("choice") or [""])[0]
     if choice == "[Skip]":
         dialog_state["skipped"] = True
@@ -1122,7 +1158,19 @@ def _handle_release_dialog(form: dict, release_check: ReleaseCheck, dialog_state
     pre = "include_prerelease" in form
     changed_pre = pre != settings["include_prerelease"]
     if look != settings["check_for_updates"] or changed_pre:
-        _write_release_settings(check_for_updates=look, include_prerelease=pre)
+        from studio.upgrade import confirm_upgrade_from_form, form_upgrade_answer, upgrade_blocked
+
+        saved = _write_release_settings(
+            check_for_updates=look,
+            include_prerelease=pre,
+            do_upgrade=confirm_upgrade_from_form(form),
+        )
+        if saved is not None:
+            blocked = upgrade_blocked(saved, form)
+            if blocked == "ask":
+                return _release_upgrade_ask_html(form)
+            if blocked == "declined" or form_upgrade_answer(form) == "revert":
+                return "/project"
     if changed_pre:
         release_check.recheck()
         release_check.result["dialog"] = True

@@ -60,10 +60,12 @@ def _studio_model(ws: Workspace, query: dict) -> dict:
     }
 
 
-def _save_studio(ws: Workspace, form: dict) -> str:
+def _save_studio(ws: Workspace, form: dict) -> str | bytes:
     from urllib.parse import quote
 
     from app.server import _registered_repo_path, _sync_open_repo
+    from app.studio_page import studio_upgrade_ask_html
+    from studio.upgrade import confirm_upgrade_from_form, form_upgrade_answer, upgrade_blocked
 
     repo_id = _sync_open_repo(ws, form)
     if not repo_id:
@@ -72,7 +74,20 @@ def _save_studio(ws: Workspace, form: dict) -> str:
     repo = _registered_repo_path(ws, repo_id)
     quoted = quote(repo_id, safe="")
     if action == "save_user":
-        save_user_studio(user_from_form(form), _home(ws))
+        home = _home(ws)
+        loaded = CurbpackStudioConfig.load(repo, home)
+        if loaded.user is None:
+            save_user_studio(user_from_form(form), home)
+            return f"/studio?repo={quoted}&saved=user"
+        saved = loaded.save_user(
+            user_from_form(form),
+            do_upgrade=confirm_upgrade_from_form(form),
+        )
+        blocked = upgrade_blocked(saved, form)
+        if blocked == "ask":
+            return studio_upgrade_ask_html(form)
+        if blocked == "declined" or form_upgrade_answer(form) == "revert":
+            return f"/studio?repo={quoted}"
         return f"/studio?repo={quoted}&saved=user"
     if action == "save_project":
         save_project_studio(repo, project_from_form(form))
