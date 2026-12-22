@@ -123,7 +123,7 @@ class RequirementsUiTest(unittest.TestCase):
                 catalog = _get(base + "/requirements")
                 self.assertIn("Pack Sources", catalog)
                 self.assertIn("id=\"add-open\"", catalog)
-                self.assertIn("<h2>Add Pack Source</h2>", catalog)
+                self.assertIn("<h2>Create Pack</h2>", catalog)
                 self.assertNotIn("Edit on the pack row can change the adapter later.", catalog)
                 self.assertIn('id="add-namespace">RISE/</span>', catalog)
                 self.assertIn("Official Document Name", catalog)

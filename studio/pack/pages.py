@@ -266,7 +266,7 @@ def _start_empty_form(*, show: bool) -> str:
 
 
 def _add_toolbar() -> str:
-    return '<button type="button" id="add-open">Add Pack Source</button>'
+    return '<button type="button" id="add-open">Create Pack</button>'
 
 
 def _document_row(document: dict) -> str:
@@ -402,7 +402,7 @@ def _document_add_dialog(
         )
     return f"""
 <dialog id="add-dialog">
-<div class="head"><h2>Add Pack Source</h2></div>
+<div class="head"><h2>Create Pack</h2></div>
 <div class="body">
 <form method="post" action="/requirements/documents" id="add-form">
 <input type="hidden" name="repo" value="{html.escape(repo_id)}">

@@ -13,31 +13,31 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-22: plan/CLN-03.md approved for implementation. Carry out CLN-03 according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for real deviations from accepted requirements or other blockers. Do not change CLN-01/02 or the Pack migration. After CLN-03, continue to CLN-04. |
-| Current task | Task 1 — The control and dialog say Create Pack |
-| Last completed task | Task 0 — derive requirements and get plan approval |
-| Last verified tests | Task 1 RED: `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — FAIL. `'>Create Pack</button>' not found`. The pack list still says Add Pack Source. |
-| Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-03.md` (none if uncommitted) |
-| RED commit | none |
-| Locked tests | none |
+| Current task | Task 2 — Saving Create Pack writes an empty pack |
+| Last completed task | Task 1 — The control and dialog say Create Pack |
+| Last verified tests | Task 1 GREEN: `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test, OK. Validation: `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_requirements_ui tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 6.308s, OK. |
+| Last checkpoint commit | 0031b4dd2035c9eaef86ea2561f1fa153aa7cadb |
+| RED commit | 0031b4dd2035c9eaef86ea2561f1fa153aa7cadb |
+| Locked tests | tests/test_cln03_create_pack.py |
 | Test model | Grok 4.7 |
-| Code model | n/a |
-| Planted fault | n/a |
+| Code model | Grok 4.7 |
+| Planted fault | Restored `_add_toolbar` label to Add Pack Source. `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test, FAILED. AssertionError: Create Pack button not found. Restored Create Pack. |
 | Requirements | CLN3-R01, CLN3-R02, CLN3-R03 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. A new pack stores `sections`. An empty list means the pack has no section. Pack format version 2 includes `sections`. |
 | Blockers | None |
-| **Exact next action** | Lock `tests/test_cln03_create_pack.py` and the Task 1 RED work-log line. |
+| **Exact next action** | Write `Cln03CreatePackSaveTest` in `tests/test_cln03_create_pack_save.py` and run it. |
 
 ## Requirements and acceptance mapping
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |
-| CLN3-R01 | CLN-03 the pack-list control and dialog say Create Pack and do not say Add Pack Source | `tests/test_cln03_create_pack.py` | DRAFT |
+| CLN3-R01 | CLN-03 the pack-list control and dialog say Create Pack and do not say Add Pack Source | `tests/test_cln03_create_pack.py` | VERIFIED |
 | CLN3-R02 | CLN-03 saving Create Pack writes empty `pack.json` under `packs_dir`, lists the id in `curbpack.json`, writes no Requirement, and the sections page lists no section | `tests/test_cln03_create_pack_save.py` | DRAFT |
 | CLN3-R03 | CLN-03 `developers.md` and `pack-developers.md` say Create Pack, do not say Add Pack Source, keep the named save facts, and keep Edit Pack Source | Manual: read those two guides | DRAFT |
 
 ## Current behavior
 
-The pack list button and dialog title are Add Pack Source in `studio/pack/pages.py`. `_add_pack_to_repo` in `studio/pack/documents_model.py` already writes `pack.json` through Pack save under the open repository's `packs_dir`, appends the pack id through `_write_curbpack`, and writes no Requirement. Pack save writes `sections` and format version 2. The new pack's sections page lists no section. Edit Pack Source stays on a resolved row. The two guides still tell the person to choose Add Pack Source. `tests/test_requirements_ui.py` asserts `<h2>Add Pack Source</h2>`.
+The pack list button and dialog title now say Create Pack in `studio/pack/pages.py`. `_add_pack_to_repo` in `studio/pack/documents_model.py` already writes `pack.json` through Pack save under the open repository's `packs_dir`, appends the pack id through `_write_curbpack`, and writes no Requirement. Pack save writes `sections` and format version 2. The new pack's sections page lists no section. Edit Pack Source stays on a resolved row. The two guides still tell the person to choose Add Pack Source. `tests/test_requirements_ui.py` now asserts `<h2>Create Pack</h2>`.
 
 ## Decisions recorded for this plan
 
@@ -73,11 +73,11 @@ The pack list button and dialog title are Add Pack Source in `studio/pack/pages.
 
 - [x] RED observed for the intended behavior.
 - [x] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — Saving Create Pack writes an empty pack
 
@@ -120,3 +120,8 @@ The pack list button and dialog title are Add Pack Source in `studio/pack/pages.
 - **2026-12-22 / Task 1 IMPL-START:** CLN3-R01. Files: `tests/test_cln03_create_pack.py`, `studio/pack/pages.py`, `tests/test_requirements_ui.py`. Planned test: `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v`. Test model Grok 4.7.
 - **2026-12-22 / Task 1 RED:** `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test in 0.531s, FAILED (failures=1). `AssertionError: '>Create Pack</button>' not found` in the pack-list page. The page still shows `>Add Pack Source</button>` and `<h2>Add Pack Source</h2>`. The failure is the missing CLN3-R01 labels, not setup or import. Independent test review next. No product code.
 - **2026-12-22 / Task 1 test review:** Independent review [Review CLN-03 RED test](89fb6d0a-00c9-493f-867e-f34a0d032b5f) returned no blocking finding. Advisory: Create Pack is observed as any matching button and `h2`; `Add Pack Source` is forbidden on the whole page; Edit Pack Source is extra coverage the plan already recorded. Lock next. No product code.
+- **2026-12-22 / Task 1 lock:** Commit `0031b4dd2035c9eaef86ea2561f1fa153aa7cadb` locked `tests/test_cln03_create_pack.py` and the RED work-log. RED commit recorded. Locked tests: `tests/test_cln03_create_pack.py`.
+- **2026-12-22 / Task 1 GREEN:** Renamed the pack-list control and dialog title in `studio/pack/pages.py` to Create Pack. Updated `tests/test_requirements_ui.py` dialog-title assertion. Locked path unchanged. `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test in 0.512s, OK. Code model Grok 4.7.
+- **2026-12-22 / Task 1 planted fault:** Restored `_add_toolbar` to `Add Pack Source`. `.venv/bin/python -m unittest tests.test_cln03_create_pack.Cln03CreatePackLabelTest -v` — Ran 1 test in 0.515s, FAILED (failures=1). `AssertionError: '>Create Pack</button>' not found`. Restored `Create Pack`. Locked test after restore: Ran 1 test in 0.514s, OK.
+- **2026-12-22 / Task 1 validation:** `.venv/bin/python -m unittest tests.test_cln03_create_pack tests.test_requirements_ui tests.test_cln02_empty_pack_has_no_section -v` — Ran 14 tests in 6.308s, OK. REVIEW-START next.
+- **2026-12-22 / Task 1 code review:** Independent review [Review CLN-03 GREEN code](f41cdb80-a3eb-4579-80a6-f7104b2b3669) returned no blocking finding. Advisory: empty-list copy still says Click Add; page heading still says Pack Sources. Both are outside CLN3-R01. Locked test unchanged. VERIFIED. Next: Task 2.
