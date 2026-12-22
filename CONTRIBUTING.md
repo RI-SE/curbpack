@@ -41,4 +41,4 @@ A green Studio run is not a curbcheck pass. A passing Check is not a legal confo
 
 Local commits for a verified story step are part of the workflow.
 
-Do not push, open a pull request, tag, publish, rewrite history, or force-push unless someone asked for that. The person who wants the pull request runs `make pr` and answers `y`. That command is the push. It prints the pull-request URL and checks out the default branch afterwards. Do not commit private keys, credentials, or a generated workspace.
+Do not push, open a pull request, tag, publish, rewrite history, or force-push unless someone asked for that. The person who wants the pull request runs `make pr` and answers `y`. That command is the push. It checks out the default branch and ends by printing the pull-request URL. Do not commit private keys, credentials, or a generated workspace.
