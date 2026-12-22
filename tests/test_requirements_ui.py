@@ -513,6 +513,7 @@ class RepoPackSectionsTest(unittest.TestCase):
                         "repo": "fixture-product",
                         "adapter_id": "nis",
                         "section_id": "Art.1",
+                        "upgrade": "1",
                     },
                 )
                 self.assertIn(">Extract</button>", added)
