@@ -138,7 +138,8 @@ class DocumentModelsTest(unittest.TestCase):
                 model = cls.from_file(path, sealed=False)
                 self.assertEqual(path.read_bytes(), before)
                 self.assertIs(type(model), cls)
-                self.assertEqual(model.model_dump().get("format_version"), 1)
+                expected = 2 if name == "Pack" else 1
+                self.assertEqual(model.model_dump().get("format_version"), expected)
                 self.assertFalse(model.is_signed())
 
             with self.subTest(document=name, case="version_1"):
@@ -166,8 +167,9 @@ class DocumentModelsTest(unittest.TestCase):
 
     def test_rejections_leave_the_bytes(self):
         for name, cls, raw, has_seal, strict in DOCUMENTS:
+            newer = 3 if name == "Pack" else 2
             cases = [
-                {**raw, "format_version": 2},
+                {**raw, "format_version": newer},
                 {**raw, "format_version": "1"},
             ]
             if strict:

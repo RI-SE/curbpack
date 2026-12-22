@@ -50,8 +50,8 @@ class ReadPackModelTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
         self.assertIs(type(model), Pack)
         self.assertEqual(read_version, 0)
-        self.assertEqual(current_version, 1)
-        self.assertEqual(model.model_dump().get("format_version"), 1)
+        self.assertEqual(current_version, 2)
+        self.assertEqual(model.model_dump().get("format_version"), 2)
         self.assertFalse(model.is_signed())
 
     def test_missing_format_version_with_signed_block_is_signed(self):
@@ -73,19 +73,19 @@ class ReadPackModelTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
         self.assertIs(type(model), Pack)
         self.assertEqual(read_version, 1)
-        self.assertEqual(current_version, 1)
+        self.assertEqual(current_version, 2)
         self.assertFalse(model.is_signed())
 
     def test_load_pack_matches_the_stored_keys_as_a_dict(self):
         path = _write(self._directory(), dict(PACK))
         loaded = load_pack(path)
         self.assertIsInstance(loaded, dict)
-        self.assertEqual(loaded, {**PACK, "format_version": 1})
+        self.assertEqual(loaded, {**PACK, "format_version": 2, "sections": []})
         self.assertNotIn("upgraded", loaded)
 
     def test_rejections_leave_the_bytes(self):
         cases = [
-            {**PACK, "format_version": 2},
+            {**PACK, "format_version": 3},
             {**PACK, "format_version": "1"},
             {**PACK, "extra": 1},
         ]

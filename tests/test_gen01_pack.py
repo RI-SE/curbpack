@@ -145,7 +145,7 @@ class Gen01PackTest(unittest.TestCase):
         self.assertFalse(model.dirty)
         self.assertTrue(model.upgraded)
         self.assertEqual(read_version, 0)
-        self.assertEqual(current_version, 1)
+        self.assertEqual(current_version, 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_load_pack_still_returns_a_dict_for_read_only_callers(self):
@@ -174,9 +174,9 @@ class Gen01PackTest(unittest.TestCase):
         self.assertIsInstance(model, Pack)
         self.assertEqual(model.load_path, path)
         self.assertFalse(model.dirty)
-        self.assertFalse(model.upgraded)
+        self.assertTrue(model.upgraded)
         self.assertEqual(read_version, 1)
-        self.assertEqual(current_version, 1)
+        self.assertEqual(current_version, 2)
         self.assertEqual(path.read_bytes(), before)
 
     def test_read_pack_rejects_a_truncated_format_version_prefix(self):
@@ -238,7 +238,7 @@ class Gen01PackTest(unittest.TestCase):
         if "<h1>Pack Sources</h1>" in page:
             self.assertNotIn('data-name="Rejected Pack"', page)
         else:
-            self.assertIn("pack: field format_version: expected 1, or absent", page)
+            self.assertIn("pack: field format_version: expected 1, 2, or absent", page)
         self.assertEqual(path.read_bytes(), before)
 
     def test_pack_editor_does_not_load_a_pack_json_that_pack_rejects(self):
@@ -260,7 +260,7 @@ class Gen01PackTest(unittest.TestCase):
         page = _page(self._serve() + "/requirements?document=pack&repo=widget")
         self.assertNotIn("Rejected Pack", page)
         if "<h1>Pack Editor</h1>" not in page:
-            self.assertIn("format_version: expected 1, or absent", page)
+            self.assertIn("format_version: expected 1, 2, or absent", page)
         self.assertEqual(path.read_bytes(), before)
 
     def test_check_page_does_not_read_a_pack_json_that_pack_rejects(self):
@@ -290,7 +290,7 @@ class Gen01PackTest(unittest.TestCase):
         page = _page(self._serve() + "/check?repo=widget")
         self.assertNotIn("9.9.9", page)
         if "<h1>Check</h1>" not in page:
-            self.assertIn("format_version: expected 1, or absent", page)
+            self.assertIn("format_version: expected 1, 2, or absent", page)
         self.assertEqual(path.read_bytes(), before)
 
     def test_export_does_not_read_a_pack_json_that_pack_rejects(self):
@@ -345,7 +345,7 @@ class Gen01PackTest(unittest.TestCase):
         self.assertTrue(path.is_file())
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "House Pack")
         self.assertNotIn("dirty", stored)
         self.assertNotIn("upgraded", stored)
@@ -375,7 +375,7 @@ class Gen01PackTest(unittest.TestCase):
         _post(base + "/requirements/documents", form)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "Changed pack")
         self.assertEqual(stored["description"], "House pack")
         self.assertNotIn("dirty", stored)
@@ -411,7 +411,7 @@ class Gen01PackTest(unittest.TestCase):
         pack.save(do_upgrade=True)
         stored = json.loads(path.read_text(encoding="utf-8"))
         self.assertTrue(_starts_with_format_version(path))
-        self.assertEqual(stored["format_version"], 1)
+        self.assertEqual(stored["format_version"], 2)
         self.assertEqual(stored["name"], "changed")
         self.assertFalse(pack.dirty)
         self.assertFalse(pack.upgraded)
