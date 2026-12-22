@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/22-config-classes/stories/CFG-03-upgrade-on-save.md`
+- **Story:** `docs/agile/epics/22-config-classes/stories/done/CFG-03-upgrade-on-save.md`
 - **Goal:** A Studio save of a user studio file whose `format_version` is older than the class asks before it writes the current format. The dialog recommends the upgrade. Decline leaves the file unwritten and drops that save. Accept writes through the loaded `UserStudioFile`. The product studio file has no `format_version` and does not ask.
 - **Scope / exclusions:** CFG-03 only. CFG-01 already made `CurbpackStudioConfig` the studio-file owner. GEN-01 already asks before a dirty upgraded `curbpack.json` save. CFG-02 remaining `curbpack.json` ownership is later and is not this story. The product studio file cannot set `format_version`. Installer scripts stay REL-03 writers. REL-03 and CFG-01 tests that call `save_user_studio` directly stay. No new config key. No Packs v2 field. No separate Studio Config versioning.
 - **Baseline:** `python3 -m unittest tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_gen01_curbpack -q` — Ran 38 tests in 4.580s, OK. Observed 2026-12-22 on `c17f3db`. A Studio POST `/studio` `save_user` of a user file without `format_version` currently writes `format_version` 1 and does not show `Save in the current format`.
@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-22: finish CFG-01 and CFG-03 before CLN-01 and CLN-02; continue without a further approval stop |
 | Current task | Task 1 — A Studio save asks before it upgrades the user studio file |
 | Last completed task | Task 1 — A Studio save asks before it upgrades the user studio file |
 | Last verified tests | .venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_gen01_curbpack -v — Ran 55 tests in 8.549s, OK. make test — Summary: 1135 PASS, 0 FAIL |
-| Last checkpoint commit | none |
+| Last checkpoint commit | 1bc9d899ce8be6b46c6600f1b2a896af17b7cd86 |
 | RED commit | 6b7489420075d38f4827019533870ab2472ed382 |
 | Locked tests | tests/test_cfg03_upgrade_on_save.py |
 | Test model | Grok 4.7 |
@@ -25,7 +25,7 @@
 | Requirements | CFG3-R01, CFG3-R02, CFG3-R03 on the story. No docs/req document. |
 | Packs v2 | not applicable. Studio files are not Packs v2 documents. |
 | Blockers | None |
-| **Exact next action** | Create the CFG-03 green commit, then close and archive the story. |
+| **Exact next action** | No further implementation step remains. CFG-03 is done. |
 
 ## Requirements and acceptance mapping
 
@@ -82,7 +82,7 @@ REL-03 remains: load of a missing user `format_version` is version 0 and does no
 - [x] One planted fault was caught by the locked test and then reverted.
 - [x] Minimal implementation and GREEN verified.
 - [x] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Checkpoint saved and the green commit created.
 
 ## Work log
 
@@ -91,3 +91,4 @@ REL-03 remains: load of a missing user `format_version` is version 0 and does no
 - **2026-12-22 / Task 1 GREEN:** Code writer: Grok 4.7. Studio POST `/studio` `save_user` and the release-dialog POST ask through `studio/upgrade.py` before they rewrite an older user file. Direct `save_user_studio` still writes the current format. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save tests.test_cfg01_studio_config tests.test_rel03_studio_file tests.test_sys03_door.StudioConfigTest tests.test_gen01_curbpack -v` — Ran 55 tests in 8.549s, OK. Locked tests unchanged from the RED commit.
 - **2026-12-22 / Task 1 planted fault:** `_save_studio` passed `do_upgrade=True` instead of `confirm_upgrade_from_form(form)`. `.venv/bin/python -m unittest tests.test_cfg03_upgrade_on_save -v` — Ran 6 tests in 3.190s, FAILED (failures=3). `test_studio_save_of_an_older_user_file_asks_and_does_not_write` failed: `AssertionError: 'Save in the current format' not found`. Restored `confirm_upgrade_from_form(form)`.
 - **2026-12-22 / Task 1 review:** Full review `44ea4bac-6223-4686-9ddb-50d5aa4b1b42` approved. No blocking finding. Advisory: the Studio and release ask pages repeat the GEN-01 form; Revert redirects without calling `revert_upgrade`; locked tests omit release decline/accept. `make test` — Summary: 1135 PASS, 0 FAIL. Locked tests unchanged from the RED commit.
+- **2026-12-22 / Task 1 close:** Green commit `1bc9d899ce8be6b46c6600f1b2a896af17b7cd86`. `python3 scripts/check_story_plan.py CFG-03 --phase checkpoint` — OK. Story archived at `docs/agile/epics/22-config-classes/stories/done/CFG-03-upgrade-on-save.md`. CLN-01 is next.

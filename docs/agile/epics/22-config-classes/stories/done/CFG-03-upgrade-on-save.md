@@ -1,8 +1,8 @@
 # CFG-03 — A save asks before it upgrades the file
 
-**Epic:** [EP-22 A configuration is a class](../EPIC.md)
+**Epic:** [EP-22 A configuration is a class](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement. GEN-01 was accepted and locked 2026-12-19. On 2026-12-20 GEN-01 took upgrade-on-save for the eight existing document classes, including `CurbpackConfig`. GEN-01 decline leaves the file unwritten and offers revert only when the object has a load path. This story still waits until CFG-01 loads `CurbpackStudioConfig`.
+**Status:** DONE 2026-12-22. Evidence: `impl/CFG-03.md`.
 
 **As a person saving a configuration,** I want to be asked before an older file is rewritten, so that a declined save does not drop the changes.
 
