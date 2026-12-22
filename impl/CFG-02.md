@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/22-config-classes/stories/CFG-02-curbpack-config-owns-its-file.md`
+- **Story:** `docs/agile/epics/done/22-config-classes/stories/done/CFG-02-curbpack-config-owns-its-file.md`
 - **Goal:** `curbpack.json` is the root of the open product repository. Studio and curbcheck read packs, directory paths, namespace, and requirement selection through `CurbpackConfig`. Saves write through that class. The unused `_claim_requirement_catalog` pointer preference is gone, together with the helpers that exist only to serve it. A claim list for the open repository comes from `CurbpackConfig`.
 - **Scope / exclusions:** CFG-02 only. GEN-01 already made `CurbpackConfig` the reader and writer of `curbpack.json`, including load convert and upgrade-on-save. CFG-01 and CFG-03 are done. CLN-03 and CLN-04 are later. Do not change `Document` versioning, Pack format version 2, or `CurbpackConfig.VERSION`. No new config key. No Packs v2 field. `selection.json` stays until CLN-08. Pack Editor working-copy selection, `_pack_directory_for_check`, and `_selected_requirement` still read `selection.json` for a working copy; that is CLN-08, not a substitute for `curbpack.json` packs, directory paths, namespace, or requirement selection. Living pages already name the class.
 - **Baseline:** `.venv/bin/python -m unittest tests.test_gen01_curbpack tests.test_sys03_door -q` — Ran 43 tests in 11.004s, OK. Observed 2026-12-22 on `dc7b00a8fca3e804666c8b425bf077022156d20f`. `hasattr(app.server, "_claim_requirement_catalog")` is true. `_selected_requirement_ids` and `_requirement_lookup` call that function and have no other production caller. `_selected_pack_requirements` is called only by the catalog and is the only `app/server.py` caller of `ensure_default_selection`. `_curbpack_pack_requirements` is called only by the catalog. `_claims_lookup` already reads `curbpack.json` through `load_curbpack`. The Claims page lists requirement ids from that lookup.
@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-22: plan and implement CFG-02 on `DanielFl/config-classes`. Reuse `CurbpackConfig` and GEN-01. Do not change versioning. Continue without a further approval stop unless a design decision is missing. |
 | Current task | Task 2 — The unused pointer preference is gone |
 | Last completed task | Task 2 — The unused pointer preference is gone |
 | Last verified tests | `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config tests.test_gen01_curbpack tests.test_sys03_door -v` — Ran 48 tests in 13.004s, OK. `make test` — Summary: 1151 PASS, 0 FAIL |
-| Last checkpoint commit | ee914f1fa4f454436fdfd81044f0f59309cb8bb7 |
+| Last checkpoint commit | 2d35a5ac96b8838f948a2683b30f29f497d3a90a |
 | RED commit | 1039e3c69c444b8bdb2fff22aca328cf16d7bcbe |
 | Locked tests | tests/test_cfg02_curbpack_config.py |
 | Test model | Grok 4.7 |
@@ -25,7 +25,7 @@
 | Requirements | CFG2-R01, CFG2-R02, CFG2-R03 on the story. No docs/req document. |
 | Packs v2 | `docs/reference/packs2.md` §2.3. `curbpack.json` stays format version 1. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Commit Task 2 GREEN, then close CFG-02. |
+| **Exact next action** | No further implementation step remains. CFG-02 is done. |
 
 ## Requirements and acceptance mapping
 
@@ -111,3 +111,4 @@ The claims page builds its requirement lookup in `_claims_lookup`, which calls `
 - **2026-12-22 / Task 2 GREEN:** Code writer Grok 4.7. Removed `_claim_requirement_catalog`, `_selected_requirement_ids`, `_requirement_lookup`, `_selected_pack_requirements`, `_curbpack_pack_requirements`, and the unused `ensure_default_selection` import from `app/server.py`. `_claims_lookup` stays. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ClaimListTest tests.test_cfg02_curbpack_config.Cfg02ReaderWriterTest -v` — Ran 5 tests in 2.909s, OK. Locked tests unchanged from the RED commit.
 - **2026-12-22 / Task 2 planted fault:** Restored `_claim_requirement_catalog` as a stub returning `[]`. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config.Cfg02ClaimListTest -v` — Ran 1 test, FAILED. `AssertionError: True is not false`. Restored the deletion.
 - **2026-12-22 / Task 2 review:** Full review Approved. No blocking finding. Advisory: `_claims_lookup` lists every requirement in the named packs and does not apply include/exclude selection. `.venv/bin/python -m unittest tests.test_cfg02_curbpack_config tests.test_gen01_curbpack tests.test_sys03_door -v` — Ran 48 tests in 13.004s, OK. `make test` — Summary: 1151 PASS, 0 FAIL. Locked tests unchanged from the RED commit.
+- **2026-12-22 / Task 2 close:** Green commit `2d35a5ac96b8838f948a2683b30f29f497d3a90a`. `python3 scripts/check_story_plan.py CFG-02 --phase checkpoint` — OK. Story archived at `docs/agile/epics/done/22-config-classes/stories/done/CFG-02-curbpack-config-owns-its-file.md`. EP-22 FINISHED and moved to `docs/agile/epics/done/22-config-classes/`. Affected links resolve. `python3 scripts/check_story_plan.py CFG-02 --phase done` — OK. CLN-03 is next.

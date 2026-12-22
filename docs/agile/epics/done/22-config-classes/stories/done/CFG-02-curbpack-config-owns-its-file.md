@@ -1,8 +1,8 @@
 # CFG-02 — curbpack.json has one class
 
-**Epic:** [EP-22 A configuration is a class](../EPIC.md)
+**Epic:** [EP-22 A configuration is a class](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement. On 2026-12-20 GEN-01 took the rule that `CurbpackConfig` is the only reader and the only writer of `curbpack.json`. This story still owns the remaining configuration work that GEN-01 does not name.
+**Status:** DONE 2026-12-22. Evidence: `impl/CFG-02.md`.
 
 **As a person working in a project,** I want `curbpack.json` to be the root of that repository, so that packs, claims, results, and reports come from that file and nowhere else.
 
