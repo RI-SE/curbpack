@@ -1,8 +1,8 @@
 # CFG-01 — Studio settings have one class
 
-**Epic:** [EP-22 A configuration is a class](../EPIC.md)
+**Epic:** [EP-22 A configuration is a class](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement.
+**Status:** DONE 2026-12-22. Evidence: `impl/CFG-01.md`.
 
 **As a person changing how Studio runs,** I want one class to load and save the two studio files, so that a setting has one owner.
 
