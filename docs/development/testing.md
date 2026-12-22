@@ -10,7 +10,7 @@ From the repository root, run the Studio functional suite:
 make test
 ```
 
-This discovers the Python tests under `tests/` through `scripts/ci/checks/tests.py`. It does not clone the reference product or run the separate `tests/check/` verification tree. For a focused change, run the relevant Python unittest module before the affected regression suite.
+This discovers the Python tests under `tests/` through `scripts/ci/checks/tests.py`. It does not clone the reference product or run the separate `tests/check/` verification tree. While a story is in progress, run only that story's new or locked unittest module. Run `make test` once after the last story step, before the story is marked DONE.
 
 ## Before completing a change
 

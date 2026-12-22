@@ -139,6 +139,8 @@ The old PoC/Pilot may establish observed regression behavior, but it does not ov
 
 ## 7. Verification evidence
 
+While a story is in progress, each step runs only that story's new or locked acceptance tests. `make test` runs once, after the last story step and before the story is marked DONE. A review during the story does not rerun the full Studio suite.
+
 For every verified story step, record:
 
 - story ID and applicable legacy requirement IDs;

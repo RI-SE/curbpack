@@ -53,7 +53,7 @@
 **Requirements:** REQ-...
 **Files:** <expected code and tests>
 **Test first:** <exact test command and expected RED; or already-implemented PASS>
-**Validation:** <focused and impacted regressions; security and traceability checks>
+**Validation:** <the story's new or locked tests. Do not run `make test` here; the full suite runs once after the last story step.>
 **Stop if:** <condition that would require decision>
 
 - [ ] RED observed for the intended behavior (or existing PASS demonstrated).
