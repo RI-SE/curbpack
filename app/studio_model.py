@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from common.errors import ModelError
-from common.jsonio import read_json
 from discovery.studio import (
     created_studio_config,
     editor_values,
@@ -17,6 +16,7 @@ from discovery.studio import (
     user_from_form,
     user_studio_file,
 )
+from models.pydantic.studio import CurbpackStudioConfig
 
 if TYPE_CHECKING:
     from app.server import Workspace
@@ -34,17 +34,16 @@ def _studio_model(ws: Workspace, query: dict) -> dict:
     home = _home(ws)
     user_path = user_studio_file(home)
     user_present = user_path.is_file()
-    user_raw = read_json(user_path) if user_present else created_studio_config()
-    project = {}
+    repo = None
     project_present = False
     project_path = ""
-    repo = None
     if repo_id:
         repo = _registered_repo_path(ws, repo_id)
         project_path = str(studio_file(repo).resolve())
         project_present = studio_file(repo).is_file()
-        if project_present:
-            project = read_json(studio_file(repo))
+    loaded = CurbpackStudioConfig.load(repo, home)
+    user_raw = loaded.user.model_dump() if loaded.user is not None else created_studio_config()
+    project = loaded.project
     chosen = effective_studio(repo, home)
     sends = bool(chosen.pop("api_key_for_call"))
     chosen["model"]["api_key"]["value"] = "" if user_raw.get("model", {}).get("api_key") in (None, "") else str(user_raw["model"]["api_key"])

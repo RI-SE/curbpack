@@ -1053,17 +1053,17 @@ def _update_dialog_html(release: dict, *, skipped: bool) -> str:
 
 
 def _write_release_settings(*, check_for_updates: bool, include_prerelease: bool) -> None:
-    path = user_studio_file()
-    if not path.is_file():
+    from models.pydantic.studio import CurbpackStudioConfig
+
+    loaded = CurbpackStudioConfig.load(None, None)
+    if loaded.user is None:
         return
-    document = read_json(path)
-    if not isinstance(document, dict):
-        return
+    document = loaded.user.model_dump()
     document["releases"] = {
         "check_for_updates": check_for_updates,
         "include_prerelease": include_prerelease,
     }
-    write_json(path, document)
+    loaded.save_user(document, do_upgrade=True)
 
 
 def stop_studio() -> None:

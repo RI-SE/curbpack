@@ -6,7 +6,6 @@ import copy
 from pathlib import Path
 
 from common.errors import ModelError
-from common.jsonio import read_json, write_json
 
 STUDIO_NAME = "curbpack-studio.json"
 _ENV_NAME = ".env"
@@ -216,10 +215,15 @@ def _installation_block(value: object) -> dict:
 
 
 def load_user_studio(home: Path | None = None) -> dict | None:
+    from models.pydantic.studio import CurbpackStudioConfig
+
     path = user_studio_file(home)
     if not path.is_file():
         return None
-    document = validate_user_studio_config(read_json(path))
+    loaded = CurbpackStudioConfig.load(None, home)
+    document = loaded.user.model_dump()
+    if loaded.user_read_version == 0:
+        document["format_version"] = 0
     key = document["model"]["api_key"]
     if _env_placeholder(key):
         document["model"]["api_key"] = _read_env(_env_file(home)).get(key[1:], "")
@@ -227,12 +231,14 @@ def load_user_studio(home: Path | None = None) -> dict | None:
 
 
 def load_project_studio(repo: Path | None) -> dict | None:
+    from models.pydantic.studio import CurbpackStudioConfig
+
     if repo is None:
         return None
     path = studio_file(repo)
     if not path.is_file():
         return None
-    return validate_project_studio(read_json(path))
+    return CurbpackStudioConfig.load(repo, None, include_user=False).project
 
 
 def validate_project_studio(obj: object) -> dict:
@@ -279,26 +285,18 @@ def validate_project_studio(obj: object) -> dict:
 
 
 def save_user_studio(document: dict, home: Path | None = None) -> dict:
-    path = user_studio_file(home)
-    incoming = dict(document)
-    if path.is_file():
-        existing = read_json(path)
-        if isinstance(existing, dict):
-            if "installation" not in incoming and "installation" in existing:
-                incoming["installation"] = existing["installation"]
-            if "releases" not in incoming and "releases" in existing:
-                incoming["releases"] = existing["releases"]
-    incoming["format_version"] = _USER_FORMAT_VERSION
-    written = validate_user_studio_config(incoming)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json(path, written)
-    return written
+    from models.pydantic.studio import CurbpackStudioConfig
+
+    loaded = CurbpackStudioConfig.load(None, home)
+    saved = loaded.save_user(document, do_upgrade=True)
+    return saved.model_dump()
 
 
 def save_project_studio(repo: Path, document: dict) -> dict:
-    written = validate_project_studio(document)
-    write_json(studio_file(repo), written)
-    return written
+    from models.pydantic.studio import CurbpackStudioConfig
+
+    loaded = CurbpackStudioConfig.load(repo, None, include_user=False)
+    return loaded.save_project(document)
 
 
 def effective_studio(repo: Path | None, home: Path | None = None) -> dict:

@@ -12,7 +12,6 @@ from datetime import date, datetime
 from pathlib import Path
 
 from common import paths
-from common.jsonio import read_json
 
 API_BASE = "https://api.github.com"
 _RELEASES = "/repos/RI-SE/curbpack/releases"
@@ -39,14 +38,18 @@ def parse_published_at(value: object) -> datetime | None:
 
 
 def _load_user_file(home: Path | None = None) -> dict | None:
+    from models.pydantic.studio import CurbpackStudioConfig
+
     path = (Path.home() if home is None else Path(home)) / _USER_FILE
     if not path.is_file():
         return None
-    try:
-        document = read_json(path)
-    except Exception:
+    loaded = CurbpackStudioConfig.load(None, home)
+    if loaded.user is None:
         return None
-    return document if isinstance(document, dict) else None
+    document = loaded.user.model_dump()
+    if loaded.user_read_version == 0:
+        document["format_version"] = 0
+    return document
 
 
 def installed_identity(home: Path | None = None) -> dict | None:
