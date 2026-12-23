@@ -13,9 +13,9 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-23: kör klart CLN-04. Plan approved for implementation. Carry out the story according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for a real deviation from accepted requirements or another blocker. |
-| Current task | Task 3 — Add Section still belongs to the pack |
-| Last completed task | Task 2 — An old file is not read or written |
-| Last verified tests | `.venv/bin/python -m unittest tests.test_cln04_old_catalog_not_written.Cln04OldCatalogNotWrittenTest -v` — Ran 1 test, OK. Already present. |
+| Current task | Task 4 — Remaining production readers and writers stop using the file |
+| Last completed task | Task 3 — Add Section still belongs to the pack |
+| Last verified tests | `.venv/bin/python -m unittest tests.test_cln04_add_section_still_pack.Cln04AddSectionStillPackTest -v` — Ran 1 test, OK. Already present. |
 | Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-04.md` |
 | RED commit | 989e5bad0fa3c9f42835c4f12b4ecd1efc9d049f |
 | Locked tests | tests/test_cln04_catalog_not_created.py |
@@ -25,7 +25,7 @@
 | Requirements | CLN4-R01, CLN4-R02, CLN4-R03, CLN4-R04 on the story. No approved docs/req document. CLN4-R03 names draft `docs/req/pack-editor.md`. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. Pack `sections` is the section list. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Write the CLN4-R04 test, observe RED or already-present PASS. |
+| **Exact next action** | Write the remaining-catalog-readers test, observe RED, review, and lock. |
 
 ## Requirements and acceptance mapping
 
@@ -34,7 +34,7 @@
 | CLN4-R01 | CLN-04 opening the pack list, creating a pack, and adding a section do not create `registered_sources.json` or seed CRA Annex VII or NIS2 Article 21 | `tests/test_cln04_catalog_not_created.py` | VERIFIED |
 | CLN4-R02 | CLN-04 an old catalog row whose `document_id` matches a pack id is not a section, and Studio does not write that file | `tests/test_cln04_old_catalog_not_written.py` | already present |
 | CLN4-R03 | CLN-04 the four named living pages no longer say Studio creates, reads, writes, or seeds `registered_sources.json` | Manual: read those four pages after Task 5 | DRAFT |
-| CLN4-R04 | CLN-04 Add Section still goes through the loaded Pack, sets dirty, save writes Pack `sections`, and reload lists the section | `tests/test_cln04_add_section_still_pack.py` | DRAFT |
+| CLN4-R04 | CLN-04 Add Section still goes through the loaded Pack, sets dirty, save writes Pack `sections`, and reload lists the section | `tests/test_cln04_add_section_still_pack.py` | already present |
 | EP-25 decision 4 | The file is not created, not read, and not written. Seeded rows go with it. | `tests/test_cln04_remaining_catalog_readers.py` plus the R01 and R02 tests | DRAFT |
 
 ## Current behavior
@@ -183,13 +183,13 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 **Validation:** `.venv/bin/python -m unittest tests.test_cln04_add_section_still_pack tests.test_cln02_empty_pack_has_no_section -v`. Do not run `make test` in this step.
 **Stop if:** Add Section writes `registered_sources.json` in place of Pack `sections`; dirty stays false; or reload does not list the section.
 
-- [ ] RED observed for the intended behavior, or already-present PASS recorded.
-- [ ] When a new test was added and failed: it was reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged, if a lock exists.
-- [ ] One planted fault was caught by the locked test and then reverted, or not applicable.
-- [ ] Minimal implementation and GREEN verified, or already present.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created, if code changed.
+- [x] RED observed for the intended behavior, or already-present PASS recorded.
+- [x] When a new test was added and failed: it was reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged, if a lock exists.
+- [x] One planted fault was caught by the locked test and then reverted, or not applicable.
+- [x] Minimal implementation and GREEN verified, or already present.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created, if code changed.
 
 ### Task 4 — Remaining production readers and writers stop using the file
 
@@ -240,4 +240,5 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 - **2026-12-23 / Task 1 RED:** IMPL-START. CLN4-R01. Test writer Grok 4.7. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created.Cln04CatalogNotCreatedTest -v` — Ran 1 test, FAILED. `AssertionError: True is not false` at `self.assertFalse(catalog.exists())`. The pack list, Create Pack, and Add Section When had already succeeded. The failure is the missing behavior: opening those actions creates `registered_sources.json`. Independent test review [Review CLN-04 RED test](8e791631-cb60-44bc-8c78-721c21daf8ac) found no blocking findings. Advisory: the seeded-row check after `assertFalse(catalog.exists())` is unreachable; file absence already covers that And. Lock next.
 - **2026-12-23 / Task 1 lock:** RED commit `989e5bad0fa3c9f42835c4f12b4ecd1efc9d049f`. That commit also included previously staged catalog-archive renames. Locked path `tests/test_cln04_catalog_not_created.py`.
 - **2026-12-23 / Task 1 GREEN:** Code writer Grok 4.7. `_registered_sources` loads the catalog and does not seed. Pack Add Section no longer calls `ensure_catalog` first. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_cln02_empty_pack_has_no_section -v` — Ran 11 tests, OK. Planted fault: restored `ensure_catalog` in `_registered_sources`; locked test FAILED with `AssertionError: True is not false`; restored `load_catalog`. Independent code review [Review CLN-04 Task 1 code](318db156-a4e6-49f6-b164-2e2fbc17c837) found no blocking findings. Advisory: remaining catalog seed and write wait for Task 4. Locked test unchanged. Green commit `739bd16cf6c5ce95a383b2c067c9fa692a609fa9`.
-- **2026-12-23 / Task 2 already present:** CLN4-R02. `.venv/bin/python -m unittest tests.test_cln04_old_catalog_not_written.Cln04OldCatalogNotWrittenTest -v` — Ran 1 test, OK. Opening pack `cra` sections with an old matching catalog row does not show VII or CRA Annex VII, and the file bytes stay unchanged. No new lock. Task 1 lock kept. No product code.
+- **2026-12-23 / Task 2 already present:** CLN4-R02. `.venv/bin/python -m unittest tests.test_cln04_old_catalog_not_written.Cln04OldCatalogNotWrittenTest -v` — Ran 1 test, OK. Opening pack `cra` sections with an old matching catalog row does not show VII or CRA Annex VII, and the file bytes stay unchanged. No new lock. Task 1 lock kept. No product code. Evidence commit `fd283bea0f2946804379579888c24fee92a32136`.
+- **2026-12-23 / Task 3 already present:** CLN4-R04. `.venv/bin/python -m unittest tests.test_cln04_add_section_still_pack.Cln04AddSectionStillPackTest -v` — Ran 1 test, OK. Add Section still loads Pack, sets dirty, writes `sections` on `pack.json`, and reload lists Art.1. The file is not created. No new lock. No product code.
