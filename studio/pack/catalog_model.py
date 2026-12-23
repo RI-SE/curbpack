@@ -11,6 +11,7 @@ from requirements.catalog import (
     add_section,
     ensure_catalog,
     find_document,
+    load_catalog,
     list_formex_adapter_choices,
     make_id,
     save_catalog,
@@ -251,24 +252,26 @@ def _add_catalog_section(ws: Workspace, form: dict) -> str:
 
     from app.server import _locate_repo_pack
 
-    catalog = ensure_catalog(ws.root)
     document_id = (form.get("document_id") or [""])[0].strip()
     section_id = (form.get("section_id") or [""])[0]
     repo_id = (form.get("repo") or [""])[0].strip()
-    if (
-        _locate_repo_pack(ws, document_id, repo_id) is not None
-        or find_document(catalog, document_id) is None
-    ):
+    if _locate_repo_pack(ws, document_id, repo_id) is not None:
         asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
         if asked:
             return asked
     else:
-        add_section(
-            catalog,
-            document_id=document_id,
-            section_id=section_id,
-        )
-        save_catalog(ws.root, catalog)
+        catalog = load_catalog(ws.root)
+        if find_document(catalog, document_id) is None:
+            asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
+            if asked:
+                return asked
+        else:
+            add_section(
+                catalog,
+                document_id=document_id,
+                section_id=section_id,
+            )
+            save_catalog(ws.root, catalog)
     located = f"document={quote(document_id, safe='')}&added=1"
     if repo_id:
         located += f"&repo={quote(repo_id, safe='')}"
