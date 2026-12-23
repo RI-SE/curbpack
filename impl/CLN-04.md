@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/25-config-cleanup-ii/stories/CLN-04-delete-registered-sources.md`
+- **Story:** `docs/agile/epics/done/25-config-cleanup-ii/stories/done/CLN-04-delete-registered-sources.md`
 - **Goal:** Studio no longer creates, reads, or writes `registered_sources.json`. Opening the pack list, creating a pack, and adding a section do not create that file or seed CRA Annex VII or NIS2 Article 21. An old file with a matching `document_id` is not a pack section, and Studio does not write it. The four named living pages no longer say Studio creates, reads, writes, or seeds that file. Add Section still goes through the loaded Pack. Every remaining production reader and writer of the file is removed. Discovery, export, `copy_model`, and claim HTTP reuse the pack, curbpack, and working-copy models that already hold the same information.
 - **Scope / exclusions:** CLN-04 only. CLN-01, CLN-02, and CLN-03 stay as they are. Do not change Pack format version 2, Pack convert, Create Pack labels, or Edit Pack Source. Do not add a Packs v2 field. Do not rewrite finished stories or `impl/`. `docs/req/pack-editor.md` is named by CLN4-R03 even though that file is a draft. Adapter id on a section stays undecided. Do not add a new Discovery, export, copy, or claim model. Do not rebuild the seeded catalog rows in memory. The unused catalog module may remain; production stops calling its file readers and writers.
 - **Baseline:** Observed 2026-12-22 on `b624cc6adb55ebed6ff3984027210035b5542c35`. A workspace with no `registered_sources.json` opens GET `/requirements?repo=product`. The pack list shows Create Pack, and the workspace then contains `registered_sources.json` with documents CRA Annex VII and NIS2 Article 21 and sources VII and Art.21. POST Create Pack `House Pack` leaves that file's bytes unchanged. POST Add Section VII writes Pack `sections` `[{'id': 'VII'}]`. An old catalog whose `document_id` is `cra` does not show section VII on that pack's sections page, and the file bytes stay unchanged. GET `/requirements?document=cra-annex-vii&repo=product` still opens a catalog document page titled from CRA Annex VII. GET `/discover?repo=product` also creates the file. That Discover page lists pack `cra-xml-baseline`, posts `pack_id`, and links `/discover/claims?repo=product&pack=cra-xml-baseline`. It does not show CRA Annex VII or `cra-xml-vii`. GET `/discover/claims?repo=product&pack=cra-xml-baseline` shows REQ-A from that pack. GET `/discover/claims?repo=product&source=cra-xml-vii&timestamp=2026-10-14T080000Z` also shows REQ-A and the catalog name CRA Annex VII. POST `/discover/run` with `pack_id=cra-xml-baseline` starts a job. POST `/discover/run` with `source_id=cra-xml-vii` also starts a job. GET `/requirements/export?document=cra-xml-baseline` exports the repository pack and shows REQ-REPO. GET `/requirements/export?document=cra-annex-vii` exports the selected working copy and shows REQ-COPY and `2026-10-14T080000Z`. GET `/requirements/copy` shows the working-copy requirement and a crumb link to `/requirements?document=cra-annex-vii` named CRA Annex VII. GET `/requirements/copy?repo=product&pack=cra-xml-baseline` shows the pack requirement and a crumb to that pack. `_claims_lookup` without `source_id` returns the repository pack requirements. With `source_id=cra-xml-vii` and a timestamp it returns the same pack requirements after reading the catalog. With `source_id=cra-xml-baseline` it raises `a registered source, not cra-xml-baseline`. An old catalog file's bytes stay unchanged after Discover, pack claims, pack export, pack copy, and the pack list. `.venv/bin/python -m unittest tests.test_cln01_pack_ignores_registered_sources tests.test_cln02_empty_pack_has_no_section tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_requirements_catalog tests.test_cover_navigation -q` — Ran 19 tests in 5.533s, OK.
@@ -11,12 +11,12 @@
 
 | Field | Value |
 | --- | --- |
-| Plan status | APPROVED |
+| Plan status | DONE |
 | Approved by | Maintainer 2026-12-23: kör klart CLN-04. Plan approved for implementation. Carry out the story according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for a real deviation from accepted requirements or another blocker. |
 | Current task | Task 5 — Living pages no longer name the file |
-| Last completed task | Task 4 — Remaining production readers and writers stop using the file |
-| Last verified tests | `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests, OK. |
-| Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-04.md` |
+| Last completed task | Task 5 — Living pages no longer name the file |
+| Last verified tests | Manual CLN4-R03 read of the four named living pages. `make test` — Summary: 1157 PASS, 0 FAIL. |
+| Last checkpoint commit | e8c0f68c100a9e74ce01a7c0336e088e32dc2194 |
 | RED commit | ec34821f21dfd8405d52799a233a182abd56c7be |
 | Locked tests | tests/test_cln04_remaining_catalog_readers.py |
 | Test model | Grok 4.7 |
@@ -25,7 +25,7 @@
 | Requirements | CLN4-R01, CLN4-R02, CLN4-R03, CLN4-R04 on the story. No approved docs/req document. CLN4-R03 names draft `docs/req/pack-editor.md`. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. Pack `sections` is the section list. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Read the four named living pages, update remaining catalog sentences, then run `make test` once outside the sandbox. |
+| **Exact next action** | No further implementation step remains. CLN-04 is done. |
 
 ## Requirements and acceptance mapping
 
@@ -33,7 +33,7 @@
 | --- | --- | --- | --- |
 | CLN4-R01 | CLN-04 opening the pack list, creating a pack, and adding a section do not create `registered_sources.json` or seed CRA Annex VII or NIS2 Article 21 | `tests/test_cln04_catalog_not_created.py` | VERIFIED |
 | CLN4-R02 | CLN-04 an old catalog row whose `document_id` matches a pack id is not a section, and Studio does not write that file | `tests/test_cln04_old_catalog_not_written.py` | already present |
-| CLN4-R03 | CLN-04 the four named living pages no longer say Studio creates, reads, writes, or seeds `registered_sources.json` | Manual: read those four pages after Task 5 | DRAFT |
+| CLN4-R03 | CLN-04 the four named living pages no longer say Studio creates, reads, writes, or seeds `registered_sources.json` | Manual: read those four pages after Task 5 | VERIFIED |
 | CLN4-R04 | CLN-04 Add Section still goes through the loaded Pack, sets dirty, save writes Pack `sections`, and reload lists the section | `tests/test_cln04_add_section_still_pack.py` | already present |
 | EP-25 decision 4 | The file is not created, not read, and not written. Seeded rows go with it. | `tests/test_cln04_remaining_catalog_readers.py` plus the R01 and R02 tests | VERIFIED |
 
@@ -207,7 +207,7 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 - [x] Older HTTP assertions classified as category 1 or category 2 before any older test edit.
 - [x] Category 1 assertions replaced. Category 2 assertions kept on a catalog-independent pack or working-copy path.
 - [x] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 5 — Living pages no longer name the file
 
@@ -217,11 +217,11 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 **Validation:** Manual read recorded in the work log. After this last story step, `make test` once outside the sandbox.
 **Stop if:** a named page still says Studio creates, reads, writes, or seeds that file; a remaining reader still contradicts those pages; or a finished story or `impl/` file is rewritten.
 
-- [ ] Manual acceptance step recorded.
-- [ ] Living pages updated.
-- [ ] Manual read confirms CLN4-R03.
-- [ ] Full suite run once after this last story step.
-- [ ] Checkpoint saved.
+- [x] Manual acceptance step recorded.
+- [x] Living pages updated.
+- [x] Manual read confirms CLN4-R03.
+- [x] Full suite run once after this last story step.
+- [x] Checkpoint saved.
 
 ## Work log
 
@@ -256,4 +256,6 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
   - `test_rev03_review` FAIL leftover `source=cra-xml-vii`. Category 1. Category 2 Review `return_to`, Discover from Review, Claim write. Move to `pack=`. Review currently builds the Re-Discover iframe from query `source` and `timestamp`. After the tests move, Review must open that iframe from `pack=` so the category 2 Review return still works.
   - Passing named tests that still name catalog identifiers: catalog module unit tests of the unused file stay; cover empty-workspace leftover catalog URL still shows the door; `test_review_ux` and `test_review_discover_again` still open Review with `source=cra-xml-vii` because Review echoes that query. Those Review queries move to `pack=` with the other Review tests. Renderer fixtures that pass `source_id` into a page model stay unless the assertion is an HTTP catalog reader.
   - No category 2 assertion was found that can be reached only through the catalog. Next: edit the named older tests, and the Review pack query path those tests need.
-- **2026-12-23 / Task 4 GREEN:** Category 1 catalog keys replaced. Category 2 Discover, claims, Claim save, Review return, working-copy edit, pack extract, and selected-copy export moved to pack or working-copy paths. Review Re-Discover reads `pack=` and opens `/discover/claims?...&pack=`. Selected-copy export by pack id still names a missing working copy when copies exist and none is selected. `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests in 55.188s, OK. Planted fault: mapped `_claims_lookup` `cra-xml-vii` to `cra-xml-baseline`; locked test FAILED with `AssertionError: ModelError not raised`; restored. Independent code review [Review CLN-04 Task 4 code](b78736c9-b58f-4a08-970f-c68b9426427e) reported one Important finding: Review coverage job fixture still keyed `cra-xml-vii`. That finding is not blocking: `.venv/bin/python -m unittest tests.test_review_coverage_ui.ReviewCoverageUiTest -v` — Ran 1 test, OK, and the coverage assertions ran. Advisory: leftover Review timestamp with `pack=`; unused `_discover_sections`; Task 5 living pages. Locked test unchanged versus `ec34821f21dfd8405d52799a233a182abd56c7be`. Next: Task 5.
+- **2026-12-23 / Task 4 GREEN:** Category 1 catalog keys replaced. Category 2 Discover, claims, Claim save, Review return, working-copy edit, pack extract, and selected-copy export moved to pack or working-copy paths. Review Re-Discover reads `pack=` and opens `/discover/claims?...&pack=`. Selected-copy export by pack id still names a missing working copy when copies exist and none is selected. `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests in 55.188s, OK. Planted fault: mapped `_claims_lookup` `cra-xml-vii` to `cra-xml-baseline`; locked test FAILED with `AssertionError: ModelError not raised`; restored. Independent code review [Review CLN-04 Task 4 code](b78736c9-b58f-4a08-970f-c68b9426427e) reported one Important finding: Review coverage job fixture still keyed `cra-xml-vii`. That finding is not blocking: `.venv/bin/python -m unittest tests.test_review_coverage_ui.ReviewCoverageUiTest -v` — Ran 1 test, OK, and the coverage assertions ran. Advisory: leftover Review timestamp with `pack=`; unused `_discover_sections`; Task 5 living pages. Locked test unchanged versus `ec34821f21dfd8405d52799a233a182abd56c7be`. Green commit `e8c0f68c100a9e74ce01a7c0336e088e32dc2194`. Next: Task 5.
+- **2026-12-23 / Task 5 living pages:** CLN4-R03. Manual read of `docs/user-guides/developers.md`, `docs/user-guides/pack-developers.md`, `docs/req/pack-editor.md`, and `docs/agile/epics/02-modularize-studio/MIGRATION_COVERAGE.md`. The two guides already omitted `registered_sources.json`. REQ-PE-001 no longer says a missing catalog may be created with the pilot's default rows. MIGRATION_COVERAGE no longer says Studio creates, reads, writes, or seeds that file. None of the four pages says a missing file is seeded with CRA Annex VII or NIS2 Article 21. Finished stories and `impl/` were not rewritten. Independent review [Review CLN-04 Task 5 pages](be00cfc8-c27c-4a92-87b0-86020dade77a) found no blocking findings. Advisory: leftover catalog-module wording on MIG-75 and MIG-113; those two sentences were then updated so they no longer describe current catalog file reads and writes. `make test` — Summary: 1157 PASS, 0 FAIL.
+- **2026-12-23 / Task 5 close:** Story archived at `docs/agile/epics/done/25-config-cleanup-ii/stories/done/CLN-04-delete-registered-sources.md`. EP-25 FINISHED and moved to `docs/agile/epics/done/25-config-cleanup-ii/`. Plan moved to `impl/CLN-04.md`. Affected links updated. No further implementation step remains.

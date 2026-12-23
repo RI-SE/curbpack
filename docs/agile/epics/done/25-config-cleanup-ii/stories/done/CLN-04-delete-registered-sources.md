@@ -1,8 +1,8 @@
 # CLN-04 — Delete registered_sources.json
 
-**Epic:** [EP-25 Config cleanup II](../EPIC.md)
+**Epic:** [EP-25 Config cleanup II](../../EPIC.md)
 
-**Status:** Accepted 2026-12-18. This page is not authorization to implement.
+**Status:** DONE 2026-12-23. Evidence: `impl/CLN-04.md`.
 
 **As a person using Studio,** I want the workspace file gone, so that a pack cannot grow a section from it again.
 

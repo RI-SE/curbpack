@@ -2,11 +2,11 @@
 
 **Status:** Accepted 2026-12-18. This page is not authorization to implement. A file that is still undecided stays out.
 
-This epic records what belongs in the studio configuration, what belongs in `curbpack.json`, and what goes away. On 2026-12-19 the `registered_sources.json` stories moved to [EP-25](../25-config-cleanup-ii/EPIC.md), after EP-23, EP-22, and EP-20, and before EP-19. The first stable release keeps that workspace file. CLN-05–CLN-09 name the other homes. Their writes wait for [EP-22](../done/22-config-classes/EPIC.md), because those values are read and saved through the configuration class.
+This epic records what belongs in the studio configuration, what belongs in `curbpack.json`, and what goes away. On 2026-12-19 the `registered_sources.json` stories moved to [EP-25](../done/25-config-cleanup-ii/EPIC.md), after EP-23, EP-22, and EP-20, and before EP-19. The first stable release keeps that workspace file. CLN-05–CLN-09 name the other homes. Their writes wait for [EP-22](../done/22-config-classes/EPIC.md), because those values are read and saved through the configuration class.
 
 ## What was decided
 
-The `registered_sources.json` decisions and stories are [EP-25](../25-config-cleanup-ii/EPIC.md). This epic does not add a Packs v2 field.
+The `registered_sources.json` decisions and stories are [EP-25](../done/25-config-cleanup-ii/EPIC.md). This epic does not add a Packs v2 field.
 
 The classes that own the two studio files and `curbpack.json` are [EP-22](../done/22-config-classes/EPIC.md). CLN-05–CLN-07 name where three workspace files move. They do not build those classes.
 

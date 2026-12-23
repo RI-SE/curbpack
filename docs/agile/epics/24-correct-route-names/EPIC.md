@@ -25,4 +25,4 @@ The menu calls the list **Pack Editor** and links to `/requirements`.
 
 ## Out of scope
 
-Every other `/requirements/...` route: export, inspect, compare, consolidate, extract, and `/requirements/requirement/<id>`. Those stay until these three are settled. [EP-25](../25-config-cleanup-ii/EPIC.md) still owns what the sections page shows and the Create Pack control. This epic does not change that behavior. A FastAPI router. A new Packs v2 field. Where a Pack's files are read. That is [EP-19](../19-pack-location/EPIC.md).
+Every other `/requirements/...` route: export, inspect, compare, consolidate, extract, and `/requirements/requirement/<id>`. Those stay until these three are settled. [EP-25](../done/25-config-cleanup-ii/EPIC.md) still owns what the sections page shows and the Create Pack control. This epic does not change that behavior. A FastAPI router. A new Packs v2 field. Where a Pack's files are read. That is [EP-19](../19-pack-location/EPIC.md).
