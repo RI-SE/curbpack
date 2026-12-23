@@ -2,7 +2,7 @@
 
 **Status:** Draft (not yet approved). Not a separate page in the 2026-10-28 review.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+**Epic:** [EP-01 Pack Editor](../../EPIC.md)
 
 **As a Pack author**, I want to add a source within the selected document so that the extractor can process its relevant section(s).
 

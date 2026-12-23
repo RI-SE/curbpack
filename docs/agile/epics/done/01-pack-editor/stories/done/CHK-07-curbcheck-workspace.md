@@ -4,16 +4,16 @@
 
 **Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
-**Contract:** [workspace.md](../../../../../reference/workspace.md) (spec). Runtime input: product-repo `curbpack.json`. Connection to [SYS-03](SYS-03-one-repo-door.md): Studio create dialog uses the same defaults API.
+**Contract:** [workspace.md](../../../../../../reference/workspace.md) (spec). Runtime input: product-repo `curbpack.json`. Connection to [SYS-03](SYS-03-one-repo-door.md): Studio create dialog uses the same defaults API.
 
 **As a maintainer or CI user**, I want `curbcheck` to resolve packs, claims, and results from the product repository’s `curbpack.json` path fields, and to emit that file’s created-file shape from one shared function, so Studio and the CLI never invent different defaults.
 
 ### What this story is
 
-Make the `curbcheck` program and its Python entry (`python3 -m checks`) honour the product `curbpack.json` contract in [workspace.md](../../../../../reference/workspace.md): required path fields, versioned pack directories, stdout / `-j` / `-o` output channels, and a single defaults factory.
+Make the `curbcheck` program and its Python entry (`python3 -m checks`) honour the product `curbpack.json` contract in [workspace.md](../../../../../../reference/workspace.md): required path fields, versioned pack directories, stdout / `-j` / `-o` output channels, and a single defaults factory.
 
 **In scope:**
-- rewrite [curbcheck-cli.md](../../../../../reference/curbcheck-cli.md) so it is the CLI description of that contract (not a follow-up doc chore);
+- rewrite [curbcheck-cli.md](../../../../../../reference/curbcheck-cli.md) so it is the CLI description of that contract (not a follow-up doc chore);
 - **inventory and update** existing curbcheck / `python3 -m checks` / packaged-binary tests and fixtures that still assume a packs **directory** `--packs`, a single `curbpack` key, or hard-coded `<curbpack>/…` result paths (at least `tests/test_curbcheck_package.py`, `tests/test_curbcheck_catalogue.py`, and any suite argv under `docs/testing/` that this story’s plan lists).
 
 ### Out of this story
@@ -107,7 +107,7 @@ The reference page is acceptance evidence for CHK-R01–CHK-R04.
 
 **Given** the program behaviour in CHK-R01–CHK-R04  
 **When** this story is verified done  
-**Then** [curbcheck-cli.md](../../../../../reference/curbcheck-cli.md) describes that behaviour: `curbpack.json` path fields, `-j`/`--json`, `-o`/`--out`, `--defaults`, and `--packs` / `--requirements` as comma-separated id lists of what to check
+**Then** [curbcheck-cli.md](../../../../../../reference/curbcheck-cli.md) describes that behaviour: `curbpack.json` path fields, `-j`/`--json`, `-o`/`--out`, `--defaults`, and `--packs` / `--requirements` as comma-separated id lists of what to check
 **And** the pending-update banner added during drafting is removed  
 
 ---

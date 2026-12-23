@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/REL-02-upgrade-installed.md`
+- **Story:** `docs/agile/epics/done/20-release-check/stories/done/REL-02-upgrade-installed.md`
 - **Goal:** When a newer release is offered, Studio shows a dialog with the notes, two checkboxes, [UPDATE] and [Skip]. [UPDATE] starts a temporary copy of the Studio executable in updater mode. The SYS-05 installer script for the offered tag is fetched and available before ordinary Studio exits. That copy waits until ordinary Studio has exited, runs that already available script with the explicit offered tag, and starts the new Studio. A successful SYS-05 run writes `installation.tag` and `installation.published_at`. A failed install is shown by that updater, including when Studio can no longer start. Changing `Include pre-releases` rechecks which release may be offered. CLI `curbcheck` never installs.
 - **Scope / exclusions:** EP-20 locked decisions 2026-12-19, including the later same-day updater, prerelease-recheck, and failure-display decisions. Starts after REL-01. PyInstaller onefile, GitHub Releases, and the existing SYS-05 scripts stay. No workspace write. Unchecking the look-for-updates box leaves [UPDATE] and [Skip] on the current dialog. Automatic rollback, recovery from interrupted installations, and an extra permanent updater are out of scope. EP-02 is out of scope.
 - **Baseline:** Not run for this story. REL-03 is implemented. REL-01 is not implemented. Read 2026-12-19: `app/__main__.py` starts the server only for Studio's own name. Unix `scripts/install/unix.sh` uses `CURBPACK_VERSION` or `latest`. Windows `scripts/install/windows.ps1` uses `CURBPACK_VERSION` or GitHub latest. `common/paths.py` `install_root()` returns `_MEIPASS` when frozen. `policies/testing.md` bars a deterministic test from calling live GitHub.
@@ -44,7 +44,7 @@
 
 ### Task 0 — approve this plan
 
-**Inputs / contracts:** `docs/agile/epics/20-release-check/EPIC.md`, the REL-02 story, the REL-01 identity, `policies/testing.md`.
+**Inputs / contracts:** `docs/agile/epics/done/20-release-check/EPIC.md`, the REL-02 story, the REL-01 identity, `policies/testing.md`.
 **Change files:** this plan and the REL-02 story. The epic records the same locked updater decisions.
 **Acceptance / stop:** the maintainer approves this plan, or sends it back. No product code.
 

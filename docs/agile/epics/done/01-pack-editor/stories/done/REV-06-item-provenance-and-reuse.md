@@ -5,7 +5,7 @@
 
 As a reviewer, I want one decision per Check, tied to the material that was checked, so a later review can reuse that decision only when that material is the same.
 
-`review_item` is defined in [Studio-internal](../../../../../reference/studio-internal.md). The November 2026 split plan named this story. The behavior below is what the code does.
+`review_item` is defined in [Studio-internal](../../../../../../reference/studio-internal.md). The November 2026 split plan named this story. The behavior below is what the code does.
 
 ## Acceptance
 

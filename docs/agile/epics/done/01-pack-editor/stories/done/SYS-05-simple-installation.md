@@ -83,7 +83,7 @@ The installer CI job is independent of the Studio and checker build jobs. This s
 
 The old macOS release has the older checker CLI. Its observed `--help` and startup prove installation/startup only; the current CLI is exercised by the new Linux build and existing checker tests. No fixture result is presented as native Windows acceptance.
 
-The record is [impl/SYS-05.md](../../../../../../impl/SYS-05.md). No further step.
+The record is [impl/SYS-05.md](../../../../../../../impl/SYS-05.md). No further step.
 
 ## Boundaries
 

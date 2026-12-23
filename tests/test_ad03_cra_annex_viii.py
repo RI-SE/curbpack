@@ -1,6 +1,6 @@
 """AD-03: the CRA text adapter has Annex VIII ready.
 
-Story: docs/agile/epics/14-regulation-adapters/stories/done/AD-03-cra-annex-viii.md
+Story: docs/agile/epics/done/14-regulation-adapters/stories/done/AD-03-cra-annex-viii.md
 Criteria: AD3-R01 (Annex VIII is ready on the text adapter). The cut itself
 is a person looking in adapter-studio and an AI review. This file does not
 name a locus and does not read law_text. The story's "Do not copy" section

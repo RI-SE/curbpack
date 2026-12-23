@@ -53,4 +53,4 @@ Revoke signature opens the remediation again and leaves the sealed file in place
 
 ## Boundaries
 
-The remedy report's fields are [Outputs](../../../../../reference/outputs.md). This story does not redesign the management PDF.
+The remedy report's fields are [Outputs](../../../../../../reference/outputs.md). This story does not redesign the management PDF.

@@ -1,6 +1,6 @@
 """AD-02: the CRA text adapter extracts Annex V.
 
-Story: docs/agile/epics/14-regulation-adapters/stories/done/AD-02-cra-annex-v.md
+Story: docs/agile/epics/done/14-regulation-adapters/stories/done/AD-02-cra-annex-v.md
 Criteria: AD2-R01 (Annex V is ready on the text adapter), AD2-R02 (provisions
 match the 8 loci the story names). The story's "Do not copy" section has a
 narrow guard at the end.

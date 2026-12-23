@@ -2,7 +2,7 @@
 
 **Status:** DONE, 2026-12-12. Evidence and completed plan: `impl/SEC-02.md`. The script is `tests/cs/workspace_selector.py`. The code commit is `df431f176850ea9e788682c98236697dc618c7b3`. There is no locked test: the change is the fixture inside that script. Every row below is Already. Nothing is left.
 
-The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. Decided 2026-12-11: a symlink is not a further check. A write the user may not make is rejected by the operating system. `publish_pack` is not part of this story. Exchange is the VL-02 ZIP. Signature bytes travel with the files, and a missing or invalid signature does not block export or import. The old Publish page, its seal gate, and `publish_pack` are deleted by [PE-12](../../../01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
+The checks live in `studio/pack/impl/workspace.py`. `requirements/workspace.py` re-exports them. Decided 2026-12-11: a symlink is not a further check. A write the user may not make is rejected by the operating system. `publish_pack` is not part of this story. Exchange is the VL-02 ZIP. Signature bytes travel with the files, and a missing or invalid signature does not block export or import. The old Publish page, its seal gate, and `publish_pack` are deleted by [PE-12](../../../done/01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
 
 **Epic:** [EP-03 SSDF security baseline and evidence](../../EPIC.md)
 

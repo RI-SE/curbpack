@@ -8,7 +8,7 @@ description: Use when planning, implementing, testing or resuming a PE-, CHK-, R
 **Input:** an existing story ID/path and an explicitly authorized planning or implementation task.
 **Output:** a traceable resumable plan, human-readable executable acceptance tests, working code, verified local commits, and a final evidence-based report.
 
-Read `AGENTS.md`, applicable `policies/`, the story, relevant architecture, actual code/tests and the authoritative Packs v2 contract. Older stories may also rely on existing derived requirements in `docs/req/`. Do not create duplicate derived requirements when the story already defines the required behavior. Do not restate normative documents here or silently resolve conflicts. The pilot's observed functionality is the regression baseline; EP-02 architecture restructuring is out of scope unless explicitly selected.
+Read `AGENTS.md`, applicable `policies/`, the story, relevant architecture, actual code/tests and the authoritative Packs v2 contract. Read `policies/serialized-data.md` only when the story loads, saves, or changes the shape of a saved JSON document. Older stories may also rely on existing derived requirements in `docs/req/`. Do not create duplicate derived requirements when the story already defines the required behavior. Do not restate normative documents here or silently resolve conflicts. The pilot's observed functionality is the regression baseline; EP-02 architecture restructuring is out of scope unless explicitly selected.
 
 ## 1. Inspect before planning
 

@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/REL-02-upgrade-installed.md`
+- **Story:** `docs/agile/epics/done/20-release-check/stories/done/REL-02-upgrade-installed.md`
 - **Goal:** Before programs are replaced, `installation.status` is `updating to U`. Success writes `OK`. After a replacement failure, a later start shows the reinstall sentence.
 - **Scope / exclusions:** Follow-up after the maintainer locked `installation.status` on 2026-12-20. Locked REL-02 tests stay unchanged. Checksum failure still replaces no program and leaves the user file as it was. No rollback.
 - **Baseline:** Same 69-test baseline as `plan/REL-03.md`: Ran 69 tests in 31.166s, OK.

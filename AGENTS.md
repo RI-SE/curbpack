@@ -47,6 +47,8 @@ Before changing affected code, inspect the applicable:
 - `policies/`, including the testing, architecture, and working rules;
 - existing implementation and tests.
 
+Read `policies/serialized-data.md` only when the change loads, saves, or changes the shape of a saved JSON document.
+
 For persistent Pack, Requirement, Claim, signature, and result data, `docs/reference/packs2.md` is authoritative. Do not invent fields or duplicate the persistent schema.
 
 Resolve contradictions through the story workflow rather than silently choosing an interpretation.

@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/done/REV-01-compile-run-report.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/done/REV-01-compile-run-report.md`
 - **Goal:** Compile a report from a specific Check run. Every Still row is already Nothing. No new behavior.
 - **Scope / exclusions:** Close the card against Review and compile. No new Packs v2 field. No second compile path. Do not edit product code.
 - **Baseline:** The story's four criteria were already Already, with Still = Nothing, on 2026-12-10. `compile_report` returns the report. Check writes `run-result_<UTC>/run-result.json` through `new_check_run_path`.
@@ -22,7 +22,7 @@
 | Test model | n/a |
 | Code model | n/a |
 | Planted fault | n/a |
-| Requirements | Story criteria REV1-R01, REV1-R02, REV1-R03, and REV1-R04 in `docs/agile/epics/01-pack-editor/stories/done/REV-01-compile-run-report.md`. No new `docs/req/` document. |
+| Requirements | Story criteria REV1-R01, REV1-R02, REV1-R03, and REV1-R04 in `docs/agile/epics/done/01-pack-editor/stories/done/REV-01-compile-run-report.md`. No new `docs/req/` document. |
 | Packs v2 | Not applicable. The report stays the review report in `docs/reference/outputs.md`. This close edits no Pack, Requirement, Claim, signature, or result field. |
 | Blockers | None |
 | **Exact next action** | No further implementation step remains. REV-01 is complete. |

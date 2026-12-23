@@ -2,7 +2,7 @@
 
 **Status:** Closed 2026-12-11. Covered by [PE-08](PE-08-re-extract-and-compare.md) and [PE-09](PE-09-edit-requirements.md). No new behavior.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+**Epic:** [EP-01 Pack Editor](../../EPIC.md)
 
 **As a Pack author**, I want to inspect new Requirements before accepting them so that I can correct mistakes.
 

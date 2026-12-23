@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/REL-01-show-next-release.md`
+- **Story:** `docs/agile/epics/done/20-release-check/stories/done/REL-01-show-next-release.md`
 - **Goal:** An installed Studio names `installation.tag` and, when a newer published release exists, shows that release body. A source start names its commit and makes no request. An older latest release is not offered as an update.
 - **Scope / exclusions:** EP-20 locked decisions 2026-12-19. REL-01 does not install. [UPDATE] is REL-02. CLI `curbcheck` never installs. Installed identity is a packaged executable whose real path is in `installation.directory`, with `installation.tag`, `published_at`, `directory`, and `programs` present. The Studio file started as a checker command makes no request. Standalone `curbcheck` may warn. No `curbpack-install.txt`. No request from a checkout. No Packs v2 field. Starts after REL-03.
 - **Baseline:** Not run for this story. REL-03 is implemented: the user file holds `format_version`, `installation`, and the release settings, and a successful install writes `installation`. `common/paths.py` `install_root()` returns `_MEIPASS` when frozen. `policies/testing.md` bars a deterministic test from calling live GitHub.
@@ -46,7 +46,7 @@
 
 ### Task 0 — approve this plan
 
-**Inputs / contracts:** `docs/agile/epics/20-release-check/EPIC.md`, the REL-01 story, `policies/testing.md`.
+**Inputs / contracts:** `docs/agile/epics/done/20-release-check/EPIC.md`, the REL-01 story, `policies/testing.md`.
 **Change files:** this plan only.
 **Acceptance / stop:** the maintainer approves this plan, or sends it back. No product code.
 

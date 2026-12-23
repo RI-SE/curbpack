@@ -1,6 +1,6 @@
 # REV-02 — Review and sign a report
 
-**Epic:** [EP-01 Complete Functional Pilot](../EPIC.md)
+**Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
 **As a reviewer**, I want to record my review and sign the report, so that others can identify which results I examined and approved as a review record.
 

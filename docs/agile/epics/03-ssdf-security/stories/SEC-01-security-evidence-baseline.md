@@ -2,7 +2,7 @@
 
 **Status:** Updated 2026-12-11 against `tests/cs/`, `docs/ssdf/harness.md`, and `.github/workflows/ci.yml`. The rows marked Already are in the code. The rows marked Still are the rest of this story. This story is not authorization to implement the remaining work.
 
-The five scripts live in `tests/cs/`. [SYS-02](../../01-pack-editor/stories/done/SYS-02-one-test-suite.md) keeps that directory. `make test` discovers `tests/test*.py` and does not run these scripts. Scanner checks stay [SEC-04](../EPIC.md).
+The five scripts live in `tests/cs/`. [SYS-02](../../done/01-pack-editor/stories/done/SYS-02-one-test-suite.md) keeps that directory. `make test` discovers `tests/test*.py` and does not run these scripts. Scanner checks stay [SEC-04](../EPIC.md).
 
 **Epic:** [EP-03 SSDF security baseline and evidence](../EPIC.md)
 

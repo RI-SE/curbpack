@@ -36,7 +36,7 @@ Three kinds of work sit on the way from a statute to a Check. This epic is only 
 
 | Work | Who decides | This epic |
 | --- | --- | --- |
-| Turn the legal text into a Requirement a person can stand behind | The person who interprets the source and signs the Requirement. Extraction can propose text. It does not decide that the Requirement is verifiable. | Out of scope. [EP-14](../14-regulation-adapters/EPIC.md) extracts CRA annex text. It does not choose the Checks. |
+| Turn the legal text into a Requirement a person can stand behind | The person who interprets the source and signs the Requirement. Extraction can propose text. It does not decide that the Requirement is verifiable. | Out of scope. [EP-14](../done/14-regulation-adapters/EPIC.md) extracts CRA annex text. It does not choose the Checks. |
 | Say which artefact supports that Requirement, and why | The person who writes and signs the Claim | Out of scope. The Claim stays a human statement. This epic does not generate Claim text. |
 | Ask a technical question of a report a tool has already written | A Check on that Claim: the file is a report from the named tool, it is about a named tree, it is not older than the allowed age, and its findings meet the configured limit | This epic, and only after the decisions above are accepted |
 

@@ -6,7 +6,7 @@
 
 This story does not add a Packs v2 field. Decided 2026-12-11: `R8`, `R9`, `PF-18`, and `PF-19` are withdrawn from Curbpack. They have no disposition row. The reference product is not edited. Decided 2026-12-11: `HOUSE-SECRET-PATHS` is not in `outside.md`. The suite runs the claim in the pinned product.
 
-**Epic:** [EP-08 Cases outside the Studio way](../EPIC.md)
+**Epic:** [EP-08 Cases outside the Studio way](../../EPIC.md)
 
 **As a developer**, I want every id the suite did not carry to have one disposition, so a gap is not a pass and a new obligation does not reuse an old `MUST-*`.
 

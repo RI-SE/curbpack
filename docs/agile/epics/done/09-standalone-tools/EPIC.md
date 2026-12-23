@@ -1,7 +1,7 @@
 # EP-09 — Headless CLI interfaces
 
 **Status:** CLOSED 2026-12-15. All TL stories moved to `stories/done/` with the 2026-12-11 dispositions. No new Click/argparse CLIs. Not authorization to add a Pack/Claims/Review command. FastAPI routers remain EP-02 / ARCH-01 (parked).
-**Authority:** [EP-02 target architecture](../02-modularize-studio/CURBPACK_ARCHITECTURE.md) and [system architecture](../../../arch/ARCHITECTURE.md).
+**Authority:** [EP-02 target architecture](../../02-modularize-studio/CURBPACK_ARCHITECTURE.md) and [system architecture](../../../../arch/ARCHITECTURE.md).
 
 ## Goal
 
@@ -24,7 +24,7 @@ CLI commands and package entry-point spelling are settled against the actual pos
 | [TL-05](stories/done/TL-05-start-compile.md) | Compile command | DONE. PDF stays `compile-pdf.py`. A later command for review-report JSON is a new story. |
 | [TL-06](stories/done/TL-06-start-review.md) | Review command | DONE. No command. Decisions and signatures stay on the Review page. |
 | [TL-07](stories/done/TL-07-start-pilot-app.md) | One Studio application | DONE. `make start` runs the `app` module. No `pilot_app`. Still: nothing. |
-| [TL-08](stories/done/TL-08-check-module-discovery.md) | Check module discovery | DONE. Superseded. Extra Check files are [EP-16](../done/16-check-config/EPIC.md). |
+| [TL-08](stories/done/TL-08-check-module-discovery.md) | Check module discovery | DONE. Superseded. Extra Check files are [EP-16](../16-check-config/EPIC.md). |
 
 ## Acceptance
 
@@ -37,4 +37,4 @@ CLI commands and package entry-point spelling are settled against the actual pos
 
 ## Scope boundary
 
-EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 does not change Check discovery. Extra Check files are [EP-16](../done/16-check-config/EPIC.md).
+EP-02 owns the code/HTTP/UI migration. EP-11 owns identity, ZIP exchange, Requirement binding and historical resolution. EP-09 adds CLI exposure of **implemented** operations, not copies of their domain rules. TL-08 does not change Check discovery. Extra Check files are [EP-16](../16-check-config/EPIC.md).

@@ -4,7 +4,7 @@
 
 **Epic:** [EP-01 Complete Functional Pilot](../../EPIC.md)
 
-**Depends on:** [CHK-07](CHK-07-curbcheck-workspace.md) (runner + defaults API + CLI contract). Door / path display: [SYS-03](SYS-03-one-repo-door.md). Contract: [workspace.md](../../../../../reference/workspace.md).
+**Depends on:** [CHK-07](CHK-07-curbcheck-workspace.md) (runner + defaults API + CLI contract). Door / path display: [SYS-03](SYS-03-one-repo-door.md). Contract: [workspace.md](../../../../../../reference/workspace.md).
 
 **As a pilot user**, I want the Studio **Check** and **Review** pages to call the same `curbcheck` Python API CHK-07 ships (paths from the open repo’s `curbpack.json`, results under `results_dir`, reports under `reports_dir`), so the UI and the CLI cannot diverge.
 

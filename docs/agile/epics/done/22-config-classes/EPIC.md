@@ -1,6 +1,6 @@
 # EP-22 — A configuration is a class
 
-**Status:** FINISHED 2026-12-22. CFG-01, CFG-02, and CFG-03 are DONE. The records are `impl/CFG-01.md`, `impl/CFG-02.md`, and `impl/CFG-03.md`. This directory is `epics/done/22-config-classes/`. Accepted 2026-12-18. On 2026-12-19 [EP-20](../../20-release-check/EPIC.md) moved ahead of this epic, so the first release can use the current loader. [EP-25](../25-config-cleanup-ii/EPIC.md) comes after EP-20. Part (a) is [EP-23](../23-versioned-load/EPIC.md). The maintainer accepted and locked EP-23 and GEN-01 on 2026-12-19.
+**Status:** FINISHED 2026-12-22. CFG-01, CFG-02, and CFG-03 are DONE. The records are `impl/CFG-01.md`, `impl/CFG-02.md`, and `impl/CFG-03.md`. This directory is `epics/done/22-config-classes/`. Accepted 2026-12-18. On 2026-12-19 [EP-20](../20-release-check/EPIC.md) moved ahead of this epic, so the first release can use the current loader. [EP-25](../25-config-cleanup-ii/EPIC.md) comes after EP-20. Part (a) is [EP-23](../23-versioned-load/EPIC.md). The maintainer accepted and locked EP-23 and GEN-01 on 2026-12-19.
 
 ## What this epic does
 
@@ -38,4 +38,4 @@ The rule is already stated in `docs/agile/epics/02-modularize-studio/CURBPACK_AR
 
 ## Out of scope
 
-EP-25 CLN-01–CLN-04. Those fix Create Pack and remove `registered_sources.json` after EP-20. Choosing a home for a workspace file that is still undecided. Pack, Requirement, Claim, and report classes, which already own their documents. A new config key beyond the homes EP-21 already named. [EP-20](../../20-release-check/EPIC.md), which adds the pre-release field after this epic. Rewriting `app/server.py` beyond the calls that read or write these two configurations.
+EP-25 CLN-01–CLN-04. Those fix Create Pack and remove `registered_sources.json` after EP-20. Choosing a home for a workspace file that is still undecided. Pack, Requirement, Claim, and report classes, which already own their documents. A new config key beyond the homes EP-21 already named. [EP-20](../20-release-check/EPIC.md), which adds the pre-release field after this epic. Rewriting `app/server.py` beyond the calls that read or write these two configurations.

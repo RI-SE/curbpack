@@ -5,7 +5,7 @@
 
 As a reviewer, I want Sign to lock the decisions for one Check and seal them, so reporting reads those decisions and a later Save cannot reopen them.
 
-The field rules are [Outputs](../../../../../reference/outputs.md). Retire is not a decision on this page.
+The field rules are [Outputs](../../../../../../reference/outputs.md). Retire is not a decision on this page.
 
 ## Acceptance
 

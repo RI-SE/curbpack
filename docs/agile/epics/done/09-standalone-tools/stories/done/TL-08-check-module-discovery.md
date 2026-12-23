@@ -2,7 +2,7 @@
 
 **Status:** DONE 2026-12-15. Superseded. Extra Check files are EP-16. Still: nothing.
 
-Extra Check files are [EP-16](../../../done/16-check-config/EPIC.md). This story is not that design.
+Extra Check files are [EP-16](../../../16-check-config/EPIC.md). This story is not that design.
 
 **Epic:** [EP-09 Headless CLI interfaces](../../EPIC.md)
 
