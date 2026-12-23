@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-23: kör klart CLN-04. Plan approved for implementation. Carry out the story according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for a real deviation from accepted requirements or another blocker. |
-| Current task | Task 1 — IMPL-START. CLN4-R01. Test `tests/test_cln04_catalog_not_created.py`. Test writer Grok 4.7. |
-| Last completed task | Task 0 — derive requirements and get plan approval |
-| Last verified tests | Baseline recorded above. Remaining-path observations recorded 2026-12-22. Story tests not written. |
-| Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-04.md` (none if uncommitted) |
-| RED commit | none |
-| Locked tests | none |
+| Current task | Task 2 — An old file is not read or written |
+| Last completed task | Task 1 — The file is not created |
+| Last verified tests | `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_cln02_empty_pack_has_no_section -v` — Ran 11 tests, OK. |
+| Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-04.md` |
+| RED commit | 989e5bad0fa3c9f42835c4f12b4ecd1efc9d049f |
+| Locked tests | tests/test_cln04_catalog_not_created.py |
 | Test model | Grok 4.7 |
-| Code model | n/a |
-| Planted fault | n/a |
+| Code model | Grok 4.7 |
+| Planted fault | Restored `_registered_sources` to `ensure_catalog`. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created.Cln04CatalogNotCreatedTest -v` — Ran 1 test, FAILED. AssertionError: True is not false. Restored `load_catalog`. |
 | Requirements | CLN4-R01, CLN4-R02, CLN4-R03, CLN4-R04 on the story. No approved docs/req document. CLN4-R03 names draft `docs/req/pack-editor.md`. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. Pack `sections` is the section list. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Write the CLN4-R01 test, observe RED, review, and lock. |
+| **Exact next action** | Write the CLN4-R02 test, observe RED or already-present PASS. |
 
 ## Requirements and acceptance mapping
 
@@ -151,13 +151,13 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 **Validation:** `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_cln02_empty_pack_has_no_section -v`. Do not run `make test` in this step.
 **Stop if:** the file is created after any of those three actions; the seeded rows are written; or Add Section writes the catalog in place of Pack `sections`.
 
-- [ ] RED observed for the intended behavior.
-- [ ] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Relevant regressions and code review complete.
-- [ ] Checkpoint saved and the green commit created.
+- [x] RED observed for the intended behavior.
+- [x] Test reviewed against the story and committed as the lock.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Relevant regressions and code review complete.
+- [x] Checkpoint saved and the green commit created.
 
 ### Task 2 — An old file is not read or written
 
@@ -238,3 +238,5 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 - **2026-12-23 / Task 0 classification re-review:** Directed re-review [Re-review CLN-04 plan fix](75de01e0-7f38-4b07-b404-149cfeb84dc1) found the unread-catalog finding resolved. No correction-caused failure. No second full review. `python3 scripts/check_story_plan.py CLN-04 --phase draft` — OK. Waiting for maintainer approval. No product code.
 - **2026-12-23 / Task 0 approval:** Maintainer: kör klart CLN-04. Plan status APPROVED. Next: Task 1 RED. No product code.
 - **2026-12-23 / Task 1 RED:** IMPL-START. CLN4-R01. Test writer Grok 4.7. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created.Cln04CatalogNotCreatedTest -v` — Ran 1 test, FAILED. `AssertionError: True is not false` at `self.assertFalse(catalog.exists())`. The pack list, Create Pack, and Add Section When had already succeeded. The failure is the missing behavior: opening those actions creates `registered_sources.json`. Independent test review [Review CLN-04 RED test](8e791631-cb60-44bc-8c78-721c21daf8ac) found no blocking findings. Advisory: the seeded-row check after `assertFalse(catalog.exists())` is unreachable; file absence already covers that And. Lock next.
+- **2026-12-23 / Task 1 lock:** RED commit `989e5bad0fa3c9f42835c4f12b4ecd1efc9d049f`. That commit also included previously staged catalog-archive renames. Locked path `tests/test_cln04_catalog_not_created.py`.
+- **2026-12-23 / Task 1 GREEN:** Code writer Grok 4.7. `_registered_sources` loads the catalog and does not seed. Pack Add Section no longer calls `ensure_catalog` first. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created tests.test_cln03_create_pack tests.test_cln03_create_pack_save tests.test_cln02_empty_pack_has_no_section -v` — Ran 11 tests, OK. Planted fault: restored `ensure_catalog` in `_registered_sources`; locked test FAILED with `AssertionError: True is not false`; restored `load_catalog`. Independent code review [Review CLN-04 Task 1 code](318db156-a4e6-49f6-b164-2e2fbc17c837) found no blocking findings. Advisory: remaining catalog seed and write wait for Task 4. Locked test unchanged.

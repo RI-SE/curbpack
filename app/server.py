@@ -85,7 +85,7 @@ from requirements.extract.adapter import (
 )
 from requirements.catalog import (
     add_document,
-    ensure_catalog,
+    load_catalog,
 )
 from requirements.jobs import read_job
 from requirements.workspace import (
@@ -1396,7 +1396,7 @@ def _coverage_detail(directory: Path) -> dict | None:
 
 def _registered_sources(ws: Workspace) -> list[dict]:
     adapters = {item["id"]: item for item in _formex_sources()}
-    catalog = ensure_catalog(ws.root)
+    catalog = load_catalog(ws.root)
     sources = []
     for row in catalog.get("sources") or []:
         adapter_id = str(row.get("adapter_id") or "")
