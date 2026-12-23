@@ -104,7 +104,7 @@ class ReviewDiscoverAgainTest(unittest.TestCase):
             try:
                 page = _get(
                     base
-                    + "/review?repo=sample-product&source=cra-xml-vii&timestamp=2026-10-21T120000Z&mode=remediation&report="
+                    + "/review?repo=sample-product&pack=cra-baseline&mode=remediation&report="
                     + urllib.parse.quote(str(report_path.resolve()), safe="")
                 )
             finally:
@@ -125,7 +125,7 @@ class ReviewDiscoverAgainTest(unittest.TestCase):
         self.assertIn('data-requirement="R1"', dialog)
         self.assertNotIn('data-requirement="R2"', dialog)
         self.assertIn(
-            "/discover/claims/R1?repo=sample-product&amp;source=cra-xml-vii&amp;timestamp=2026-10-21T120000Z&amp;from=review",
+            "/discover/claims/R1?repo=sample-product&amp;pack=cra-baseline&amp;from=review",
             dialog,
         )
         self.assertNotIn("/discover/claims/R2", page)

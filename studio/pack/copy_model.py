@@ -9,7 +9,6 @@ from urllib.parse import quote, urlencode
 from common.errors import ModelError
 from common.keystore import trust_store
 from common.store import load_pack_directory
-from requirements.catalog import load_catalog
 from requirements.workspace import (
     load_working_copy,
     mark_selected,
@@ -25,17 +24,8 @@ if TYPE_CHECKING:
 
 
 def _document_for_adapter(root: Path, adapter_id: str) -> dict | None:
-    """The pack source for this adapter, when the catalog names exactly one."""
-    if not adapter_id:
-        return None
-    matches = [
-        row
-        for row in load_catalog(root).get("documents") or []
-        if isinstance(row, dict) and str(row.get("adapter_id") or "") == adapter_id
-    ]
-    if len(matches) != 1:
-        return None
-    return matches[0]
+    """The catalog no longer names a working-copy crumb."""
+    return None
 
 
 def _copy_document(root: Path, adapter_id: str) -> dict:

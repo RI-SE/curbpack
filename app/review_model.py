@@ -1232,7 +1232,11 @@ def _review_get(ws: Workspace, query: dict) -> bytes:
         error=shown_error,
         discovery={
             "repo_id": (query.get("repo") or query.get("repo_id") or [""])[0],
-            "source_id": (query.get("source") or query.get("source_id") or [""])[0],
+            "pack_id": (query.get("pack") or query.get("pack_id") or [""])[0],
+            "source_id": (
+                (query.get("pack") or query.get("pack_id") or [""])[0]
+                or (query.get("source") or query.get("source_id") or [""])[0]
+            ),
             "timestamp": (query.get("timestamp") or [""])[0],
         },
         saved=saved,

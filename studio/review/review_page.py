@@ -3302,7 +3302,9 @@ def _binding_html(binding: str) -> str:
 
 
 def _discovery_ready(discovery: dict) -> bool:
-    return all(str(discovery.get(key) or "") for key in ("repo_id", "source_id", "timestamp"))
+    repo_id = str(discovery.get("repo_id") or "")
+    pack_id = str(discovery.get("pack_id") or discovery.get("source_id") or "")
+    return bool(repo_id and pack_id)
 
 
 def _discover_home(door: dict) -> str:
@@ -3314,10 +3316,18 @@ def _discover_home(door: dict) -> str:
 
 def _claims_href(discovery: dict) -> str:
     parts = []
-    for key in ("repo_id", "source_id", "timestamp"):
-        value = str(discovery.get(key) or "")
-        if value:
-            parts.append(f"{key}={quote(value)}")
+    repo_id = str(discovery.get("repo_id") or "")
+    pack_id = str(discovery.get("pack_id") or "")
+    source_id = str(discovery.get("source_id") or "")
+    timestamp = str(discovery.get("timestamp") or "")
+    if repo_id:
+        parts.append(f"repo_id={quote(repo_id)}")
+    if pack_id:
+        parts.append(f"pack_id={quote(pack_id)}")
+    elif source_id:
+        parts.append(f"source_id={quote(source_id)}")
+    if timestamp and not pack_id:
+        parts.append(f"timestamp={quote(timestamp)}")
     if not parts:
         return "/claims"
     return "/claims?" + "&".join(parts)
@@ -3392,13 +3402,15 @@ def _review_discover_dialog(row: dict, claim: dict, discovery: dict, *, return_t
         return ""
     claim_id = str(row.get("id") or "")
     repo_id = str(discovery.get("repo_id") or "")
-    source_id = str(discovery.get("source_id") or "")
+    pack_id = str(discovery.get("pack_id") or discovery.get("source_id") or "")
     timestamp = str(discovery.get("timestamp") or "")
-    if repo_id and source_id and timestamp:
+    if repo_id and pack_id:
         src = (
             f"/discover/claims/{quote(requirement_id)}"
-            f"?repo={quote(repo_id)}&source={quote(source_id)}&timestamp={quote(timestamp)}&from=review"
+            f"?repo={quote(repo_id)}&pack={quote(pack_id)}&from=review"
         )
+        if timestamp:
+            src += f"&timestamp={quote(timestamp)}"
         if return_to:
             src += f"&return_to={quote(return_to, safe='')}"
         frame = (

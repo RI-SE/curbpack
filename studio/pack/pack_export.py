@@ -12,8 +12,7 @@ from common.errors import ModelError
 from models.pydantic.requirement import Requirement
 from common.keystore import trust_store
 from common.signing import complete_pack_digest, verify_signature
-from requirements.catalog import ensure_catalog, find_document
-from requirements.workspace import export_pack, load_working_copy, selected_copy
+from requirements.workspace import export_pack, list_working_copies, load_working_copy, selected_copy
 
 if TYPE_CHECKING:
     from app.server import Workspace
@@ -56,24 +55,22 @@ def _export_model(ws: Workspace, query: dict) -> dict:
 
 
 def _export_document(ws: Workspace, document_id: str) -> tuple[dict, str, Path | None]:
-    """Resolve a catalog selection first, then a pack ID in the open repository."""
-    from app.server import _formex_sources, _locate_repo_pack
+    """Resolve a pack ID in the open repository, then a selected working copy."""
+    from app.server import _locate_repo_pack
 
     if not document_id:
-        raise ModelError("export", "document", "a catalog document")
-    document = find_document(ensure_catalog(ws.root), document_id)
-    if document is None:
-        located = _locate_repo_pack(ws, document_id)
-        if located is None:
-            raise ModelError("catalog", "document", f"a known document, not {document_id}")
+        raise ModelError("export", "document", "a pack id")
+    located = _locate_repo_pack(ws, document_id)
+    if located is not None:
         _repo_id, pack_dir, pack = located
         return pack, document_id, pack_dir
-    adapters = {item["id"]: item for item in _formex_sources()}
-    adapter = adapters.get(str(document.get("adapter_id") or ""))
-    pack_id = adapter.get("pack_id") if isinstance(adapter, dict) else None
-    if not isinstance(pack_id, str) or not pack_id:
-        raise ModelError("export", "pack_id", "one adapter pack id")
-    return document, pack_id, selected_copy(ws.root, pack_id)
+    copy = selected_copy(ws.root, document_id)
+    if copy is not None:
+        pack, _requirements = load_working_copy(copy)
+        return pack, document_id, copy
+    if list_working_copies(ws.root, document_id) or (ws.root / "published" / document_id).is_dir():
+        return {"id": document_id, "name": document_id}, document_id, None
+    raise ModelError("catalog", "document", f"a known document, not {document_id}")
 
 
 def _git_toplevel(directory: Path) -> Path | None:

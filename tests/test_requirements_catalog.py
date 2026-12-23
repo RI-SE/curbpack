@@ -155,13 +155,6 @@ class RequirementsCatalogTest(unittest.TestCase):
                 )
                 if before_catalog is not None:
                     self.assertEqual(catalog_path.read_bytes(), before_catalog)
-                editor = _get(base + "/requirements?document=cra-annex-vii")
-                self.assertIn("Pack Editor", editor)
-                self.assertIn("Add section", editor)
-                self.assertIn('"id": "VII"', editor)
-                self.assertNotIn('"id": "V"', editor)
-                self.assertNotIn("Cannot be extracted", editor)
-                self.assertNotIn('data-adapter="nis"', editor)
                 added_editor = _get(base + "/requirements?document=cra-annex-v")
                 self.assertIn("Pack Editor", added_editor)
                 self.assertIn("CRA Annex V", added_editor)

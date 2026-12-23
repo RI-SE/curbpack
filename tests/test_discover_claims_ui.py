@@ -368,8 +368,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
             base = f"http://{httpd.server_address[0]}:{httpd.server_address[1]}"
             form = {
                 "repo_id": "sample-product",
-                "source_id": "cra-xml-vii",
-                "timestamp": "2026-10-14T080000Z",
+                "pack_id": "cra-xml-baseline",
                 "requirement_id": "REQ-A",
                 "claim_id": "HOUSE-SECRET-PATHS",
                 "path": "README.md",
@@ -443,8 +442,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
             base = f"http://{httpd.server_address[0]}:{httpd.server_address[1]}"
             form = {
                 "repo_id": "sample-product",
-                "source_id": "cra-xml-vii",
-                "timestamp": "2026-10-14T080000Z",
+                "pack_id": "cra-xml-baseline",
                 "requirement_id": "REQ-A",
                 "path": "docs/risk-a.md",
                 "why": "New sentence.",
@@ -455,7 +453,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                 kept = read_json(root / "product" / "curbpack" / "claims" / "REQ-A-docs__risk-a.md.json")
                 self.assertEqual(kept["description"], "Old motivation.")
                 self.assertNotIn("signed", kept)
-                feedback = load_feedback(root, "sample-product", "cra-xml-vii", "2026-10-14T080000Z")
+                feedback = load_feedback(root, "sample-product", "cra-xml-baseline", "curbpack")
                 self.assertEqual(
                     feedback["requirements"]["REQ-A"]["docs/risk-a.md"]["dismissed_why"],
                     "New sentence.",
@@ -499,15 +497,14 @@ class DiscoverClaimsUiTest(unittest.TestCase):
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
             base = f"http://{httpd.server_address[0]}:{httpd.server_address[1]}"
-            query = "repo=sample-product&source=cra-xml-vii&timestamp=2026-10-14T080000Z"
+            query = "repo=sample-product&pack=cra-xml-baseline"
             try:
                 _post(base + "/discover/repos", {"name": "sample-product", "path": str(root / "product")})
                 started = _post(
                     base + "/discover/run",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "assess_limit": "5",
                     },
                 )
@@ -555,8 +552,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                     base + "/discover/feedback/vote",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-a.md",
                         "vote": "useful",
@@ -569,8 +565,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                     base + "/discover/feedback/checks",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-a.md",
                         "check": "contents",
@@ -585,8 +580,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                     base + "/discover/feedback/checks",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-a.md",
                         "check": "exist",
@@ -610,8 +604,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                     base + "/discover/feedback/checks",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-a.md",
                         "check": "exist",
@@ -621,7 +614,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                 opened = _get(
                     base
                     + "/claims?requirement_id=REQ-A&repo_id=sample-product"
-                    + "&source_id=cra-xml-vii&timestamp=2026-10-14T080000Z"
+                    + "&pack_id=cra-xml-baseline"
                 )
                 self.assertIn(claim["id"], opened)
                 self.assertIn("Unsigned draft", opened)
@@ -634,8 +627,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                     base + "/discover/feedback/add",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-b.md",
                     },
@@ -646,7 +638,7 @@ class DiscoverClaimsUiTest(unittest.TestCase):
                 self.assertIn('data-reopen="1"', added)
                 self.assertEqual(len(list((root / "product" / "curbpack" / "claims").glob("*.json"))), 1)
                 with self.assertRaises(urllib.error.HTTPError):
-                    _get(base + "/discover/claims?repo=sample-product&source=cra-xml-vii&timestamp=not-a-copy")
+                    _get(base + "/discover/claims?repo=sample-product&pack=cra-xml-baseline&timestamp=not-a-copy")
                 with self.assertRaises(urllib.error.HTTPError):
                     _get(base + "/discover/claims/NO-SUCH?" + query)
             finally:

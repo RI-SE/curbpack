@@ -106,8 +106,7 @@ class ClaimsBindingUiTest(unittest.TestCase):
                     base + "/discover/run",
                     {
                         "repo_id": "sample-product",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                     },
                 )
                 self.assertIn('class="progress"', started)
@@ -130,7 +129,7 @@ class ClaimsBindingUiTest(unittest.TestCase):
                 self.assertNotIn("Use path", finished)
                 self.assertNotIn(">Edit<", finished)
                 self.assertIn(
-                    'href="/discover/claims?repo=sample-product&amp;source=cra-xml-vii&amp;timestamp=2026-10-14T080000Z"',
+                    'href="/discover/claims?repo=sample-product&amp;pack=cra-xml-baseline"',
                     finished,
                 )
                 self.assertNotIn("CRA-ANNEX-VII-RISK", finished)

@@ -359,12 +359,12 @@ class RequirementsPageTest(unittest.TestCase):
         expected, _rows = export_pack_zip(directory, {})
         base = self._serve()
         page = urllib.request.urlopen(
-            base + "/requirements/export?document=cra-annex-vii"
+            base + "/requirements/export?document=cra-xml-baseline"
         ).read().decode("utf-8")
         self.assertIn('name="destination"', page)
         self.assertIn("Export ZIP", page)
         data = urllib.parse.urlencode(
-            {"document": "cra-annex-vii", "exchange": "zip"}
+            {"document": "cra-xml-baseline", "exchange": "zip"}
         ).encode("utf-8")
         with urllib.request.urlopen(
             urllib.request.Request(base + "/requirements/export", data=data, method="POST")

@@ -71,8 +71,7 @@ class ClaimBindingCreateTest(unittest.TestCase):
                 base + "/discover/feedback/add",
                 {
                     "repo_id": "sample-product",
-                    "source_id": "cra-xml-vii",
-                    "timestamp": "2026-10-14T080000Z",
+                    "pack_id": "cra-xml-baseline",
                     "requirement_id": "REQ-A",
                     "path": "docs/risk-a.md",
                     "rationale": "The file names the risk.",
@@ -82,8 +81,7 @@ class ClaimBindingCreateTest(unittest.TestCase):
                 base + "/discover/feedback/checks",
                 {
                     "repo_id": "sample-product",
-                    "source_id": "cra-xml-vii",
-                    "timestamp": "2026-10-14T080000Z",
+                    "pack_id": "cra-xml-baseline",
                     "requirement_id": "REQ-A",
                     "path": "docs/risk-a.md",
                     "check": "exist",
@@ -152,8 +150,7 @@ class ClaimRebindTest(unittest.TestCase):
             _post(base + "/discover/repos", {"name": "sample-product", "path": str(root / "product")})
             page = _get(
                 base
-                + "/discover/claims/REQ-B?repo=sample-product&source=cra-xml-vii"
-                + "&timestamp=2026-10-14T080000Z"
+                + "/discover/claims/REQ-B?repo=sample-product&pack=cra-xml-baseline"
             )
             self.assertNotIn('action="/discover/claims/rebind"', page)
             self.assertNotIn(">Rebind</button>", page)
@@ -165,8 +162,7 @@ class ClaimRebindTest(unittest.TestCase):
                 base + "/discover/claims/rebind",
                 {
                     "repo_id": "sample-product",
-                    "source_id": "cra-xml-vii",
-                    "timestamp": "2026-10-14T080000Z",
+                    "pack_id": "cra-xml-baseline",
                     "requirement_id": "REQ-B",
                     "claim_id": "claim-keep",
                 },

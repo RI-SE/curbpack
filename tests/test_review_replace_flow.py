@@ -24,8 +24,7 @@ from tests.test_claims_binding_ui import _seed_two_requirements
 
 CONTEXT = {
     "repo_id": "sample-product",
-    "source_id": "cra-xml-vii",
-    "timestamp": "2026-10-14T080000Z",
+    "pack_id": "cra-xml-baseline",
 }
 
 
