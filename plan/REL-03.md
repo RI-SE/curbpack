@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/done/REL-03-release-settings.md`
+- **Story:** `docs/agile/epics/done/20-release-check/stories/done/REL-03-release-settings.md`
 - **Goal:** A successful install writes `installation.status` `OK` with the other installation fields. The loader accepts that field.
 - **Scope / exclusions:** Follow-up after the maintainer locked `installation.status` on 2026-12-20. REL-03 writes the field. REL-02 writes `updating to <tag>` before replacement. REL-01 shows the reinstall sentence when status is not `OK`. Locked REL-03 tests stay unchanged. No Packs v2 field.
 - **Baseline:** `python3 -m unittest tests.test_rel03_studio_file tests.test_installers tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install` — Ran 69 tests in 31.166s, OK.

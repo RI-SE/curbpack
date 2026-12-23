@@ -1,6 +1,6 @@
 # EP-02 — Migrate to the Curbpack target architecture
 
-**Status:** In progress. Updated 2026-12-15. Stages 0–3 are recorded in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md). **Stage 4** (shared Pydantic / ARCH-02 + DOC-04 schemas) is on `main`. **Stage 5 (FastAPI / ARCH-01) is parked** until after Christmas on branch `DanielFl/arch01-fastapi` — see [plan/ARCH-01.md](../../../plan/ARCH-01.md) and [plan/pre-fastapi-sprints.md](../../../plan/pre-fastapi-sprints.md). Stages 6–7 are not started. This epic is not authorization to implement the remaining work.
+**Status:** In progress. Updated 2026-12-15. Stages 0–3 are recorded in [MIGRATION_COVERAGE.md](MIGRATION_COVERAGE.md). **Stage 4** (shared Pydantic / ARCH-02 + DOC-04 schemas) is on `main`. **Stage 5 (FastAPI / ARCH-01) is parked** until after Christmas on branch `DanielFl/arch01-fastapi` — see [plan/ARCH-01.md](../../../../plan/ARCH-01.md) and [plan/pre-fastapi-sprints.md](../../../../plan/pre-fastapi-sprints.md). Stages 6–7 are not started. This epic is not authorization to implement the remaining work.
 **Type:** Behavior-preserving architecture migration, not a feature epic.  
 **Authority:** [CURBPACK_ARCHITECTURE.md](CURBPACK_ARCHITECTURE.md) and the normative overall architecture in `docs/arch/ARCHITECTURE.md`.
 

@@ -2,9 +2,9 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-03-one-repo-door.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/done/SYS-03-one-repo-door.md`
 - **Goal:** Rebind product and Studio I/O to `curbpack.json` and `curbpack-studio.json` ([workspace.md](../docs/reference/workspace.md)). Approved app behaviour stays.
-- **Scope / exclusions:** SYS-R01–SYS-R09 as path/config wiring only. Do **not** redesign or remove approved Discover (choose existing Claim, diff, candidates), Check, Review, Extract, or Pack Editor flows. Add Save/Cancel dialogs/pages for the two config files. Path contract and created-file keys: workspace.md §§2 and §4. Open-repo id is workspace state; directory fields live in the product `curbpack.json`. No keys outside workspace §2.2 / §4.2. `unsigned_requirements` behaviour is later. **curbcheck CLI / `--defaults` / id-list `--packs`:** [CHK-07](../docs/agile/epics/01-pack-editor/stories/done/CHK-07-curbcheck-workspace.md), not this plan. SYS-03 create dialog uses that defaults API when present; until then write workspace §2.2 created-file values directly. Absent `curbpack-studio.json` keeps today’s pilot bind/model/temp until Save creates it.
+- **Scope / exclusions:** SYS-R01–SYS-R09 as path/config wiring only. Do **not** redesign or remove approved Discover (choose existing Claim, diff, candidates), Check, Review, Extract, or Pack Editor flows. Add Save/Cancel dialogs/pages for the two config files. Path contract and created-file keys: workspace.md §§2 and §4. Open-repo id is workspace state; directory fields live in the product `curbpack.json`. No keys outside workspace §2.2 / §4.2. `unsigned_requirements` behaviour is later. **curbcheck CLI / `--defaults` / id-list `--packs`:** [CHK-07](../docs/agile/epics/done/01-pack-editor/stories/done/CHK-07-curbcheck-workspace.md), not this plan. SYS-03 create dialog uses that defaults API when present; until then write workspace §2.2 created-file values directly. Absent `curbpack-studio.json` keeps today’s pilot bind/model/temp until Save creates it.
 - **Baseline:** Dirty worktree on `main`, pre-existing uncommitted edits to `app/server.py`, `requirements/ui/pages.py`, `requirements/ui/try_discovery.py`, `requirements/extract/assemble.py`, and other files already in progress toward a "Pack Sources" renaming, unrelated to this plan revision — preserved, not reset. `python3 -m unittest tests.test_curbcheck_package tests.test_m4_checks tests.test_e2e_annex_vii tests.test_requirements_export tests.test_review_report_kept` on that dirty tree: Ran 48 tests, 1 failure + 5 errors (`test_pack_sources_row_submits_export_for_that_document`, and `ModuleNotFoundError`/`git init` style errors from the in-progress rename and a sandboxed `git init -b main`). These are pre-existing, not introduced by this plan revision, and are not claimed as passing. `checks/run.py` `curbpack_directory`, `claim_catalog`, and `run_repository`, and `common/validate.py` `validate_curbpack_config`, still implement the withdrawn single `curbpack` key (`_reject_unknown` accepts only `packs`, `exclude_requirements`, `requirements`, `search_hints`, `curbpack`). No code anywhere resolves `packs_dir`, `claims_dir`, `results_dir`, or `reports_dir`; no `discovery/door.py` or `tests/test_sys03_door.py` exists yet. This plan's Tasks 1–7 are all still to do.
 
 ## Current checkpoint
@@ -26,7 +26,7 @@
 
 ## Requirements and acceptance mapping
 
-Requirements live in the story (`docs/agile/epics/01-pack-editor/stories/done/SYS-03-one-repo-door.md`): one short description, then Given/When/Then. This table only maps each id to its acceptance test.
+Requirements live in the story (`docs/agile/epics/done/01-pack-editor/stories/done/SYS-03-one-repo-door.md`): one short description, then Given/When/Then. This table only maps each id to its acceptance test.
 
 | Requirement ID | Story | Test / observed evidence | Status |
 | --- | --- | --- | --- |

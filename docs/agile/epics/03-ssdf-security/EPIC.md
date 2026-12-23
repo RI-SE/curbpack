@@ -22,7 +22,7 @@ This is an **evidence and risk-reduction epic**, not an assertion or certificate
 | --- | --- | --- |
 | [SEC-01](stories/SEC-01-security-evidence-baseline.md) | Four `tests/cs` scripts passed on 2026-12-11. `workspace_selector.py` reaches selection. The SSDF map still has no dated status. | The map is the rest of the story. Not authorization to implement. |
 | [SEC-02](stories/done/SEC-02-confine-pack-selection.md) | Selection rejects a pack id, timestamp, or version that is not one directory name. A normal id still selects. | Done. The October traversal is not the current code. The `workspace_selector.py` fixtures use `RISE/Example`, and `make test` does not collect the script. |
-| SEC-03 | Not this epic. [SYS-02](../../01-pack-editor/stories/done/SYS-02-one-test-suite.md) keeps `tests/cs/` as the cybersecurity suite. Scanner checks that do not exist yet remain SEC-04. | Later |
+| SEC-03 | Not this epic. [SYS-02](../done/01-pack-editor/stories/done/SYS-02-one-test-suite.md) keeps `tests/cs/` as the cybersecurity suite. Scanner checks that do not exist yet remain SEC-04. | Later |
 | SEC-04 | Add justified SAST, secrets and dependency-vulnerability checks as **independent scripts**, each runnable locally and in CI, with explicit fail/waiver rules | P1, not empty Make targets |
 | SEC-05 | Verify GitHub branch/CI permissions, secret handling, dependency inputs and SHA-256 provenance of published artifacts | P1, reuse delivery chain; no signing project. The development container is [EP-12](../12-development-environment/EPIC.md). |
 | SEC-06 | Provide a practical vulnerability intake, severity/ownership, remediation, exception and retest loop; record a real finding end-to-end | P1, existing issues/workflow |

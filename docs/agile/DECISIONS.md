@@ -54,7 +54,7 @@ Do not introduce additional frameworks, layers or empty packages merely to match
 
 EP-09 must conform to the architecture established by EP-02.
 
-Standalone **CLI interfaces remain a goal** where useful. Superseded 2026-12-11 for the commands in the [EP-09](epics/09-standalone-tools/EPIC.md) stories. CLI and REST interfaces must reuse the same backend operations instead of implementing separate business logic.
+Standalone **CLI interfaces remain a goal** where useful. Superseded 2026-12-11 for the commands in the [EP-09](epics/done/09-standalone-tools/EPIC.md) stories. CLI and REST interfaces must reuse the same backend operations instead of implementing separate business logic.
 
 Independent GUI applications are no longer required.
 
@@ -151,7 +151,7 @@ Previously agreed implementation sequence (historical plan):
 3. Implement VL-00 — namespace, origin and status contracts.
 4. Continue EP-02 — behavior-preserving architecture migration. EP-02 does not implement EP-11 behavior.
 5. Implement VL-01–VL-06 under the placement rule in EP-11: target component ownership, headless backend, and Pydantic models of the approved Packs v2 contracts; new pages in TypeScript; the existing HTTP server as a thin adapter until FastAPI is introduced. Existing Python pages change only where required to expose that functionality. No new business logic in Python pages. Superseded 2026-12-11 for pages that are still Python. See [ARCH-04](epics/02-modularize-studio/stories/ARCH-04-thin-gui-pages.md) and [UP-07](epics/15-update-pack/stories/UP-07-update-view-and-e2e.md).
-6. Complete remaining EP-09 standalone CLI work. Superseded 2026-12-11. See [EP-09](epics/09-standalone-tools/EPIC.md).
+6. Complete remaining EP-09 standalone CLI work. Superseded 2026-12-11. See [EP-09](epics/done/09-standalone-tools/EPIC.md).
 
 **Current checkpoint (2026-11-19):** EP-11 VR-00/VL-00–VL-06 and EP-02 stages 0–3 are reported complete. Pause EP-02 before stage 4; prioritize packaging and end-to-end verification for the next pilot. EP-15 Update Pack remains a draft, not authorized implementation.
 
@@ -163,7 +163,7 @@ Security defects and confirmed blockers are handled according to their severity 
 
 ## 7a. Custom Checks — 2026-12-10
 
-A Check this installation ships stays in `checks/available_checks.json`. Further Checks are versioned files listed from `curbpack.json` `check_configs`. `curbcheck --add-check` writes one such file. The command name is one executable name. The install text, including any URL, is `remediation_hint` and is copied onto a `fail` result when that program cannot be started. curbcheck does not fetch the URL or load Check code from the repository. The work is [EP-16](epics/done/16-check-config/EPIC.md): CC-01 documents the formats, CC-02 reads the files, CC-03 implements the Git checker. [TL-08](epics/09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not that design.
+A Check this installation ships stays in `checks/available_checks.json`. Further Checks are versioned files listed from `curbpack.json` `check_configs`. `curbcheck --add-check` writes one such file. The command name is one executable name. The install text, including any URL, is `remediation_hint` and is copied onto a `fail` result when that program cannot be started. curbcheck does not fetch the URL or load Check code from the repository. The work is [EP-16](epics/done/16-check-config/EPIC.md): CC-01 documents the formats, CC-02 reads the files, CC-03 implements the Git checker. [TL-08](epics/done/09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not that design.
 
 ## 7b. December 2026 review defects — 2026-12-10
 
@@ -176,9 +176,9 @@ Left as they are: the unavailable-reports warning (REV-03 scenario 40), `content
 Superseded 2026-12-11. The four questions below are in the stories. This file does not restate them.
 
 - The exact path format of the one active, editable copy per `(namespace, pack_id)`. See `docs/reference/workspace.md` and [UP-01](epics/15-update-pack/stories/UP-01-select-and-identify-versions.md).
-- The precise semantics of source rows versus adapter-enumerated legal sections where current behavior does not already establish them. See [PE-05](epics/01-pack-editor/stories/done/PE-05-add-source.md).
-- Whether one Extract operation should support multiple sections. See [PE-08](epics/01-pack-editor/stories/done/PE-08-re-extract-and-compare.md).
-- Public repository visibility and authorization for remote publication. See [PE-12](epics/01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
+- The precise semantics of source rows versus adapter-enumerated legal sections where current behavior does not already establish them. See [PE-05](epics/done/01-pack-editor/stories/done/PE-05-add-source.md).
+- Whether one Extract operation should support multiple sections. See [PE-08](epics/done/01-pack-editor/stories/done/PE-08-re-extract-and-compare.md).
+- Public repository visibility and authorization for remote publication. See [PE-12](epics/done/01-pack-editor/stories/done/PE-12-remove-legacy-publish.md).
 
 Git workflow automation, organizational authorization enforcement and a separate release-policy evaluator are deferred, not required for the current pilot.
 

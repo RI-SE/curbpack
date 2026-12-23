@@ -8,7 +8,7 @@
 
 | ID | User goal | Starts when |
 | --- | --- | --- |
-| [OUT-01](stories/OUT-01-disposition.md) | Dispose every id TST-01 did not carry | DOC-03 and TST-01 are accepted |
+| [OUT-01](stories/done/OUT-01-disposition.md) | Dispose every id TST-01 did not carry | DOC-03 and TST-01 are accepted |
 
 ## Epic acceptance
 

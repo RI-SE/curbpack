@@ -10,7 +10,7 @@
 
 Wire **where** Packs, Claims, run results, reports, and Studio temp/model settings are read and written.
 
-Authoritative path/config contract: [workspace.md](../../../../../reference/workspace.md).
+Authoritative path/config contract: [workspace.md](../../../../../../reference/workspace.md).
 
 ### What this story is not
 
@@ -22,7 +22,7 @@ It does **not** own the created-file shape of `curbpack.json` or the `curbcheck`
 
 ### SYS-R01 — Open repository and `curbpack.json` dialog
 
-One open product repository for Pack Sources, Pack Editor, Discover, Check, and Review. Product I/O uses that repository’s `curbpack.json` ([workspace.md](../../../../../reference/workspace.md) §2).
+One open product repository for Pack Sources, Pack Editor, Discover, Check, and Review. Product I/O uses that repository’s `curbpack.json` ([workspace.md](../../../../../../reference/workspace.md) §2).
 
 **Given** Pack Sources, Pack Editor, Discover, Check, or Review  
 **When** no repository is chosen  
@@ -143,7 +143,7 @@ Approved extract / compare / accept behaviour stays. Paths come from `curbpack.j
 
 ### SYS-R09 — `curbpack-studio.json` page
 
-Studio operator config for the chosen repository ([workspace.md](../../../../../reference/workspace.md) §4).
+Studio operator config for the chosen repository ([workspace.md](../../../../../../reference/workspace.md) §4).
 
 **Given** a chosen repository  
 **When** the person opens the Studio config page  

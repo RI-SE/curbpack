@@ -14,7 +14,7 @@ This is sequential work. The three stories are the three steps. A later step doe
 
 EP-01 owns the pilot pages. This epic does not. A Check id and its `args` on a Claim stay the Packs v2 `checks[]` entry. No new Claim field, Pack field, or run-result field.
 
-The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../../09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not this design.
+The tool registry remains `checks/available_checks.json`. Additional descriptions are files named from the product repository. [TL-08](../09-standalone-tools/stories/done/TL-08-check-module-discovery.md) is not this design.
 
 ## Stories
 
@@ -24,7 +24,7 @@ The tool registry remains `checks/available_checks.json`. Additional description
 | [CC-02](stories/done/CC-02-read-check-configs.md) | Tests first, using `exist` and one bad file. Then curbcheck reads the extra files. New tests pass. Existing Check tests stay green. | CC-01 |
 | [CC-03](stories/done/CC-03-git-checker.md) | Implement the Git checker. Tests use this repository. New tests pass. The same execution rules hold. | CC-02 |
 
-The Git behavior contract is [CHK-05](stories/CHK-05-remaning-checks.md), moved here from EP-01. CC-03 implements it. CHK-05 is not a fourth step.
+The Git behavior contract is [CHK-05](stories/done/CHK-05-remaning-checks.md), moved here from EP-01. CC-03 implements it. CHK-05 is not a fourth step.
 
 ## Epic acceptance
 

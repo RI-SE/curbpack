@@ -1,6 +1,6 @@
 # REL-02 — Update dialog: release notes, [UPDATE] or [Skip]
 
-**Epic:** [EP-20 Release check at Studio start](../EPIC.md)
+**Epic:** [EP-20 Release check at Studio start](../../EPIC.md)
 
 **Status:** DONE 2026-12-19. Evidence: `impl/REL-02.md`. [UPDATE] starts a temporary copy of the Studio executable in updater mode. The SYS-05 installer script for the offered tag is fetched and available before ordinary Studio exits. That copy waits until ordinary Studio has exited, runs that script with the explicit offered tag, and restarts Studio after success. A failed install is shown by that updater, including when Studio can no longer start, and the new tag is not written. Changing `Include pre-releases` rechecks which release may be offered. CLI `curbcheck` never installs. Windows native failure display was not exercised on this Mac.
 

@@ -2,7 +2,7 @@
 
 **Status:** Reviewed 2026-10-28 by danielfl.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+**Epic:** [EP-01 Pack Editor](../../EPIC.md)
 
 **As a Pack author**, I want to sign a Requirement that I have reviewed so that its approved content can be verified later.
 

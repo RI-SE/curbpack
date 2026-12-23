@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/CHK-01-select-product-and-packs.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/CHK-01-select-product-and-packs.md`
 - **Goal:** On the Check page that already exists, the Current Project dialog edits the four directories, each pack row names the version the run would use, the pack card shows the requirement selection and the Claim files, and each Checks performed row shows the commit beside the outcome without calling a dirty tree clean.
 - **Scope / exclusions:** Inventory item 1 in `docs/agile/xmas-todo.md` and the Still rows CHK1-R01, CHK1-R02, CHK1-R03, CHK1-R04, and CHK1-R06. CHK1-R05 adds no new run behavior once those rows are visible. Do not add a Pack id that is not in `packs`. Do not add a version-pin field (DOC-04 stays open). Do not edit `requirements` or `exclude_requirements` on Check. Do not make an omitted Claim abort the run. Do not bring back the `curbpack` key. Do not edit `../cyberready-test-product`.
 - **Baseline:** Branch `DanielFl/next-click-fix` at `2de98902bb852875b826e7cac7b57af150cfcf34`, clean worktree. `python3 -m unittest tests.test_check_editor tests.test_project_page.ProjectPageTest.test_selecting_a_repo_without_curbpack_opens_the_config_editor tests.test_project_page.ProjectPageTest.test_gate_redirects_to_project_and_select_opens_cover` — Ran 3 tests, OK. Current dialog inputs are `readonly` and the dialog has Close and no Save (`app/pages.py` `_config_all_dialog`). The project page keeps a second Create/Edit `curbpack.json` form (`app/project_selector.py` `_curbpack_card`). Pack rows show the name and `missing`, not a version (`studio/check/check_page.py`). `selection` is built in `studio/check/check_model.py` and not rendered. Claim files are counted, not listed. Checks performed shows pass/fail/skipped and not `commit` / `worktree`.
@@ -22,7 +22,7 @@
 | Test model | Grok |
 | Code model | Claude |
 | Planted fault | `python3 -m unittest tests.test_chk01_check_page.ChecksPerformedCommitTest` after `if not commit` in `studio/check/check_page.py` `_commit_text` was changed to `if True`. AssertionError: the dirty commit hash was not found in `2026-01-02 00:00:00 UTC1 fail · 0 pass · 0 skipped`. Ran 1 test, FAILED (failures=1). The condition was restored. `python3 -m unittest tests.test_chk01_check_page.ChecksPerformedCommitTest` — Ran 1 test, OK. |
-| Requirements | Story CHK1-R01–CHK1-R06 in `docs/agile/epics/01-pack-editor/stories/CHK-01-select-product-and-packs.md`. No new `docs/req/` document. |
+| Requirements | Story CHK1-R01–CHK1-R06 in `docs/agile/epics/done/01-pack-editor/stories/CHK-01-select-product-and-packs.md`. No new `docs/req/` document. |
 | Packs v2 | `docs/reference/packs2.md` owns Pack, Requirement, Claim, and the statement that `curbpack.json` path fields are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir`. `docs/reference/workspace.md` §2.2–§2.3 owns created-file values. `docs/reference/outputs.md` owns run-result `commit` and `worktree`. This plan edits none of those files. |
 | Blockers | None |
 | Exact next action | No further implementation step remains. CHK-01 is complete. |

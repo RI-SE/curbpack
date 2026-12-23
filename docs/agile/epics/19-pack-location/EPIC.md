@@ -54,7 +54,7 @@ Taking ownership is explicit, one Requirement, and it writes one file. Cancel wr
 
 ## Format version 2
 
-[FMT-01](../15-file-format-versions/stories/done/FMT-01-version-and-upgrade-chain.md) is the chain. Production has one step, 0 to 1, and that step only sets `format_version`. Load of a version greater than 1 is rejected and the file is left as it is. `validate_format_version` accepts an absent key or the integer 1.
+[FMT-01](../done/15-file-format-versions/stories/done/FMT-01-version-and-upgrade-chain.md) is the chain. Production has one step, 0 to 1, and that step only sets `format_version`. Load of a version greater than 1 is rejected and the file is left as it is. `validate_format_version` accepts an absent key or the integer 1.
 
 The extension point is a new step, 1 to 2, registered beside that one, plus the current version becoming 2. It is the step the format epic left for a later story. It is not already wired.
 

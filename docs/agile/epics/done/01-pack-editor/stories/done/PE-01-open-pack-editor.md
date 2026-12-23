@@ -2,7 +2,7 @@
 
 **Status:** Reviewed 2026-10-28 by danielfl.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+**Epic:** [EP-01 Pack Editor](../../EPIC.md)
 
 **As a user**, I want to open Pack Editor from the start page so that I can work with regulatory Requirements.
 

@@ -2,7 +2,7 @@
 
 **Status:** Reviewed 2026-10-28 by danielfl for the extraction window and abort. The apply and cancel controls are PE-08 and are not accepted.
 
-**Epic:** [EP-01 Pack Editor](../EPIC.md)
+**Epic:** [EP-01 Pack Editor](../../EPIC.md)
 
 **As a Pack author**, I want to extract Requirements from a chosen section so that I do not have to transcribe and interpret the entire legal text manually.
 

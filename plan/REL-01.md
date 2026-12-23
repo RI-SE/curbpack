@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/20-release-check/stories/REL-01-show-next-release.md`
+- **Story:** `docs/agile/epics/done/20-release-check/stories/done/REL-01-show-next-release.md`
 - **Goal:** A start whose `installation.status` is not `OK` shows the reinstall sentence. The next-day curbcheck notice is evidenced.
 - **Scope / exclusions:** Follow-up after the maintainer lock 2026-12-20. Locked REL-01 tests stay unchanged. Next-day stamp already works and is recorded as already present if the new observation passes.
 - **Baseline:** `python3 -m unittest tests.test_rel03_studio_file tests.test_installers tests.test_rel01_release_notice tests.test_rel01_source_and_curbcheck tests.test_rel02_update_dialog tests.test_rel02_update_process tests.test_rel02_curbcheck_no_install` — Ran 69 tests in 31.166s, OK. Next-day diagnostic 2026-12-20: stamp `2026-12-19` caused the notice and a new fixture request.

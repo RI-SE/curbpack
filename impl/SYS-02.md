@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-02-one-test-suite.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/done/SYS-02-one-test-suite.md`
 - **Goal:** Withdrawn 2026-12-10. `tests/cs/` stays as the cybersecurity suite. It is not folded into `tests/test_*.py`.
 - **Scope / exclusions:** No subsystem-folder move, no `tests/ci/`, no scanner scripts, no new Make target, no Packs v2 change, no EP-02, no release work. Not a pilot release blocker. Do not start Task 1 ahead of a runnable pilot.
 - **Baseline:** 2026-10-23, outside the sandbox. `make test` — `Summary: 194 PASS, 0 FAIL`, exit 0. `make ci-tests` — `tests ................... [PASS]` then `Summary: 1 PASS, 0 FAIL`, exit 0. `./tests/cs/run_all.sh` — 16 passes, `[PASS] security boundary suite`, exit 0. `requirements/workspace.py` `_pack_id_name` is already in the working tree and is preserved, not rewritten.

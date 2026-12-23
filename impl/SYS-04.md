@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-04-search-hints.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/done/SYS-04-search-hints.md`
 - **Goal:** The repository search scope in `curbpack.json` is `search_hints`. A file that still has `hunt` is rejected. No new behavior.
 - **Scope / exclusions:** Close the card against the code. Do not rename `discovery_hints`. Do not edit Packs v2. Do not change Studio or curbcheck.
 - **Baseline:** Branch `DanielFl/next-click-fix` after SEC-02. The key is already `search_hints` in `common/validate.py`, `docs/reference/packs2.md` §2.3, `docs/reference/workspace.md`, and `docs/reference/curbcheck-cli.md`.
@@ -22,7 +22,7 @@
 | Test model | n/a |
 | Code model | n/a |
 | Planted fault | n/a |
-| Requirements | Story criteria HINT-R01 and HINT-R02 in `docs/agile/epics/01-pack-editor/stories/done/SYS-04-search-hints.md`. No new `docs/req/` document. |
+| Requirements | Story criteria HINT-R01 and HINT-R02 in `docs/agile/epics/done/01-pack-editor/stories/done/SYS-04-search-hints.md`. No new `docs/req/` document. |
 | Packs v2 | Not applicable. The key `search_hints` is already the contract. This close edits no Pack, Requirement, Claim, signature, or result field. |
 | Blockers | None |
 | **Exact next action** | No further implementation step remains. SYS-04 is complete. |

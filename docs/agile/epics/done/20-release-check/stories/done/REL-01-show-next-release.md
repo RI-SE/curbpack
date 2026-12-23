@@ -1,8 +1,8 @@
 # REL-01 — Show the release we came from, and the latest notes
 
-**Epic:** [EP-20 Release check at Studio start](../EPIC.md)
+**Epic:** [EP-20 Release check at Studio start](../../EPIC.md)
 
-**Status:** Locked 2026-12-19. The installed tag is `installation.tag` in the user file. A newer release is one whose GitHub `published_at` is later than `installation.published_at`. This page is not authorization to implement. `plan/REL-01.md` stays `DRAFT`.
+**Status:** DONE 2026-12-19. Evidence: `impl/REL-01.md`. The installed tag is `installation.tag` in the user file. A newer release is one whose GitHub `published_at` is later than `installation.published_at`.
 
 **As a person starting an installed Studio**, I want to see which release I am running and, when a newer published release exists, that release's notes, so that I can decide whether to upgrade.
 

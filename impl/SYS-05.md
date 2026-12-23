@@ -2,7 +2,7 @@
 
 ## Summary
 
-- **Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-05-simple-installation.md`
+- **Story:** `docs/agile/epics/done/01-pack-editor/stories/done/SYS-05-simple-installation.md`
 - **Goal:** Studio installation includes curbcheck; checker-only installation stays independent; the manual path remains available.
 - **Scope / exclusions:** Finish and verify the existing installer work authorized in this conversation. No product data, release decisions, public publishing, shell-profile edits or package manager integrations.
 - **Baseline:** Earlier session: 8 Unix fixture installer tests and 13 release tests passed; the full local CI check passed. Existing uncommitted changes in subsystem architecture belong to other work. Windows fixture suite is present but not yet run locally.

@@ -9,7 +9,7 @@ Follow the documents in this order. Do not start in a suite file.
 3. [Test setup](procedures/README.md) — start the verification run here
 4. [Carried cases](procedures/cases.md)
 5. [Outside ids](outside.md)
-6. Copied suite procedures under [tests/check/suites/](../../tests/check/suites/) and [tests/check/docs/](../../tests/check/docs/)
+6. Copied suite procedures under [tests/check/suites/](../../tests/check/suites) and [tests/check/docs/](../../tests/check/docs)
 
 ## Start a verification run
 

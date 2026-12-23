@@ -1,6 +1,6 @@
 # SYS-01 sitting checklist (Sprint C)
 
-**Story:** `docs/agile/epics/01-pack-editor/stories/done/SYS-01-end-to-end-pilot.md`  
+**Story:** `docs/agile/epics/done/01-pack-editor/stories/done/SYS-01-end-to-end-pilot.md`  
 **Product:** `../cyberready-test-product`  
 **Rule:** This sitting is not authorization to add product behavior.
 

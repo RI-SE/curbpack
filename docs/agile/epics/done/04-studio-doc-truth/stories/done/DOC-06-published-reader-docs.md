@@ -14,9 +14,9 @@ The programs are **Curbpack Studio** (`python3 -m app`, or the downloaded `curbp
 
 Start links **Pack Editor**, **Discovery & Claims**, and **Verification Workflow**. The third page is headed **Check**. Review and Remediation open from a row under **Checks performed**. The menu is **Start**, **Change-Project**, **Pack-Editor**, **Discovery & Claims**, and **Verification-Workflow**.
 
-The open repository is the one [SYS-03](../../../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. Paths are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. [Workspace](../../../../../../reference/workspace.md) states those fields. `format_version` is an optional integer. Absent means version 0. The only present value is `1`. A Pack release label such as `1.0.0` is `version` on `pack.json`.
+The open repository is the one [SYS-03](../../../01-pack-editor/stories/done/SYS-03-one-repo-door.md) selected. Paths are `packs_dir`, `claims_dir`, `results_dir`, and `reports_dir` in that repository's `curbpack.json`. [Workspace](../../../../../../reference/workspace.md) states those fields. `format_version` is an optional integer. Absent means version 0. The only present value is `1`. A Pack release label such as `1.0.0` is `version` on `pack.json`.
 
-`poc2/` is not a directory in this tree. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands. `docs/reference/packs2.md` stays the human/PO-owned Packs v2 contract. [DOC-04](../../../../01-pack-editor/stories/done/DOC-04-single-persistent-model.md) aligns the implementation. This story does not edit `docs/reference/packs2.md`.
+`poc2/` is not a directory in this tree. `curbpack scan`, `curbpack check`, `curbpack share`, and `curbpack init` are not commands. `docs/reference/packs2.md` stays the human/PO-owned Packs v2 contract. [DOC-04](../../../01-pack-editor/stories/done/DOC-04-single-persistent-model.md) aligns the implementation. This story does not edit `docs/reference/packs2.md`.
 
 A page is adapted when every command, path, button, and file it presents as something to do now exists in this tree. This story does not add a page that is not already a row.
 

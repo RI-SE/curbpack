@@ -1,6 +1,6 @@
 # EP-24 — Correct route names
 
-**Status:** Proposed 2026-12-18. The three route names below are examples to check. They are not the decided names. This page is not authorization to implement. No story is opened until those names are accepted.
+**Status:** Parked 2026-12-23. Proposed 2026-12-18. The three route names below are examples to check. They are not the decided names. This page is not authorization to implement. No story is opened until those names are accepted.
 
 FastAPI is not required. `app/server.py` already chooses the page with `if path ==`. [ARCH-01](../02-modularize-studio/stories/ARCH-01-app-http-and-auth.md) stays parked and is not this epic.
 
