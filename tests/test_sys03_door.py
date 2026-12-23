@@ -829,7 +829,7 @@ class DiscoverIoTest(unittest.TestCase):
             thread = threading.Thread(target=httpd.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{httpd.server_address[1]}"
-            query = "repo=widget&source=cra-xml-vii&timestamp=2026-10-14T080000Z"
+            query = "repo=widget&pack=cra-xml-baseline"
             try:
                 page = _get(base + "/discover?repo=widget")
                 self.assertEqual(open_repo_id(workspace), "widget")
@@ -847,8 +847,7 @@ class DiscoverIoTest(unittest.TestCase):
                     base + "/discover/run",
                     {
                         "repo_id": "widget",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "assess_limit": "5",
                     },
                 )
@@ -866,8 +865,7 @@ class DiscoverIoTest(unittest.TestCase):
                     base + "/discover/feedback/checks",
                     {
                         "repo_id": "widget",
-                        "source_id": "cra-xml-vii",
-                        "timestamp": "2026-10-14T080000Z",
+                        "pack_id": "cra-xml-baseline",
                         "requirement_id": "REQ-A",
                         "path": "docs/risk-a.md",
                         "check": "exist",
@@ -903,8 +901,7 @@ class DiscoverIoTest(unittest.TestCase):
                         base + "/discover/run",
                         {
                             "repo_id": "widget",
-                            "source_id": "cra-xml-vii",
-                            "timestamp": "2026-10-14T080000Z",
+                            "pack_id": "cra-xml-baseline",
                         },
                     )
                 with self.assertRaises(urllib.error.HTTPError):
@@ -912,8 +909,7 @@ class DiscoverIoTest(unittest.TestCase):
                         base + "/discover/feedback/checks",
                         {
                             "repo_id": "widget",
-                            "source_id": "cra-xml-vii",
-                            "timestamp": "2026-10-14T080000Z",
+                            "pack_id": "cra-xml-baseline",
                             "requirement_id": "REQ-A",
                             "path": "docs/risk-a.md",
                             "check": "exist",

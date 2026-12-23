@@ -13,19 +13,19 @@
 | --- | --- |
 | Plan status | APPROVED |
 | Approved by | Maintainer 2026-12-23: kör klart CLN-04. Plan approved for implementation. Carry out the story according to the plan and story workflow. Continue autonomously through RED, GREEN, verification, review, and commit. Stop only for a real deviation from accepted requirements or another blocker. |
-| Current task | Task 4 — Remaining production readers and writers stop using the file |
-| Last completed task | Task 3 — Add Section still belongs to the pack |
-| Last verified tests | `.venv/bin/python -m unittest tests.test_cln04_add_section_still_pack.Cln04AddSectionStillPackTest -v` — Ran 1 test, OK. Already present. |
+| Current task | Task 5 — Living pages no longer name the file |
+| Last completed task | Task 4 — Remaining production readers and writers stop using the file |
+| Last verified tests | `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests, OK. |
 | Last checkpoint commit | Resolve: `git log -1 --format=%H -- plan/CLN-04.md` |
-| RED commit | 989e5bad0fa3c9f42835c4f12b4ecd1efc9d049f |
-| Locked tests | tests/test_cln04_catalog_not_created.py |
+| RED commit | ec34821f21dfd8405d52799a233a182abd56c7be |
+| Locked tests | tests/test_cln04_remaining_catalog_readers.py |
 | Test model | Grok 4.7 |
 | Code model | Grok 4.7 |
-| Planted fault | Restored `_registered_sources` to `ensure_catalog`. `.venv/bin/python -m unittest tests.test_cln04_catalog_not_created.Cln04CatalogNotCreatedTest -v` — Ran 1 test, FAILED. AssertionError: True is not false. Restored `load_catalog`. |
+| Planted fault | Mapped leftover `_claims_lookup` `source_id=cra-xml-vii` to pack `cra-xml-baseline`. `.venv/bin/python -m unittest tests.test_cln04_remaining_catalog_readers.Cln04RemainingCatalogReadersTest -v` — Ran 1 test, FAILED. AssertionError: ModelError not raised. Restored the pack-id check. |
 | Requirements | CLN4-R01, CLN4-R02, CLN4-R03, CLN4-R04 on the story. No approved docs/req document. CLN4-R03 names draft `docs/req/pack-editor.md`. |
 | Packs v2 | `docs/reference/packs2.md` §2.1. Pack `sections` is the section list. This story adds no field. |
 | Blockers | None |
-| **Exact next action** | Write the remaining-catalog-readers test, observe RED, review, and lock. |
+| **Exact next action** | Read the four named living pages, update remaining catalog sentences, then run `make test` once outside the sandbox. |
 
 ## Requirements and acceptance mapping
 
@@ -35,7 +35,7 @@
 | CLN4-R02 | CLN-04 an old catalog row whose `document_id` matches a pack id is not a section, and Studio does not write that file | `tests/test_cln04_old_catalog_not_written.py` | already present |
 | CLN4-R03 | CLN-04 the four named living pages no longer say Studio creates, reads, writes, or seeds `registered_sources.json` | Manual: read those four pages after Task 5 | DRAFT |
 | CLN4-R04 | CLN-04 Add Section still goes through the loaded Pack, sets dirty, save writes Pack `sections`, and reload lists the section | `tests/test_cln04_add_section_still_pack.py` | already present |
-| EP-25 decision 4 | The file is not created, not read, and not written. Seeded rows go with it. | `tests/test_cln04_remaining_catalog_readers.py` plus the R01 and R02 tests | DRAFT |
+| EP-25 decision 4 | The file is not created, not read, and not written. Seeded rows go with it. | `tests/test_cln04_remaining_catalog_readers.py` plus the R01 and R02 tests | VERIFIED |
 
 ## Current behavior
 
@@ -201,12 +201,12 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 
 - [x] RED observed for the intended behavior.
 - [x] Test reviewed against the story and committed as the lock.
-- [ ] Code written with locked test paths unchanged.
-- [ ] One planted fault was caught by the locked test and then reverted.
-- [ ] Minimal implementation and GREEN verified.
-- [ ] Older HTTP assertions classified as category 1 or category 2 before any older test edit.
-- [ ] Category 1 assertions replaced. Category 2 assertions kept on a catalog-independent pack or working-copy path.
-- [ ] Relevant regressions and code review complete.
+- [x] Code written with locked test paths unchanged.
+- [x] One planted fault was caught by the locked test and then reverted.
+- [x] Minimal implementation and GREEN verified.
+- [x] Older HTTP assertions classified as category 1 or category 2 before any older test edit.
+- [x] Category 1 assertions replaced. Category 2 assertions kept on a catalog-independent pack or working-copy path.
+- [x] Relevant regressions and code review complete.
 - [ ] Checkpoint saved and the green commit created.
 
 ### Task 5 — Living pages no longer name the file
@@ -243,3 +243,17 @@ Not catalog HTTP readers, and not rewritten as catalog tests: `tests/test_discov
 - **2026-12-23 / Task 2 already present:** CLN4-R02. `.venv/bin/python -m unittest tests.test_cln04_old_catalog_not_written.Cln04OldCatalogNotWrittenTest -v` — Ran 1 test, OK. Opening pack `cra` sections with an old matching catalog row does not show VII or CRA Annex VII, and the file bytes stay unchanged. No new lock. Task 1 lock kept. No product code. Evidence commit `fd283bea0f2946804379579888c24fee92a32136`.
 - **2026-12-23 / Task 3 already present:** CLN4-R04. `.venv/bin/python -m unittest tests.test_cln04_add_section_still_pack.Cln04AddSectionStillPackTest -v` — Ran 1 test, OK. Add Section still loads Pack, sets dirty, writes `sections` on `pack.json`, and reload lists Art.1. The file is not created. No new lock. No product code. Evidence commit `e4c6e5f345e68f0ee217fd586f925465ef2c6ad3`.
 - **2026-12-23 / Task 4 RED:** IMPL-START. EP-25 decision 4. Test writer Grok 4.7. `.venv/bin/python -m unittest tests.test_cln04_remaining_catalog_readers.Cln04RemainingCatalogReadersTest -v` — Ran 1 test, FAILED. `AssertionError: ModelError not raised` at `_claims_lookup` with `source_id=cra-xml-vii`. The failure is the missing behavior: a remaining path still creates or reads `registered_sources.json`, so that catalog source id still resolves. Independent test review [Review CLN-04 Task 4 RED](408560c0-3d07-4863-94ad-f417c2ddf9e3) found no blocking findings. Lock next.
+- **2026-12-23 / Task 4 lock:** RED commit `ec34821f21dfd8405d52799a233a182abd56c7be`. Locked path `tests/test_cln04_remaining_catalog_readers.py`.
+- **2026-12-23 / Task 4 remaining-path GREEN observation:** Code writer Grok 4.7. Handler claim HTTP `sources=[]`. `_registered_sources` returns `[]`. `_claims_lookup` uses a pack named in `curbpack.json`. `_catalog_model` and `_add_catalog_section` use the pack path. `_export_document` locates a repository pack, else a selected copy by pack id. `_document_for_adapter` returns None. Leftover Discover `source_id` starts pack Discover only when that id is named in `curbpack.json`. Leftover claim `source`/`source_id` uses `_pack_context` only when that id is named. `.venv/bin/python -m unittest tests.test_cln04_remaining_catalog_readers.Cln04RemainingCatalogReadersTest -v` — Ran 1 test, OK.
+- **2026-12-23 / Task 4 older-test classification:** `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests in 54.719s, FAILED (failures=7, errors=16). No older test edited before this classification.
+  - `test_requirements_catalog.test_add_via_http` ERROR `GET /requirements?document=cra-annex-vii` 400. Category 1 catalog document page. Category 2 Create Pack, pack list, created pack `cra-annex-v`, pack file, and `curbpack.json` packs already ran before that open.
+  - `test_cover_navigation.test_requirements_list_links_to_the_current_pack_source_sections` FAIL catalog crumb `CRA Annex VII` to `document=cra-annex-vii`. Category 1. Category 2 `/requirements/copy` still opened.
+  - `test_requirements_ui.test_catalog_edit_sign_publish_and_extract` ERROR `document=cra-annex-vii` 400. Category 1 page key. Category 2 pack list, extract, signed state, selected copy timestamp, extract job, requirement edit and sign. Move working-copy observations to `/requirements/copy` and the requirement editor. Pack extract stays on pack `house-policy` named in `curbpack.json`.
+  - Export tests ERROR/FAIL `document=cra-annex-vii`. Category 1 export key. Category 2 selected working-copy export, missing selection, overwrite, signature readings. Move to `document=cra-xml-baseline` while the open repository does not name that pack. `test_pack_sources_row_submits_export_for_that_document` uses pack id `cra-annex-vii` in `curbpack.json` and did not fail.
+  - `test_vl02_exchange.test_export_zip_is_the_selected_working_copy` ERROR `document=cra-annex-vii` 400. Category 1 key. Category 2 ZIP of the selected working copy. Move to pack-id selected-copy path.
+  - `test_sys03_door.test_discover_reads_and_saves_through_curbpack_directories` ERROR leftover `source=cra-xml-vii` 400. Category 1 leftover catalog source. Category 2 Discover, claims, Discover run, Claim save, `claims_dir` isolation. Move GET to `pack=cra-xml-baseline` without a working-copy timestamp. Move posts to `pack_id=cra-xml-baseline`.
+  - Discover/Claim HTTP tests ERROR leftover `source_id=cra-xml-vii` 400: `test_discover_claims_ui` add-check, motivation, researcher workflow; `test_claims_binding_ui` Discover run; `test_vl04_claim_binding` feedback and rebind; `test_review_coverage_ui` claim page; `test_review_replace_flow` Claim sign redirect. Category 1 catalog source id. Category 2 Discover-to-Claim, Claim save, binding, Review popup, replace/check/sign. Move queries to `pack=` and posts to `pack_id=`.
+  - `test_rev03_review` FAIL leftover `source=cra-xml-vii`. Category 1. Category 2 Review `return_to`, Discover from Review, Claim write. Move to `pack=`. Review currently builds the Re-Discover iframe from query `source` and `timestamp`. After the tests move, Review must open that iframe from `pack=` so the category 2 Review return still works.
+  - Passing named tests that still name catalog identifiers: catalog module unit tests of the unused file stay; cover empty-workspace leftover catalog URL still shows the door; `test_review_ux` and `test_review_discover_again` still open Review with `source=cra-xml-vii` because Review echoes that query. Those Review queries move to `pack=` with the other Review tests. Renderer fixtures that pass `source_id` into a page model stay unless the assertion is an HTTP catalog reader.
+  - No category 2 assertion was found that can be reached only through the catalog. Next: edit the named older tests, and the Review pack query path those tests need.
+- **2026-12-23 / Task 4 GREEN:** Category 1 catalog keys replaced. Category 2 Discover, claims, Claim save, Review return, working-copy edit, pack extract, and selected-copy export moved to pack or working-copy paths. Review Re-Discover reads `pack=` and opens `/discover/claims?...&pack=`. Selected-copy export by pack id still names a missing working copy when copies exist and none is selected. `.venv/bin/python -m unittest tests.test_requirements_catalog tests.test_cover_navigation tests.test_requirements_ui tests.test_requirements_export tests.test_vl02_exchange tests.test_sys03_door tests.test_discover_claims_ui tests.test_claims_binding_ui tests.test_vl04_claim_binding tests.test_review_coverage_ui tests.test_rev03_review tests.test_review_ux tests.test_review_discover_again tests.test_review_replace_flow tests.test_cln04_catalog_not_created tests.test_cln04_old_catalog_not_written tests.test_cln04_add_section_still_pack tests.test_cln04_remaining_catalog_readers -q` — Ran 168 tests in 55.188s, OK. Planted fault: mapped `_claims_lookup` `cra-xml-vii` to `cra-xml-baseline`; locked test FAILED with `AssertionError: ModelError not raised`; restored. Independent code review [Review CLN-04 Task 4 code](b78736c9-b58f-4a08-970f-c68b9426427e) reported one Important finding: Review coverage job fixture still keyed `cra-xml-vii`. That finding is not blocking: `.venv/bin/python -m unittest tests.test_review_coverage_ui.ReviewCoverageUiTest -v` — Ran 1 test, OK, and the coverage assertions ran. Advisory: leftover Review timestamp with `pack=`; unused `_discover_sections`; Task 5 living pages. Locked test unchanged versus `ec34821f21dfd8405d52799a233a182abd56c7be`. Next: Task 5.

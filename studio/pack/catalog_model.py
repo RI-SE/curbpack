@@ -8,16 +8,9 @@ from typing import TYPE_CHECKING
 from common.errors import ModelError
 from common.store import load_pack_directory
 from requirements.catalog import (
-    add_section,
-    ensure_catalog,
-    find_document,
-    load_catalog,
     list_formex_adapter_choices,
     make_id,
-    save_catalog,
 )
-from requirements.workspace import selected_copy
-
 if TYPE_CHECKING:
     from app.server import Workspace
 
@@ -174,14 +167,7 @@ def _repo_pack_sections_model(ws: Workspace, query: dict, pack_id: str) -> dict:
 
 def _catalog_model(ws: Workspace, query: dict, document_id: str) -> dict:
     from app.server import (
-        _catalog_job,
-        _catalog_message,
-        _door_path_fields,
-        _formex_sources,
         _listed_repos,
-        _locate_repo_pack,
-        _registered_sources,
-        _shown_pack_dir,
         _sync_open_repo,
     )
 
@@ -197,54 +183,7 @@ def _catalog_model(ws: Workspace, query: dict, document_id: str) -> dict:
             "message": "",
             "error": "",
         }
-    if _locate_repo_pack(ws, document_id, repo_id) is not None:
-        return _repo_pack_sections_model(ws, query, document_id)
-    catalog = ensure_catalog(ws.root)
-    document = find_document(catalog, document_id)
-    if document is None:
-        return _repo_pack_sections_model(ws, query, document_id)
-    adapter_id = str(document.get("adapter_id") or "")
-    adapters = []
-    for item in list_formex_adapter_choices():
-        if item.get("id") != adapter_id:
-            continue
-        adapters.append(
-            {
-                **item,
-                "sections": [
-                    section
-                    for section in item.get("sections") or []
-                    if section.get("ready") and section.get("in_scope")
-                ],
-            }
-        )
-    sources = [
-        row for row in _registered_sources(ws) if row.get("document_id") == document_id
-    ]
-    pack_id = ""
-    for item in _formex_sources():
-        if item.get("id") == adapter_id:
-            pack_id = str(item.get("pack_id") or "")
-            break
-    pack_dir = ""
-    if pack_id:
-        chosen = selected_copy(ws.root, pack_id)
-        pack_dir = _shown_pack_dir(ws, pack_id, chosen)
-    for row in sources:
-        row["pack_dir"] = pack_dir
-    document = dict(document)
-    document["repo_id"] = repo_id
-    return {
-        "document": document,
-        "sources": sources,
-        "adapters": adapters,
-        "repos": _listed_repos(ws),
-        "repo_id": repo_id,
-        "job": _catalog_job(ws, query),
-        "message": _catalog_message(query, added="Section added."),
-        "error": (query.get("error") or [""])[0],
-        **_door_path_fields(ws, repo_id),
-    }
+    return _repo_pack_sections_model(ws, query, document_id)
 
 
 def _add_catalog_section(ws: Workspace, form: dict) -> str:
@@ -255,23 +194,9 @@ def _add_catalog_section(ws: Workspace, form: dict) -> str:
     document_id = (form.get("document_id") or [""])[0].strip()
     section_id = (form.get("section_id") or [""])[0]
     repo_id = (form.get("repo") or [""])[0].strip()
-    if _locate_repo_pack(ws, document_id, repo_id) is not None:
-        asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
-        if asked:
-            return asked
-    else:
-        catalog = load_catalog(ws.root)
-        if find_document(catalog, document_id) is None:
-            asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
-            if asked:
-                return asked
-        else:
-            add_section(
-                catalog,
-                document_id=document_id,
-                section_id=section_id,
-            )
-            save_catalog(ws.root, catalog)
+    asked = _add_pack_section(ws, document_id, repo_id, section_id, form)
+    if asked:
+        return asked
     located = f"document={quote(document_id, safe='')}&added=1"
     if repo_id:
         located += f"&repo={quote(repo_id, safe='')}"

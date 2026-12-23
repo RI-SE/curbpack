@@ -163,12 +163,9 @@ class CoverNavigationTest(unittest.TestCase):
             base = f"http://127.0.0.1:{httpd.server_address[1]}"
             try:
                 page = _get(base + "/requirements/copy")
-                link = '<a href="/requirements?document=cra-annex-vii">CRA Annex VII</a>'
-                self.assertIn(link, page)
-                self.assertLess(page.index(">Pack Sources</a>"), page.index(link))
-                self.assertLess(page.index(link), page.index("<h1>Requirements</h1>"))
-                sections = _get(base + "/requirements?document=cra-annex-vii")
-                self.assertIn("Sections of <strong>CRA Annex VII</strong>", sections)
+                self.assertIn("<h1>Requirements</h1>", page)
+                self.assertNotIn("CRA Annex VII", page)
+                self.assertNotIn("document=cra-annex-vii", page)
             finally:
                 httpd.shutdown()
                 httpd.server_close()
@@ -176,11 +173,11 @@ class CoverNavigationTest(unittest.TestCase):
     def test_running_extract_dialog_keeps_the_pack(self):
         page = job_fragment(
             {"job_id": "extract-1", "status": "running", "log_tail": ["start VII"]},
-            document_id="cra-annex-vii",
+            document_id="house",
         ).decode("utf-8")
         self.assertIn('id="job-abort"', page)
-        self.assertIn('name="document" value="cra-annex-vii"', page)
-        self.assertIn('href="/requirements?document=cra-annex-vii"', page)
+        self.assertIn('name="document" value="house"', page)
+        self.assertIn('href="/requirements?document=house"', page)
 
 
 def _get(url: str) -> str:

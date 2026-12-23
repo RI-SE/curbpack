@@ -18,7 +18,7 @@ from discovery.door import set_open_repo
 from discovery.repos import add_repo, load_repos, save_repos
 from tests.test_claims_binding_ui import _seed_two_requirements
 
-QUERY = "repo=sample-product&source=cra-xml-vii&timestamp=2026-10-14T080000Z"
+QUERY = "repo=sample-product&pack=cra-xml-baseline"
 
 
 class ReviewCoverageUiTest(unittest.TestCase):

@@ -164,7 +164,10 @@ def _start_pack_discover(ws: Workspace, repo_id: str, pack_id: str, form: dict) 
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
     from common.validate import load_curbpack
 
-    config = load_curbpack(repo / "curbpack.json")
+    config_path = repo / "curbpack.json"
+    if not config_path.is_file():
+        raise ModelError("curbpack.json", "packs", "a curbpack.json in the chosen repository")
+    config = load_curbpack(config_path)
     if pack_id not in config["packs"]:
         raise ModelError("discover", "pack_id", f"a pack named in curbpack.json, not {pack_id}")
     requirements = selected_pack_requirements(repo, pack_id, config)
@@ -203,52 +206,18 @@ def _start_discover(ws: Workspace, form: dict) -> str:
         job_id = _start_pack_discover(ws, repo_id, pack_id, form)
         return f"/discover?job={job_id}"
     source_id = (form.get("source_id") or [""])[0].strip()
-    timestamp = (form.get("timestamp") or [""])[0].strip()
     data = load_repos(ws.root)
     row = find_repo(data, repo_id)
     if row is None:
         raise ModelError("discover", "repo_id", f"a registered repository, not {repo_id}")
-    from app.server import _registered_sources
-
-    source = next((item for item in _registered_sources(ws) if item.get("source_id") == source_id), None)
-    if source is None:
-        raise ModelError("discover", "source_id", f"a registered source, not {source_id}")
-    pack_id = source.get("pack_id")
-    if not isinstance(pack_id, str) or not pack_id:
-        raise ModelError("discover", "pack_id", "a pack id on the source")
-    if not timestamp:
-        raise ModelError("discover", "timestamp", "a working copy or published release")
-    resolve_copy_ref(ws.root, pack_id, timestamp)
     repo = resolve_repo_path(ws.root, str(row.get("path") or ""))
     from common.validate import load_curbpack
 
     config = load_curbpack(repo / "curbpack.json")
-    requirements = selected_pack_requirements(repo, pack_id, config)
-    hunt = {"search_hints": config.get("search_hints") or {}}
-    title = f"Discover — {row.get('name') or repo_id} / {source.get('name') or source_id} {source.get('section_id') or ''}"
-    raw_limit = (form.get("assess_limit") or [str(DEFAULT_ASSESS_LIMIT)])[0].strip() or str(DEFAULT_ASSESS_LIMIT)
-    if not raw_limit.isdigit():
-        raise ModelError("discover", "assess_limit", "an integer from 0 to 20")
-    job_id = f"discover-{secrets.token_hex(4)}"
-    model_name, endpoint, api_key = _model_call(repo, ws)
-    start_discover_job(
-        ws.root / "jobs",
-        job_id=job_id,
-        workspace=ws.root,
-        repo_id=repo_id,
-        repo=repo,
-        requirements=requirements,
-        hunt=hunt,
-        title=title.strip(),
-        source_id=source_id,
-        timestamp=timestamp,
-        assess_limit=int(raw_limit),
-        model=model_name,
-        endpoint=endpoint,
-        api_key=api_key,
-        complete=getattr(ws, "discover_complete", None),
-    )
-    return f"/discover?job={job_id}"
+    if source_id and source_id in (config.get("packs") or []):
+        job_id = _start_pack_discover(ws, repo_id, source_id, form)
+        return f"/discover?job={job_id}"
+    raise ModelError("discover", "source_id", f"a pack named in curbpack.json, not {source_id}")
 
 
 def _abort_discover(ws: Workspace, job_id: str) -> str:

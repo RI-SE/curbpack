@@ -111,6 +111,7 @@ class RequirementsUiTest(unittest.TestCase):
                         "instrument": "Content of the technical documentation",
                         "url": "https://publications.europa.eu/resource/celex/32024R2847",
                     },
+                    "sections": [{"id": "VII"}],
                 },
             )
             save_repos(root, add_repo(root, load_repos(root), name="Product", path=str(repo)))
@@ -138,11 +139,8 @@ class RequirementsUiTest(unittest.TestCase):
                 self.assertIn("Official name", catalog)
                 self.assertIn("Content of the technical documentation", catalog)
                 self.assertIn("<code>RISE/House Policy</code>", catalog)
-                sections = _get(base + "/requirements?document=cra-annex-vii")
+                sections = _get(base + "/requirements?document=house-policy")
                 self.assertIn("Pack Editor", sections)
-                self.assertIn("2026-10-13T090000Z", sections)
-                self.assertIn(">Signed</th>", sections)
-                self.assertIn(">1</td>", sections)
                 self.assertNotIn("Working copy", sections)
                 self.assertNotIn('value="publish"', sections)
                 self.assertNotIn('data-adapter="nis"', sections)
@@ -164,6 +162,7 @@ class RequirementsUiTest(unittest.TestCase):
                     },
                 )
                 self.assertIn("CRA-ANNEX-VII-RISK", listed)
+                self.assertIn("2026-10-13T090000Z", listed)
                 self.assertIn('class="sign-bad"', listed)
                 self.assertIn("unsigned", listed)
                 self.assertIn('data-coverage-status="written"', listed)
@@ -284,7 +283,7 @@ class RequirementsUiTest(unittest.TestCase):
                 chosen = selected_copy(root, "cra-xml-baseline")
                 self.assertIsNotNone(chosen)
                 self.assertEqual(chosen.name, "2026-10-13T090000Z")
-                refreshed = _get(base + "/requirements?document=cra-annex-vii")
+                refreshed = _get(base + "/requirements/copy")
                 self.assertIn("2026-10-13T090000Z", refreshed)
                 self.assertNotIn(new_stamp, refreshed)
                 _post(
@@ -313,7 +312,7 @@ class RequirementsUiTest(unittest.TestCase):
                     )
                     failed = _wait_job(base, _job_id(failed_page))
                 self.assertEqual(failed["status"], "failed", failed)
-                shown = _get(base + f"/requirements?document=cra-annex-vii&job={failed['job_id']}")
+                shown = _get(base + f"/requirements?document=house-policy&job={failed['job_id']}")
                 self.assertIn("Failed", shown)
                 self.assertIn(failed["error"], shown)
                 self.assertIn(">Close<", shown)

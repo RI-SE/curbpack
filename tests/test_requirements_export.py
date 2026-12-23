@@ -521,7 +521,7 @@ class ExportPageTest(unittest.TestCase):
         copy = self._extract("2026-10-13T090000Z")
         mark_selected(self.root, "cra-xml-baseline", copy.name)
         with _httpd(self.root) as base:
-            page = _http_get(base + "/requirements/export?document=cra-annex-vii")
+            page = _http_get(base + "/requirements/export?document=cra-xml-baseline")
         self.assertIn("cra-xml-baseline", page)
         self.assertIn("2026-10-13T090000Z", page)
         self.assertIn("Signed: 0", page)
@@ -536,10 +536,10 @@ class ExportPageTest(unittest.TestCase):
         self._extract("2026-10-13T090000Z")
         destination = self.root / "outside"
         with _httpd(self.root) as base:
-            page = _http_get(base + "/requirements/export?document=cra-annex-vii")
+            page = _http_get(base + "/requirements/export?document=cra-xml-baseline")
             _status, body = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
         self.assertIn("cra-xml-baseline", page)
         self.assertIn("No working copy is selected", page)
@@ -555,7 +555,7 @@ class ExportPageTest(unittest.TestCase):
         with _httpd(self.root) as base:
             _status, body = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": ""},
+                {"document": "cra-xml-baseline", "destination": ""},
             )
         self.assertIn("destination", body)
         self.assertFalse(cwd_pack.exists())
@@ -570,7 +570,7 @@ class ExportPageTest(unittest.TestCase):
         with _httpd(self.root) as base:
             _status, body = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
         exported = destination / "cra-xml-baseline"
         self.assertIn("Exported Pack", body)
@@ -604,10 +604,10 @@ class ExportPageTest(unittest.TestCase):
         destination = self.root / "outside"
         destination.mkdir()
         with _httpd(self.root) as base:
-            page = _http_get(base + "/requirements/export?document=cra-annex-vii")
+            page = _http_get(base + "/requirements/export?document=cra-xml-baseline")
             _status, body = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
         self.assertIn("Signed: 1", page)
         self.assertIn("Unsigned: 0", page)
@@ -627,7 +627,7 @@ class ExportPageTest(unittest.TestCase):
         with _httpd(self.root) as base:
             _status, conflict = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
             self.assertEqual(sentinel.read_bytes(), b"keep")
             self.assertIn(str(final.resolve()), conflict)
@@ -637,7 +637,7 @@ class ExportPageTest(unittest.TestCase):
             _status, done = _http_post(
                 base + "/requirements/export",
                 {
-                    "document": "cra-annex-vii",
+                    "document": "cra-xml-baseline",
                     "destination": str(destination),
                     "overwrite": "1",
                 },
@@ -659,7 +659,7 @@ class ExportPageTest(unittest.TestCase):
         with _httpd(self.root) as base:
             _status, body = _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
         self.assertIn("No working copy is selected", body)
         self.assertIn("cra-xml-baseline", body)
@@ -677,7 +677,7 @@ class ExportPageTest(unittest.TestCase):
         with _httpd(self.root) as base:
             _http_post(
                 base + "/requirements/export",
-                {"document": "cra-annex-vii", "destination": str(destination)},
+                {"document": "cra-xml-baseline", "destination": str(destination)},
             )
         exported = destination / "cra-xml-baseline" / "CRA-ANNEX-VII-RISK.json"
         self.assertEqual(exported.read_bytes(), (earlier / "CRA-ANNEX-VII-RISK.json").read_bytes())

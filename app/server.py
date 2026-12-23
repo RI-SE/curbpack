@@ -85,7 +85,6 @@ from requirements.extract.adapter import (
 )
 from requirements.catalog import (
     add_document,
-    load_catalog,
 )
 from requirements.jobs import read_job
 from requirements.workspace import (
@@ -579,7 +578,7 @@ def make_handler(ws: Workspace):
                 ws.root,
                 path,
                 query,
-                sources=_registered_sources(ws),
+                sources=[],
                 trust=trust_store(ws.keys),
             )
             if researcher is not None:
@@ -689,7 +688,7 @@ def make_handler(ws: Workspace):
                 ws.root,
                 path,
                 form,
-                sources=_registered_sources(ws),
+                sources=[],
                 trust=trust_store(ws.keys),
             )
             if isinstance(researcher, bytes):
@@ -1395,43 +1394,7 @@ def _coverage_detail(directory: Path) -> dict | None:
 
 
 def _registered_sources(ws: Workspace) -> list[dict]:
-    adapters = {item["id"]: item for item in _formex_sources()}
-    catalog = load_catalog(ws.root)
-    sources = []
-    for row in catalog.get("sources") or []:
-        adapter_id = str(row.get("adapter_id") or "")
-        adapter = adapters.get(adapter_id)
-        if adapter is None:
-            continue
-        section_id = str(row.get("section_id") or "")
-        section = next(
-            (item for item in adapter.get("sections") or [] if item.get("id") == section_id),
-            None,
-        )
-        pack_id = adapter.get("pack_id")
-        signed_count, unsigned_count = _signature_counts(
-            ws.root, pack_id if isinstance(pack_id, str) else "", trust_store(ws.keys)
-        )
-        sources.append(
-            {
-                "source_id": row.get("id"),
-                "name": row.get("name") or "",
-                "official_name": row.get("official_name") or "",
-                "url": row.get("url") or (adapter.get("source") or {}).get("url") or "",
-                "document_id": row.get("document_id") or "",
-                "adapter_id": adapter_id,
-                "section_id": section_id,
-                "section_ready": bool(section and section.get("ready") and section.get("in_scope")),
-                "status": adapter.get("status"),
-                "source_format": adapter.get("source_format"),
-                "pack_id": pack_id,
-                "source": adapter.get("source") or {},
-                "copies": _copy_rows(ws.root, pack_id) if isinstance(pack_id, str) else [],
-                "signed_count": signed_count,
-                "unsigned_count": unsigned_count,
-            }
-        )
-    return sources
+    return []
 
 
 def _sync_open_repo(ws: Workspace, query: dict | None = None, repo_id: str = "") -> str:
@@ -2056,15 +2019,16 @@ def _claims_lookup(ws: Workspace, bag: dict) -> dict[str, dict]:
     source_id = _query_value(bag, "source_id")
     timestamp = _query_value(bag, "timestamp")
     repo = _claims_repo(ws, bag)
-    if source_id and timestamp:
-        source = next((item for item in _registered_sources(ws) if item.get("source_id") == source_id), None)
-        if source is None:
-            raise ModelError("discover", "source_id", f"a registered source, not {source_id}")
-        pack_id = source.get("pack_id")
-        if not isinstance(pack_id, str) or not pack_id:
-            raise ModelError("discover", "pack_id", "a pack id on the source")
-        resolve_copy_ref(ws.root, pack_id, timestamp)
-        return {item["id"]: item for item in repo_pack_requirements(repo, pack_id)}
+    if source_id:
+        from common.validate import load_curbpack
+
+        config_path = repo / "curbpack.json"
+        if not config_path.is_file():
+            raise ModelError("discover", "source_id", f"a pack named in curbpack.json, not {source_id}")
+        config = load_curbpack(config_path)
+        if source_id not in config["packs"]:
+            raise ModelError("discover", "source_id", f"a pack named in curbpack.json, not {source_id}")
+        return {item["id"]: item for item in repo_pack_requirements(repo, source_id)}
     config_path = repo / "curbpack.json"
     if not config_path.is_file():
         return {}

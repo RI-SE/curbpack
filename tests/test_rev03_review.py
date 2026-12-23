@@ -1109,14 +1109,13 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             )
             form = {
                 "repo_id": "sample-product",
-                "source_id": "cra-xml-vii",
-                "timestamp": "2026-10-14T080000Z",
+                "pack_id": "cra-xml-baseline",
                 "requirement_id": "REQ-A",
                 "path": "docs/risk-a.md",
                 "return_to": return_to,
             }
             query = (
-                "repo=sample-product&source=cra-xml-vii&timestamp=2026-10-14T080000Z"
+                "repo=sample-product&pack=cra-xml-baseline"
                 f"&return_to={urllib.parse.quote(return_to, safe='')}"
             )
             with _serve(root) as base:
@@ -1168,8 +1167,7 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             )
             form = {
                 "repo_id": "sample-product",
-                "source_id": "cra-xml-vii",
-                "timestamp": "2026-10-14T080000Z",
+                "pack_id": "cra-xml-baseline",
                 "requirement_id": "REQ-A",
                 "path": "docs/risk-b.md",
                 "return_to": return_to,
@@ -1177,8 +1175,8 @@ class ReviewEditAndRediscoverTest(unittest.TestCase):
             with _serve(root) as base:
                 review = _get(
                     base
-                    + "/review?repo=sample-product&source=cra-xml-vii"
-                    + "&timestamp=2026-10-14T080000Z&mode=remediation&report="
+                    + "/review?repo=sample-product&pack=cra-xml-baseline"
+                    + "&mode=remediation&report="
                     + urllib.parse.quote(str(report_path.resolve()), safe="")
                 )
                 self.assertIn('class="review-discover"', review)

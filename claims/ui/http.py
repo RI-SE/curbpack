@@ -286,38 +286,15 @@ def _context(root: Path, bag: dict, sources: list) -> dict:
     row = find_repo(load_repos(root), repo_id)
     if row is None:
         raise ModelError("discover", "repo_id", f"a registered repository, not {repo_id}")
-    source = next((item for item in sources if item.get("source_id") == source_id), None)
-    if source is None:
-        raise ModelError("discover", "source_id", f"a registered source, not {source_id}")
-    pack_id = source.get("pack_id")
-    if not isinstance(pack_id, str) or not pack_id:
-        raise ModelError("discover", "pack_id", "a pack id on the source")
-    resolve_copy_ref(root, pack_id, timestamp)
     repo = resolve_repo_path(root, str(row.get("path") or ""))
-    job = latest_job(root / "jobs", repo_id=repo_id, source_id=source_id, timestamp=timestamp)
-    feedback = load_feedback(root, repo_id, source_id, timestamp)
-    folder = repo_claims_dir(repo)
-    from common.jsonio import read_json
     from common.validate import load_curbpack
 
-    config = load_curbpack(repo / "curbpack.json")
-    requirements = selected_pack_requirements(repo, pack_id, config)
-    claims = read_claims(folder) if folder.is_dir() else []
-    return {
-        "repo_id": repo_id,
-        "repo_name": str(row.get("name") or repo_id),
-        "source_id": source_id,
-        "section_name": str(source.get("name") or source_id),
-        "section_id": str(source.get("section_id") or ""),
-        "timestamp": timestamp,
-        "repo": repo,
-        "claims_dir": folder,
-        "requirements": requirements,
-        "workspace": root,
-        "job": job,
-        "feedback": feedback,
-        "claims": claims,
-    }
+    config_path = repo / "curbpack.json"
+    if config_path.is_file():
+        config = load_curbpack(config_path)
+        if source_id and source_id in (config.get("packs") or []):
+            return _pack_context(root, repo_id, source_id)
+    raise ModelError("discover", "source_id", f"a pack named in curbpack.json, not {source_id}")
 
 
 def _working_copy_context(root: Path, repo_id: str, pack_id: str, timestamp: str) -> dict:

@@ -359,7 +359,7 @@ class ReviewStartTest(unittest.TestCase):
 
             write_json(path, run)
             query = (
-                "/review?repo=alpha&source=cra-xml-vii&timestamp=2026-10-21T120000Z&result="
+                "/review?repo=alpha&pack=cra-baseline&result="
                 + urllib.parse.quote(str(path.resolve()), safe="")
             )
             with _serve(workspace) as base:
